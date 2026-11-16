@@ -26,6 +26,16 @@ renewal_opendrift.py. --map-turbulence adds the vertical eddy viscosity and
 diffusivity of the k-epsilon model to the map, --rst-interval writes restart
 files, and --waq-interval the hydrodynamics read by D-Water Quality offline.
 
+A run is divided in two with --stop-at and --restart-from. Both cases are built
+over the same --start and --stop, so that the forcing and the offset of the sea
+surface height are the same. The first ends at --stop-at, and the second
+starts there from the restart file of the first, with the smoothing of the
+boundary signal set to zero and without the initial fields of CMEMS. Both
+cases take the same --waq-interval, zero or not, since that output changes the
+numbering of the flow nodes and a partitioned run refuses a restart file whose
+numbering differs. Tracers declared in the second case alone are released at
+the restart, after the spin-up of the first.
+
 Stations are the points of build_longwave_scenario.py inside domain B,
 together with the BLUE buoy, each in the nearest cell whose nodes all lie below
 MIN_STATION_DEPTH.
@@ -409,12 +419,23 @@ def vertical_keys(args) -> tuple[str, str]:
 
 
 def write_mdu(d: Path, case: str, args, start, stop, three_d: bool, ext_old: bool) -> None:
+    run_start, run_stop, restart = start, stop, ""
+    if args.stop_at:
+        run_stop = pd.Timestamp(args.stop_at)
+    if args.restart_from:
+        run_start = pd.Timestamp(args.restart_time)
+        # FM inserts the rank of each partition before the date of the name
+        restart = ("\n[Restart]\n"
+                   f"restartFile           = ../{args.restart_from}/output/"
+                   f"{args.restart_from}_{run_start:%Y%m%d_%H%M%S}_rst.nc\n"
+                   f"restartDateTime       = {run_start:%Y%m%d%H%M%S}\n")
+    tlfsmo = 0.0 if args.restart_from else args.tlfsmo
     vert_geom, vert_num = vertical_keys(args) if three_d else ("kmx                   = 0\n", "")
     thd_line = (f"thinDamFile           = {NAME}_thd.pli\n"
                 if (d / f"{NAME}_thd.pli").exists() else "")
     physics_3d = f"""salinity              = 1
 temperature           = 5
-iniWithNudge          = 2
+iniWithNudge          = {0 if args.restart_from else 2}
 backgroundSalinity    = 38.0
 backgroundWaterTemperature = 25.0
 secchiDepth           = {args.secchi:.1f}
@@ -444,7 +465,7 @@ angLon                = 14.5
 CFLMax                = 0.7
 advecType             = 33
 timeStepType          = 2
-tlfSmo                = {args.tlfsmo:.1f}
+tlfSmo                = {tlfsmo:.1f}
 {numerics_3d}
 [Physics]
 unifFrictCoef         = 0.023
@@ -471,9 +492,9 @@ tUnit                 = S
 dtUser                = 60.0
 dtMax                 = {args.dt_max:.1f}
 dtInit                = 1.0
-tStart                = {sec(start):.1f}
-tStop                 = {sec(stop):.1f}
-
+tStart                = {sec(run_start):.1f}
+tStop                 = {sec(run_stop):.1f}
+{restart}
 [External Forcing]
 extForceFile          = {"initial.ext" if ext_old else ""}
 extForceFileNew       = forcing.ext
@@ -526,6 +547,12 @@ def main(argv=None) -> int:
                     help="smoothing time of the boundary signal at the start, s")
     ap.add_argument("--dt-max", type=float, default=30.0)
     ap.add_argument("--map-interval", type=float, default=3600.0)
+    ap.add_argument("--stop-at", default="",
+                    help="end the run at this time, the forcing covering --start to --stop")
+    ap.add_argument("--restart-from", default="",
+                    help="case whose restart file starts this run at --restart-time")
+    ap.add_argument("--restart-time", default="",
+                    help="time of the restart file, with --restart-from")
     ap.add_argument("--map-turbulence", action="store_true",
                     help="write the vertical eddy viscosity and diffusivity to the map")
     ap.add_argument("--rst-interval", type=float, default=0.0,
@@ -547,6 +574,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-run", action="store_true")
     args = ap.parse_args(argv)
     args.boundary_velocity = args.boundary_velocity or args.boundary_velocity_hourly
+    if bool(args.restart_from) != bool(args.restart_time):
+        ap.error("--restart-from and --restart-time go together")
     CMEMS = ROOT / "data" / "raw" / f"cmems_{args.forcing}"
     ERA5 = ROOT / "data" / "raw" / f"era5_{args.forcing}"
     # the first day of the month of the start, 2025-07-01 for the cases of July 2025
@@ -579,7 +608,10 @@ def main(argv=None) -> int:
         blocks += write_ts_boundary(d, start, stop)
         if args.boundary_velocity:
             blocks.append(write_uv_boundary(d, start, stop, args.boundary_velocity_hourly))
-        initial = write_initial_ts(d, start)
+        # In a restarted run the initial fields of CMEMS are left out, since FM
+        # applies them after reading the restart file and would replace the
+        # salinity and temperature of the run by those of its first day
+        initial = "" if args.restart_from else write_initial_ts(d, start)
         if args.tracers:
             tracer_initial, tracer_boundary = write_tracers(d, start, stop)
             initial += "\n" + tracer_initial
@@ -589,7 +621,8 @@ def main(argv=None) -> int:
     (d / "forcing.ext").write_text("[General]\nfileVersion = 2.01\nfileType    = extForce\n\n"
                                    + "\n".join(blocks))
     st = write_stations(d)
-    write_mdu(d, case, args, start, stop, three_d, three_d)
+    write_mdu(d, case, args, start, stop, three_d,
+              three_d and (d / "initial.ext").read_text().strip() != "")
     (d / "case.json").write_text(json.dumps(dict(
         case=case, start=str(start), stop=str(stop), kmx=args.kmx, vertical=args.vertical,
         zos_offset=offset, boundary_velocity=args.boundary_velocity,
@@ -598,6 +631,7 @@ def main(argv=None) -> int:
         riemann_current=args.riemann_current,
         waq_interval=args.waq_interval, refdate=str(REFDATE),
         map_turbulence=args.map_turbulence, rst_interval=args.rst_interval,
+        stop_at=args.stop_at, restart_from=args.restart_from, restart_time=args.restart_time,
         tracers=list(TRACERS) if args.tracers and three_d else [],
         stations={k: v[:2] for k, v in st.items()}), indent=2))
     print(f"written {d}")
