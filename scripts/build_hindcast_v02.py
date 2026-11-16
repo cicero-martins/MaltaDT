@@ -19,6 +19,13 @@ downward thermal radiation for the composite heat flux model. With
 boundary, written by write_uv_boundary, since dfm_tools.cmems_nc_to_bc fails on
 the vector quantity against hydrolib-core 1.0.
 
+With --tracers one passive tracer per harbour is released at the start, at a
+concentration of 1 inside the polygons of renewal_polygons.py and 0 elsewhere
+and at the open boundary, the Eulerian counterpart of the particles of
+renewal_opendrift.py. --map-turbulence adds the vertical eddy viscosity and
+diffusivity of the k-epsilon model to the map, --rst-interval writes restart
+files, and --waq-interval the hydrodynamics read by D-Water Quality offline.
+
 Stations are the points of build_longwave_scenario.py inside domain B,
 together with the BLUE buoy, each in the nearest cell whose nodes all lie below
 MIN_STATION_DEPTH.
@@ -28,6 +35,10 @@ Usage:
     python build_hindcast_v02.py --kmx 20 --start 2025-07-22 --stop 2025-08-01
     python build_hindcast_v02.py --kmx 20 --vertical sigma_stretched --boundary-velocity \\
         --start 2026-05-17 --stop 2026-05-22 --forcing 2026-05 --tag _uv_thd_2026
+    python build_hindcast_v02.py --kmx 20 --vertical sigma_stretched --boundary-velocity \\
+        --start 2026-06-15 --stop 2026-09-15 --forcing 2026-summer --tag _renewal \\
+        --map-interval 1800 --map-turbulence --tracers --rst-interval 864000 \\
+        --waq-interval 1800 --no-run
 """
 
 from __future__ import annotations
@@ -50,6 +61,7 @@ import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_longwave_scenario as bl  # noqa: E402
+from renewal_polygons import HARBOURS, TRACERS  # noqa: E402
 
 ROOT = bl.ROOT
 MESH_VERSION = "v03"
@@ -269,6 +281,39 @@ def write_initial_ts(d: Path, start: pd.Timestamp) -> str:
             f"FILENAME={name}\nFILETYPE=11\nMETHOD=3\nOPERAND=O\n")
 
 
+def write_tracers(d: Path, start: pd.Timestamp, stop: pd.Timestamp) -> tuple[str, list[str]]:
+    """Passive tracers of the harbours; returns the initial blocks and the boundary blocks.
+
+    Each tracer starts at 1 inside its polygon over the whole column and at 0
+    elsewhere, and enters at 0 through the open boundary, so that the mass left
+    inside the polygon measures the renewal of the water present at the start.
+    """
+    pts = np.loadtxt(d / f"{NAME}_bnd.pli", skiprows=2)
+    minutes = [(t - REFDATE).total_seconds() / 60.0
+               for t in (start - pd.Timedelta(days=1), stop + pd.Timedelta(days=1))]
+    initial, boundary = [], []
+    for key, harbour in TRACERS.items():
+        poly = HARBOURS[harbour]
+        with open(d / f"tracer_{key}.pol", "w") as f:
+            f.write(f"{key}\n{len(poly)} 2\n")
+            for lon, lat in poly:
+                f.write(f"{lon:.6f} {lat:.6f}\n")
+        initial.append(f"QUANTITY=initialtracer{key}\nFILENAME=tracer_{key}.pol\n"
+                       "FILETYPE=10\nMETHOD=4\nOPERAND=O\nVALUE=1.0\n")
+        with open(d / f"tracerbnd{key}.bc", "w") as f:
+            f.write("[General]\nfileVersion = 1.01\nfileType    = boundConds\n\n")
+            for p in range(pts.shape[0]):
+                f.write(f"[Forcing]\nname              = {NAME}_bnd_{p + 1:04d}\n"
+                        "function          = timeseries\ntimeInterpolation = linear\n"
+                        "quantity          = time\n"
+                        f"unit              = minutes since {REFDATE:%Y-%m-%d %H:%M:%S}\n"
+                        f"quantity          = tracerbnd{key}\nunit              = -\n"
+                        f"{minutes[0]:.1f} 0.0\n{minutes[1]:.1f} 0.0\n\n")
+        boundary.append(f"[Boundary]\nquantity     = tracerbnd{key}\n"
+                        f"locationFile = {NAME}_bnd.pli\nforcingFile  = tracerbnd{key}.bc\n")
+    return "\n".join(initial), boundary
+
+
 def write_meteo(d: Path, start: pd.Timestamp, stop: pd.Timestamp, three_d: bool) -> list[str]:
     blocks = []
     window = slice(start - pd.Timedelta(hours=2), stop + pd.Timedelta(hours=2))
@@ -443,17 +488,18 @@ wrimap_upward_velocity_component = 0
 wrimap_taucurrent     = 0
 wrimap_chezy          = 0
 # Fields on the edges and of turbulence make two thirds of a three-dimensional
-# map and are not used by the analysis or the portal
+# map and are not used by the analysis or the portal. The fields of turbulence
+# return with --map-turbulence, for the vertical diffusivity of the renewal
 wrimap_velocity_component_u0 = 0
 wrimap_velocity_component_u1 = 0
 wrimap_flow_flux_q1   = 0
 wrimap_horizontal_viscosity_viu = 0
 wrimap_horizontal_diffusivity_diu = 0
-wrimap_turbulence     = 0
+wrimap_turbulence     = {int(args.map_turbulence)}
 wrimap_velocity_magnitude = 0
 wrimap_waterlevel_s0  = 0
 wrimap_numlimdt       = 0
-rstInterval           = 0.0
+rstInterval           = {args.rst_interval:.1f}
 # Volumes, fluxes and vertical diffusivity for D-Water Quality run offline,
 # averaged over the interval, so that the transport conserves mass
 waqInterval           = {args.waq_interval:.1f}
@@ -480,6 +526,12 @@ def main(argv=None) -> int:
                     help="smoothing time of the boundary signal at the start, s")
     ap.add_argument("--dt-max", type=float, default=30.0)
     ap.add_argument("--map-interval", type=float, default=3600.0)
+    ap.add_argument("--map-turbulence", action="store_true",
+                    help="write the vertical eddy viscosity and diffusivity to the map")
+    ap.add_argument("--rst-interval", type=float, default=0.0,
+                    help="interval of the restart files, s, 0 for none")
+    ap.add_argument("--tracers", action="store_true",
+                    help="release one passive tracer per harbour at the start (3D)")
     ap.add_argument("--waq-interval", type=float, default=0.0,
                     help="interval of the hydrodynamics written for D-WAQ, s, 0 for none")
     ap.add_argument("--secchi", type=float, default=10.0, help="working value, m")
@@ -527,7 +579,12 @@ def main(argv=None) -> int:
         blocks += write_ts_boundary(d, start, stop)
         if args.boundary_velocity:
             blocks.append(write_uv_boundary(d, start, stop, args.boundary_velocity_hourly))
-        (d / "initial.ext").write_text(write_initial_ts(d, start))
+        initial = write_initial_ts(d, start)
+        if args.tracers:
+            tracer_initial, tracer_boundary = write_tracers(d, start, stop)
+            initial += "\n" + tracer_initial
+            blocks += tracer_boundary
+        (d / "initial.ext").write_text(initial)
     blocks += write_meteo(d, start, stop, three_d)
     (d / "forcing.ext").write_text("[General]\nfileVersion = 2.01\nfileType    = extForce\n\n"
                                    + "\n".join(blocks))
@@ -540,6 +597,8 @@ def main(argv=None) -> int:
         tidal_forcing=args.tidal_forcing, pavbnd=args.pavbnd, riemann_factor=args.riemann_factor,
         riemann_current=args.riemann_current,
         waq_interval=args.waq_interval, refdate=str(REFDATE),
+        map_turbulence=args.map_turbulence, rst_interval=args.rst_interval,
+        tracers=list(TRACERS) if args.tracers and three_d else [],
         stations={k: v[:2] for k, v in st.items()}), indent=2))
     print(f"written {d}")
     if args.no_run:
