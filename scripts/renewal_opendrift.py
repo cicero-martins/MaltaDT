@@ -43,17 +43,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "model" / "hindcast"
 OUT = ROOT / "outputs" / "renewal"
 
-# Each polygon closes its harbour at the mouth and runs over land elsewhere,
-# the Valletta and Floriana ridge dividing the two. Only wet grid points are
-# seeded, so the course of a polygon over land is immaterial.
-HARBOURS = {
-    "Grand Harbour": [(14.5195, 35.9022), (14.5262, 35.8990), (14.5300, 35.8900),
-                      (14.5200, 35.8760), (14.4950, 35.8740), (14.4880, 35.8830),
-                      (14.4930, 35.8875), (14.5030, 35.8925), (14.5110, 35.8975)],
-    "Marsamxett": [(14.5195, 35.9022), (14.5160, 35.9080), (14.5100, 35.9110),
-                   (14.4950, 35.9080), (14.4860, 35.9000), (14.4880, 35.8900),
-                   (14.4930, 35.8875), (14.5030, 35.8925), (14.5110, 35.8975)],
-}
+# Polygons of the two harbours, shared with the tracers of build_hindcast_v02.py
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from renewal_polygons import HARBOURS  # noqa: E402
+
 N_LEVELS = 5                      # particles per column, at the centres of equal parts
 MIN_DEPTH = 1.0                   # m, columns shallower than this are not seeded
 HORIZONTAL_DIFFUSIVITY = 0.1      # m2/s, working value
