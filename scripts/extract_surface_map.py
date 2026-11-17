@@ -11,7 +11,10 @@ The script needs xarray and netCDF4 alone, so that it runs on simit-server,
 where the map files stay, and only the merged file is transferred.
 
 Usage:
-    python extract_surface_map.py <case_dir> [--out <file>]
+    python extract_surface_map.py <case_dir> [--out <file>] [--start <time>] [--stop <time>]
+
+With --start and --stop only the map times of that window are read, which
+also allows a window of a run still in progress to be extracted.
 """
 
 from __future__ import annotations
@@ -32,6 +35,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("case", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--start", default=None, help="first map time kept")
+    ap.add_argument("--stop", default=None, help="last map time kept")
     args = ap.parse_args(argv)
     files = sorted((args.case / "output").glob("*_0[0-9][0-9][0-9]_map.nc"))
     if not files:
@@ -40,6 +45,8 @@ def main(argv=None) -> int:
     parts = []
     for rank, f in enumerate(files):
         ds = xr.open_dataset(f)
+        if args.start or args.stop:
+            ds = ds.sel(time=slice(args.start, args.stop))
         own = np.where(ds["mesh2d_flowelem_domain"].values.astype(int) == rank)[0]
         sel = ds.isel(mesh2d_nFaces=own)
         out = {v: sel[v].load() for v in FACE_VARS + FIELDS_2D}
