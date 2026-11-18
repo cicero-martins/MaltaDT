@@ -57,6 +57,13 @@ mean sea level. The difference is of the order of 0.1 m at Malta and is not
 corrected in this version, since it falls on the open plateau at depths of
 50 to 190 m.
 
+With --harbour-fine the 15 m level covers the whole of both basins and the
+approaches within 300 m of the mouth lines, and the 30 m level becomes a band
+around it. The transition triangles between 15 and 30 m then lie outside the
+mouths rather than inside the basins, where under strong westerly wind they
+carry a persistent vertical velocity of 0.1 to 0.35 m/s and set the time step
+of the three-dimensional runs.
+
 Usage:
     python build_mesh_v02.py [--figure]
 """
@@ -99,6 +106,7 @@ PASSES = (("band_960", 960.0), ("coast_far", 480.0), ("band_240", 240.0),
           ("coast_near", 120.0), ("band_60", 60.0), ("harbour", 30.0), ("narrow", 15.0))
 FM_ORTHO_LIMIT = 0.5
 HARBOUR_MIN_DEPTH = 0.0         # m, set by --harbour-min-depth
+HARBOUR_FINE = False            # set by --harbour-fine
 
 
 def set_variant(version: str, near_m: float, far_m: float) -> None:
@@ -144,9 +152,15 @@ def zone_polygons(coast_m, dom):
     z["band_240"] = land.buffer(ZONE_COAST_NEAR_M + BAND_CELLS * 240).simplify(50) \
         .intersection(dom_box)
     basins, narrow, mouths = harbour_zones(coast_m)
-    z["harbour"] = basins.buffer(HARBOUR_BUFFER_M).union(mouths.buffer(APPROACH_M))
+    if HARBOUR_FINE:
+        # The finest level covers the basins and the approaches, so that the
+        # transition triangles between 15 and 30 m lie outside the mouths
+        z["narrow"] = basins.buffer(HARBOUR_BUFFER_M).union(mouths.buffer(APPROACH_M))
+        z["harbour"] = z["narrow"].buffer(BAND_CELLS * 30)
+    else:
+        z["harbour"] = basins.buffer(HARBOUR_BUFFER_M).union(mouths.buffer(APPROACH_M))
+        z["narrow"] = narrow.buffer(NARROW_BUFFER_M).simplify(5)
     z["band_60"] = z["harbour"].buffer(BAND_CELLS * 60)
-    z["narrow"] = narrow.buffer(NARROW_BUFFER_M).simplify(5)
     return z
 
 
@@ -389,7 +403,11 @@ def main(argv=None) -> int:
     ap.add_argument("--bathymetry", default=str(BATHY), help="MEPA field sampled at the nodes")
     ap.add_argument("--harbour-min-depth", type=float, default=0.0,
                     help="minimum depth of the nodes inside HARBOUR_BOX, m, 0 for none")
+    ap.add_argument("--harbour-fine", action="store_true",
+                    help="15 m over the whole of both harbours and their approaches")
     args = ap.parse_args(argv)
+    global HARBOUR_FINE
+    HARBOUR_FINE = args.harbour_fine
     set_variant(args.version, args.near_m, args.far_m)
     set_inputs(args.coast, args.bathymetry, args.harbour_min_depth)
     if args.figure_only:
