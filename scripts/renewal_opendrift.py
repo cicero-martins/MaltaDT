@@ -68,7 +68,7 @@ def seeds(currents: xr.Dataset):
             lon.append(L[inside]); lat.append(A[inside])
             z.append(-f * H[inside]); w.append(H[inside] / N_LEVELS)
             harbour.append(np.full(inside.sum(), n))
-        print(f"{name}: {inside.sum()} columns, volume {H[inside].sum() * 0.0016:.2f} hm3 at 40 m")
+        print(f"{name}: {inside.sum()} columns")
     return [np.concatenate(a) for a in (lon, lat, z, w, harbour)]
 
 
@@ -154,9 +154,12 @@ def main(argv=None) -> int:
                     help="advect with the interpolated vertical velocity of FM")
     ap.add_argument("--analyse-only", action="store_true",
                     help="summarise particle files already written")
+    ap.add_argument("--currents", default="currents_3d.nc",
+                    help="currents file in the output folder of the case")
+    ap.add_argument("--tag", default="", help="suffix of the folder of the particle files")
     args = ap.parse_args(argv)
-    path = CASES / args.case / "output" / "currents_3d.nc"
-    out = OUT / args.case
+    path = CASES / args.case / "output" / args.currents
+    out = OUT / (args.case + args.tag)
     out.mkdir(parents=True, exist_ok=True)
     summary_file = out / "summary.json"
     results = json.loads(summary_file.read_text()) if summary_file.exists() else {}
