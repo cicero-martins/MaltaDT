@@ -1,0 +1,132 @@
+# Renewal of the harbours in summer and winter 2026, tracers and particles
+
+*Tracer masses integrated by `scripts/tracer_mass_renewal.py` on simit-server and summarised by `scripts/tracer_renewal_times.py`. Currents and vertical diffusivity extracted by `scripts/extract_harbour_currents_3d.py --diffusivity`, particles run by `scripts/renewal_opendrift.py`, both on simit-server. Figures drawn by `scripts/tracer_renewal_times.py --figure` and `scripts/figure_renewal_2026.py`. Cases `v03_3d20s_0615_0915_uv_thd_ren2_2026` and `v03_3d20s_0101_0301_uv_thd_ren2_2026`. Model output, currents and particle files remain on simit-server and are not versioned.*
+
+The renewal of the Grand Harbour and of Marsamxett is the principal question of the study ([research_question_and_literature.md](research_question_and_literature.md)). The two renewal runs of the working configuration, three months of summer and two of winter 2026, carry one passive tracer per harbour released after ten days of spin-up ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 9). The remaining fraction of each tracer gives the renewal time computed by D-Flow FM itself. Particles released by OpenDrift at the same instant and in the same polygons, in the currents and vertical diffusivity of the same runs, give the Lagrangian estimate, and the comparison of the two delimits the range within which the renewal time is known and the conditions under which the particle method holds.
+
+## Summary
+
+**Work carried out.** The mass of the two tracers inside each harbour was integrated hourly over the partitioned map output of both runs (Sections 1 and 2). Particles were released over the first 30 days of each tracer release, with the vertical diffusivity of the k-ε model read from the map output in place of constant bounds, and with three variants that isolate the grid of the currents, the vertical velocity and the diffusivity (Sections 3 and 4).
+
+**Results.** The tracers reach 1/e of their initial mass after 2.8 days in the Grand Harbour in both seasons, and after 1.5 days in summer and 1.8 days in winter in Marsamxett (Section 2). In winter about 1 per cent of the tracer of the Grand Harbour remains from the 20th to the 45th day. In summer the particles follow the tracers within 0.04 to 0.08 over the first three days and remain above them afterwards, with e-folding times of 4.8 and 2.2 days. A grid of 15 m in place of 40 m changes the particle curves by 0.02 or less (Section 3). In winter the particles stay in the harbours for weeks while the tracers leave within days, the particles gathering in bands along the shores and at the heads of the inlets, which is consistent with their advection by the horizontal velocity alone in a wind-driven three-dimensional circulation (Section 4). The summer renewal time is therefore given as a range bounded by the two methods, 2.8 to 4.8 days for the Grand Harbour and 1.5 to 2.2 days for Marsamxett, and the winter renewal time rests on the tracers alone (Section 5).
+
+## 1. Release and integration of the tracers
+
+| Element | Summer | Winter |
+|---|---|---|
+| Spin-up case | 15 to 25 June 2026 | 1 to 11 January 2026 |
+| Tracer case, from the restart | 25 June to 15 September 2026 | 11 January to 1 March 2026 |
+| Release | 25 June 00:00 UTC | 11 January 00:00 UTC |
+| Map output | 30 minutes, 3937 instants | 30 minutes, 2353 instants |
+| Wind at the BLUE buoy, first 30 days | mean 4.1 m/s, never above 10 m/s | mean 8.2 m/s, above 10 m/s for 28 per cent of the time |
+
+*Wind from `data/processed/blue_buoy_10min.csv`. The winter window holds westerly to north-westerly wind of 11 to 14 m/s in the daily mean on 11 and 12 January and the easterly of storm Harry, 14 to 16 m/s on 19 and 20 January.*
+
+Each tracer starts at a concentration of 1 over the whole column inside the polygon of its harbour (`renewal_polygons.py`) and at 0 elsewhere and at the open boundary. It is advected by the three-dimensional flow of the model and mixed with the horizontal diffusivity `dicouv` of 0.1 m²/s and, in the vertical, with the eddy viscosity of the k-ε model divided by the turbulent Schmidt number of the tracers, 1, plus the background `Dicoww` of 10⁻⁶ m²/s, as echoed in the diagnostic file of the run. The mass of a tracer inside a polygon is the sum of c A h Δσ over the faces whose centre lies inside it and over the layers, with A the area of the face, h the water depth and Δσ the thickness of the layer, each partition contributing the faces it owns. The remaining fraction r(t) is that mass divided by its value at release, as for the particles of [harbour_renewal_particles.md](harbour_renewal_particles.md), Section 1.
+
+## 2. Remaining fraction of the tracers
+
+![Fraction of each tracer left in its harbour, summer and winter](../figures/tracer_renewal_2026.png)
+
+*Fraction of the initial mass of each tracer left inside the polygon of its harbour, on a logarithmic scale, after the release of 25 June 2026 (red) and of 11 January 2026 (blue). The dashed line marks 1/e.*
+
+| Season | Harbour | t, r = 0.5 (d) | τ, r = 1/e (d) | t₉₅ (d) | τ_fit (d) | r(10 d) | other harbour, max | domain, end |
+|---|---|---|---|---|---|---|---|---|
+| Summer | Grand Harbour | 2.1 | 2.8 | 9.9 | 3.4 | 0.047 | ≤ 0.026 | 0.001 |
+| Summer | Marsamxett | 1.0 | 1.5 | 5.8 | 2.3 | 0.009 | ≤ 0.026 | 0.001 |
+| Winter | Grand Harbour | 2.3 | 2.8 | 15.8 | 5.9 | 0.142 | ≤ 0.026 | 0.05 |
+| Winter | Marsamxett | 1.6 | 1.8 | 7.3 | 3.2 | 0.031 | ≤ 0.026 | 0.05 |
+
+*τ_fit is the e-folding time of an exponential fitted to ln r(t) wherever r exceeds 0.02. Other harbour is the largest share of a tracer found inside the polygon of the other harbour, and domain the share of the initial mass left in the whole model domain at the end of the run, 82 days in summer and 49 days in winter.*
+
+Marsamxett renews faster than the Grand Harbour in both seasons, as in the particle estimate of July 2025. The time to 1/e is the same in both seasons for the Grand Harbour and differs by 0.3 days for Marsamxett, and the seasons separate in the later part of the decay. In winter the Grand Harbour holds 14 per cent of its tracer after ten days against 5 per cent in summer, and about 1 per cent from the 20th to the 45th day, so that its fitted e-folding time is 5.9 days against 3.4. The exchange between the two harbours remains below 3 per cent of either tracer. The tracer leaves the model domain through its open boundary, some 30 km from the mouths, with 0.1 per cent of the mass left at the end of the summer run and 5 per cent at the end of the shorter winter run.
+
+## 3. Particles over the summer release
+
+![Remaining fraction of the tracers and of the particles, summer and winter](../figures/renewal_methods_2026.png)
+
+*Remaining fraction of the tracer of D-Flow FM (black) and of the particles released at the same instant in the same polygons, for the first 30 days after the release of 25 June 2026 (top) and of 11 January 2026 (bottom). The particle runs differ in the vertical diffusivity, from the k-ε model or constant, in the grid of the currents, 40 or 15 m, and in the vertical velocity of FM, left out except where stated. The run on the grid of 15 m covers ten days. The dashed grey line marks 1/e.*
+
+The particles follow the configuration of [harbour_renewal_particles.md](harbour_renewal_particles.md), Sections 2 to 4, over the window from 25 June to 25 July 2026, 1441 instants at 30 minutes, with one change. The vertical diffusivity is read at every instant and grid point from the field of the k-ε model, written to the currents file as the tracer diffusivity of Section 1 and interpolated onto the fixed depths as the velocity, and the random walk of OpenDrift applies the scheme of Visser (1997), which corrects for the gradient of the diffusivity.
+
+| Harbour | Method | 1 d | 2 d | 3 d | 5 d | 7 d | 10 d | 20 d | τ, r = 1/e (d) |
+|---|---|---|---|---|---|---|---|---|---|
+| Grand Harbour | tracer | 0.71 | 0.52 | 0.34 | 0.20 | 0.13 | 0.05 | 0.00 | 2.8 |
+| Grand Harbour | particles, Kz of k-ε, 40 m | 0.77 | 0.58 | 0.45 | 0.35 | 0.35 | 0.21 | 0.06 | 4.8 |
+| Grand Harbour | particles, Kz of k-ε, 15 m | 0.76 | 0.57 | 0.44 | 0.34 | 0.33 | 0.20 | | 4.1 |
+| Grand Harbour | particles, Kz 10⁻⁴ m²/s | 0.77 | 0.57 | 0.41 | 0.28 | 0.26 | 0.20 | 0.05 | 3.7 |
+| Grand Harbour | particles, Kz 10⁻² m²/s | 0.87 | 0.79 | 0.70 | 0.61 | 0.54 | 0.43 | 0.26 | 12.5 |
+| Marsamxett | tracer | 0.49 | 0.29 | 0.17 | 0.06 | 0.04 | 0.01 | 0.00 | 1.5 |
+| Marsamxett | particles, Kz of k-ε, 40 m | 0.53 | 0.38 | 0.30 | 0.21 | 0.20 | 0.06 | 0.01 | 2.2 |
+| Marsamxett | particles, Kz of k-ε, 15 m | 0.54 | 0.39 | 0.30 | 0.22 | 0.21 | 0.07 | | 2.2 |
+| Marsamxett | particles, Kz 10⁻⁴ m²/s | 0.53 | 0.36 | 0.25 | 0.14 | 0.11 | 0.03 | 0.00 | 1.9 |
+| Marsamxett | particles, Kz 10⁻² m²/s | 0.74 | 0.63 | 0.53 | 0.38 | 0.33 | 0.20 | 0.06 | 5.5 |
+
+*Remaining fraction by days after the release of 25 June 2026 00:00 UTC.*
+
+In the summer run the vertical diffusivity of the model inside the harbours is confined to the upper few metres of a stratified column, and in the winter run it reaches 10⁻³ to 10⁻² m²/s over the upper 10 m.
+
+| Depth below the surface (m) | Summer, 10 / 50 / 90 % (m²/s) | Winter, 10 / 50 / 90 % (m²/s) |
+|---|---|---|
+| 0.5 | 1 × 10⁻⁴ / 4 × 10⁻⁴ / 9 × 10⁻⁴ | 6 × 10⁻⁴ / 1.4 × 10⁻³ / 2.8 × 10⁻³ |
+| 2 | 1 × 10⁻⁶ / 5 × 10⁻⁵ / 1.6 × 10⁻³ | 1.4 × 10⁻³ / 3.7 × 10⁻³ / 8.7 × 10⁻³ |
+| 4 | 1 × 10⁻⁶ / 1 × 10⁻⁶ / 3 × 10⁻⁴ | 7 × 10⁻⁴ / 4.9 × 10⁻³ / 1.3 × 10⁻² |
+| 8 | 1 × 10⁻⁶ / 1 × 10⁻⁶ / 3 × 10⁻⁶ | 1 × 10⁻⁵ / 3.3 × 10⁻³ / 1.6 × 10⁻² |
+| 16 | 1 × 10⁻⁶ / 1 × 10⁻⁶ / 2 × 10⁻⁶ | < 10⁻⁵ / 1.3 × 10⁻⁴ / 1.2 × 10⁻² |
+
+*Percentiles of the vertical tracer diffusivity at grid points of the Grand Harbour deeper than the given depth, every third hour over the 30 days of each particle run. Marsamxett shows the same structure.*
+
+Below some 4 m the diffusivity of the summer run stays at the background of 10⁻⁶ m²/s in the median, so the particles under the field of the model behave as those under the constant 10⁻⁴ m²/s and remain within 0.09 of them in the remaining fraction. The constant 10⁻² m²/s, the upper bound of the estimate of July 2025, lies one to two orders of magnitude above the summer field over most of the column and lengthens the e-folding time by a factor of 2.5 to 2.6. The particles under the field of the model follow the tracer within 0.04 to 0.08 over the first three days, and from the third to the tenth day they remain 0.05 to 0.22 above it, the difference being largest during the pause of the decay from the fifth to the eighth day.
+
+On a grid of 0.00015 degrees, about 14 by 17 m, which holds the narrow inlets at the resolution of the 15 m cells of mesh v03, with 9118 seeded columns in the Grand Harbour and 6364 in Marsamxett against 1279 and 895, the remaining fraction over the first ten days stays within 0.02 of that on the grid of 40 m, so the resolution of the inlets by the grid of the currents does not account for the difference from the tracer.
+
+Two differences of method remain, acting in opposite directions, and neither is quantified here. The tracer is subject to the numerical diffusion of the advection scheme in addition to the horizontal diffusivity, which spreads the water held at the heads of the inlets into the flow that leaves and would shorten its renewal. The particles are advected by currents sampled every 30 minutes, which do not resolve the fundamental mode of the Grand Harbour at 23 minutes ([longwave_sweep.md](longwave_sweep.md)) or other oscillations of the exchange at the mouths shorter than one hour, whereas the tracer is advected at the time step of the model. Oscillating exchange at a mouth renews a basin through the mixing of the water carried out on one phase with that of the sea before it returns, and its omission would lengthen the renewal of the particles.
+
+## 4. Particles over the winter release
+
+![Particles of the winter and summer releases at four instants](../figures/renewal_positions_2026.png)
+
+*Particles released in the Grand Harbour (red) and in Marsamxett (blue) at all depths, under the vertical diffusivity of the k-ε model, at the release and after 2, 5 and 10 days, for the winter release of 11 January 2026 (top) and the summer release of 25 June 2026 (bottom). The polygons of the two harbours are drawn in black.*
+
+| Harbour | Method | 1 d | 2 d | 3 d | 5 d | 10 d | 20 d | 30 d |
+|---|---|---|---|---|---|---|---|---|
+| Grand Harbour | tracer | 0.87 | 0.57 | 0.35 | 0.24 | 0.14 | 0.02 | 0.01 |
+| Grand Harbour | particles, Kz of k-ε | 0.88 | 0.77 | 0.77 | 0.76 | 0.70 | 0.56 | 0.53 |
+| Grand Harbour | particles, Kz of k-ε, with w of FM | 0.94 | 0.93 | 0.92 | 0.92 | 0.85 | 0.55 | 0.52 |
+| Grand Harbour | particles, Kz 10⁻⁴ m²/s | 0.95 | 0.93 | 0.91 | 0.88 | 0.84 | 0.73 | 0.69 |
+| Marsamxett | tracer | 0.80 | 0.29 | 0.14 | 0.08 | 0.03 | 0.00 | 0.00 |
+| Marsamxett | particles, Kz of k-ε | 0.83 | 0.79 | 0.76 | 0.77 | 0.71 | 0.57 | 0.45 |
+| Marsamxett | particles, Kz of k-ε, with w of FM | 0.90 | 0.88 | 0.64 | 0.62 | 0.62 | 0.10 | 0.01 |
+| Marsamxett | particles, Kz 10⁻⁴ m²/s | 0.90 | 0.90 | 0.88 | 0.88 | 0.87 | 0.71 | 0.43 |
+
+*Remaining fraction by days after the release of 11 January 2026 00:00 UTC, grid of 40 m.*
+
+Over the first day the particles follow the tracer, and from the second day onward the tracer continues to fall while the particles stay above 0.7 for ten days and above 0.4 after 30, although they are not held at rest, since fewer than 1 per cent of those still active move less than 5 m in a day on the 2nd, 5th and 10th days, and 0.5 to 4 per cent lie within 5 cm of the surface, the median depth being 4 to 6 m. Over the first two days they gather instead in narrow bands along the shores of both harbours and at the heads of Msida Creek, Pietà Creek, Marsa and the creeks of the Grand Harbour, where they remain. In summer the same release spreads over the harbours and leaves through the mouths.
+
+The file of currents read by the particles holds no instant with zero velocity inside the harbours, and its daily mean speed at 0.5 m in Marsamxett is 0.03 to 0.17 m/s in winter against 0.03 to 0.07 m/s in summer. In a release of 216 particles at 1 m in Marsamxett on 13 January 2026, followed for two days without diffusion and with the velocity at each particle written out, no particle receives zero velocity, and within four hours the median speed at the particles falls to 0.02 m/s while the median over the seeding points is 0.045 m/s. The particles therefore move into the places where the horizontal flow is weak and converges.
+
+Under the field of the k-ε model, one to two orders of magnitude above the summer field over the upper 10 m, the particles leave the harbours faster than under the constant 10⁻⁴ m²/s, and the random walk of OpenDrift corrects for the gradient of the diffusivity (Section 3), so that an accumulation in the layers of weak mixing is not expected, and the vertical diffusivity does not account for the retention. The interpolated vertical velocity of FM does not restore the exchange. With it the remaining fraction falls in steps, a quarter to a third of the volume of a harbour within a few hours followed by days of constancy, which is not a physical exchange and is not interpreted.
+
+In a three-dimensional circulation the horizontal velocity at a fixed depth does not conserve volume by itself, the convergence at one depth being balanced by the vertical velocity. Under the wind of the winter window a circulation that carries water downwind at the surface, down along the shore and back at depth would be expected in the harbours, and the tracer, advected by all three components of the model, follows such a path, which has not been mapped here. Particles advected by the horizontal velocity alone collect where it converges, which is consistent with the retention, and the vertical velocity interpolated from the σ layers onto fixed depths is not consistent with the interpolated horizontal components ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 4). In summer, under a mean wind of 4 m/s and a stratified column, the two methods agree over the first days, which suggests a weaker convergence. The plateau of the particle estimate of July 2025 under the north-westerly of 10 to 13 m/s ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 6) is likely to be of the same kind.
+
+## 5. Renewal time by season
+
+| Season | Grand Harbour, τ (d) | Marsamxett, τ (d) | Basis |
+|---|---|---|---|
+| Summer 2026 | 2.8 to 4.8 | 1.5 to 2.2 | tracer and particles under the diffusivity of the k-ε model |
+| Winter 2026 | 2.8, fitted 5.9 | 1.8, fitted 3.2 | tracer alone |
+
+*τ is the time at which the remaining fraction first falls below 1/e after a single release in each season. The fitted value is τ_fit of Section 2.*
+
+The renewal times rest on one release per season and on the wind of ERA5, which over the inner basins is likely too strong by a factor of 1.55 to 1.74 ([porto_stations_dataset.md](porto_stations_dataset.md)). The summer range bounds the renewal of a whole harbour between a tracer subject to numerical diffusion and particles that do not see the exchange at periods below one hour. In winter the particles are not a valid estimate, and the tracer of the winter run is subject to the spurious vertical velocity on the transition triangles of Marsamxett and of the mouth of the Grand Harbour during the episodes of westerly wind ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 10, item 7). The renewal by inlet and its dependence on the sequence of wind require releases by inlet and at other dates, which the native tracers of the runs do not provide.
+
+## 6. Matters open
+
+1. D-Water Quality run offline on the hydrodynamics written by both runs at 30 minutes computes tracers released at any date and in any polygon, among them one per inlet around Manoel Island, at the head of Msida Creek, in French Creek and Dockyard Creek and at Marsa, with the volumes, fluxes, including the vertical one, and vertical diffusivity of the model. The partitioned output requires merging by `waqmerge` on simit-server, and the chain of StagnoneDT for repeated releases (`postrun_renewal_case_simit.sh`) applies with the polygons of this study. In the seasonal runs of StagnoneDT the sum of the tracers under scheme 24 rose to 1.09 over 92 days, so the conservation of the total mass is to be checked before the renewal by inlet is read.
+2. The share of numerical diffusion in the tracer renewal and the share of the sub-hourly exchange missing from the particles are not separated. A tracer computed by D-Water Quality on the same hydrodynamics with a different advection scheme would bound the first.
+3. The renewal of the whole harbour averages inlets renewed at different rates, and the heads of the inlets retain water longest in both methods. The renewal time by inlet requested by the group follows from item 1.
+4. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
+
+## References
+
+Visser, A. W. (1997). Using random walk models to simulate the vertical distribution of particles in a turbulent water column. Marine Ecology Progress Series 158, 275–281.
