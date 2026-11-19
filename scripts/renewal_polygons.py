@@ -20,5 +20,36 @@ HARBOURS = {
                    (14.4930, 35.8875), (14.5030, 35.8925), (14.5110, 35.8975)],
 }
 
+# Inlets of each harbour. A boundary between two adjacent inlets follows the
+# spine of the peninsula between them, Senglea between French Creek and
+# Dockyard Creek and Birgu between Dockyard Creek and Kalkara Creek, and the
+# mouth of each inlet is the line between the tips of its two shores. In
+# Marsamxett, Msida Creek is the head west of 14.4995 E with the yacht marina
+# and the narrow arm to the south, Pieta Creek the bay between the shores of
+# Ta' Xbiex and Pieta, and Manoel Island the water around the island west of
+# its eastern tip, Lazzaretto Creek included. The rest of each harbour, its
+# main channel and outer basin with Sliema Creek and Rinella, is not an inlet.
+INLETS = {
+    "Msida Creek": [(14.4860, 35.8920), (14.4995, 35.8920), (14.4995, 35.8995),
+                    (14.4860, 35.8998)],
+    "Pieta Creek": [(14.4995, 35.8920), (14.5100, 35.8920), (14.5100, 35.9000),
+                    (14.5070, 35.9010), (14.4995, 35.8995)],
+    "Manoel Island": [(14.4900, 35.8995), (14.4995, 35.8995), (14.5070, 35.9010),
+                      (14.5085, 35.9040), (14.5085, 35.9095), (14.4900, 35.9095)],
+    "Marsa": [(14.4900, 35.8740), (14.5065, 35.8740), (14.5065, 35.8875),
+              (14.4900, 35.8875)],
+    "French Creek": [(14.5125, 35.8866), (14.5145, 35.8912), (14.5180, 35.8830),
+                     (14.5180, 35.8790), (14.5125, 35.8790)],
+    "Dockyard Creek": [(14.5145, 35.8912), (14.5177, 35.8928), (14.5205, 35.8895),
+                       (14.5235, 35.8860), (14.5235, 35.8790), (14.5180, 35.8790),
+                       (14.5180, 35.8830)],
+    "Kalkara Creek": [(14.5177, 35.8928), (14.5225, 35.8936), (14.5280, 35.8880),
+                      (14.5260, 35.8850), (14.5235, 35.8860), (14.5205, 35.8895)],
+}
+INLET_HARBOUR = {"Msida Creek": "Marsamxett", "Pieta Creek": "Marsamxett",
+                 "Manoel Island": "Marsamxett", "Marsa": "Grand Harbour",
+                 "French Creek": "Grand Harbour", "Dockyard Creek": "Grand Harbour",
+                 "Kalkara Creek": "Grand Harbour"}
+
 # Name of the D-Flow FM tracer released in each polygon
 TRACERS = {"gh": "Grand Harbour", "mx": "Marsamxett"}

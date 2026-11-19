@@ -36,9 +36,19 @@ import xarray as xr
 from matplotlib.path import Path as MplPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from renewal_polygons import HARBOURS  # noqa: E402
+from renewal_polygons import HARBOURS, INLETS  # noqa: E402
 
-REGIONS = {"harbours": {"cGH": HARBOURS["Grand Harbour"], "cMX": HARBOURS["Marsamxett"]}}
+# Substance names of the inlets, at most 20 characters for D-Water Quality
+INLET_SUBSTANCES = {"Msida Creek": "cMsida", "Pieta Creek": "cPieta",
+                    "Manoel Island": "cManoel", "Marsa": "cMarsa",
+                    "French Creek": "cFrench", "Dockyard Creek": "cDockyard",
+                    "Kalkara Creek": "cKalkara"}
+REGIONS = {
+    "harbours": {"cGH": HARBOURS["Grand Harbour"], "cMX": HARBOURS["Marsamxett"]},
+    # the inlets first, so that the harbour tracers hold the rest of each harbour
+    "inlets": {**{INLET_SUBSTANCES[k]: p for k, p in INLETS.items()},
+               "cGHrest": HARBOURS["Grand Harbour"], "cMXrest": HARBOURS["Marsamxett"]},
+}
 SEA = "cSEA"
 
 
