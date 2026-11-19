@@ -124,9 +124,12 @@ def main(argv=None) -> int:
     bed = interp(f["bl"][0])
     shp = (it.size, DEPTHS.size, glat.size, glon.size)
     fields = {k: np.full(shp, np.nan, np.float32) for k in ("ucx", "ucy", "ucz")}
+    velocities = tuple(fields)
+    if args.diffusivity:
+        fields["kz"] = np.full(shp, np.nan, np.float32)
     for n, i in enumerate(it):
         H = interp(f["s1"][i]) - bed
-        for key in fields:
+        for key in velocities:
             lay = np.stack([interp(f[key][i, :, k]) for k in range(sigma.size)], axis=-1)
             g = np.full((DEPTHS.size, mask.size), np.nan, np.float32)
             g[:, mask] = to_depths(lay, H, sigma)
@@ -135,8 +138,7 @@ def main(argv=None) -> int:
             lay = np.stack([interp(kz[n, :, k]) for k in range(sigma_int.size)], axis=-1)
             g = np.full((DEPTHS.size, mask.size), np.nan, np.float32)
             g[:, mask] = to_depths(lay, H, sigma_int)
-            fields.setdefault("kz", np.full(shp, np.nan, np.float32))[n] = \
-                g.reshape(DEPTHS.size, glat.size, glon.size)
+            fields["kz"][n] = g.reshape(DEPTHS.size, glat.size, glon.size)
         if n % 48 == 0:
             print(f"  {str(times[i])[:16]}")
 
