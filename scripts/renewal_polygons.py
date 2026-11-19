@@ -29,6 +29,9 @@ HARBOURS = {
 # Ta' Xbiex and Pieta, and Manoel Island the water around the island west of
 # its eastern tip, Lazzaretto Creek included. The rest of each harbour, its
 # main channel and outer basin with Sliema Creek and Rinella, is not an inlet.
+# Local usage at the University of Malta names French Creek the Dockyard, after
+# the drydocks it holds, and Dockyard Creek the Cospicua arm, after the town at
+# its head; the nautical names are kept here with the local ones alongside.
 INLETS = {
     "Msida Creek": [(14.4860, 35.8920), (14.4995, 35.8920), (14.4995, 35.8995),
                     (14.4860, 35.8998)],
