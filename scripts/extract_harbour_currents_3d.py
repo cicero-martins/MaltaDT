@@ -129,7 +129,12 @@ def main(argv=None) -> int:
                               {"standard_name": "land_binary_mask"})
     ds.attrs.update(source=args.case.name, layer_distribution="stretched sigma",
                     vertical="linear in sigma between layer centres")
-    ds.to_netcdf(out, encoding={v: {"zlib": True, "complevel": 4} for v in ds.data_vars})
+    # One time per chunk, since OpenDrift reads the fields one time at a time and
+    # a chunk spanning many times is decompressed whole for each of them.
+    enc = {v: {"zlib": True, "complevel": 4} for v in ds.data_vars}
+    for name, _ in names.values():
+        enc[name]["chunksizes"] = (1, DEPTHS.size, glat.size, glon.size)
+    ds.to_netcdf(out, encoding=enc)
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
     return 0
 
