@@ -24,6 +24,7 @@ to the partitioned map output, with the StagnoneDT repository beside this one.
 Usage:
     python extract_harbour_currents_3d.py model/hindcast/<case>
         [--start 2025-07-25T00:00] [--stop 2025-08-01T00:00] [--step 0.0004]
+        [--diffusivity]
 """
 
 from __future__ import annotations
@@ -49,6 +50,9 @@ BOX_LON = (14.470, 14.560)
 BOX_LAT = (35.865, 35.930)
 DEPTHS = np.array([0.5, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50, 60, 80, 100],
                   dtype=np.float32)
+# Tracer settings of the renewal runs as echoed in the .dia of FM 2026.01
+SCHMIDT_TRACER = 1.0              # SchmidtNumberTracer
+DICOWW = 1e-6                     # m2/s, Dicoww, uniform background
 
 
 def to_depths(field: np.ndarray, H: np.ndarray, sigma: np.ndarray) -> np.ndarray:
@@ -61,12 +65,41 @@ def to_depths(field: np.ndarray, H: np.ndarray, sigma: np.ndarray) -> np.ndarray
     return (1 - t) * field[p, k] + t * field[p, k + 1]
 
 
+def load_diffusivity(case: Path, it: np.ndarray):
+    """Vertical tracer diffusivity on the interfaces of the faces of load_box.
+
+    The partitions are read in the order and with the box selection of
+    load_box, and the duplicated faces are dropped in the same way, so that the
+    faces line up with its fields. The diffusivity of a tracer in FM is the
+    eddy viscosity of the turbulence model divided by the turbulent Schmidt
+    number of the tracers, plus the uniform background Dicoww.
+    """
+    cx, cy, parts = [], [], []
+    for path in sorted(partition_glob(str(case / "DFM_OUTPUT_*" / "*_0*_map.nc"))):
+        with xr.open_dataset(path) as ds:
+            x, y = ds["mesh2d_face_x"].values, ds["mesh2d_face_y"].values
+            sel = np.flatnonzero((x >= BOX_LON[0]) & (x <= BOX_LON[1])
+                                 & (y >= BOX_LAT[0]) & (y <= BOX_LAT[1]))
+            if sel.size:
+                cx.append(x[sel]); cy.append(y[sel])
+                parts.append(ds["mesh2d_vicwws"].isel(time=it, mesh2d_nFaces=sel)
+                             .values.astype(np.float32))
+            sigma = 1.0 + ds["mesh2d_interface_sigma"].values
+    cx, cy = np.concatenate(cx), np.concatenate(cy)
+    _, keep = np.unique(np.round(np.c_[cx, cy], 7), axis=0, return_index=True)
+    vic = np.concatenate(parts, axis=1)[:, np.sort(keep)]
+    vic[~np.isfinite(vic) | (np.abs(vic) > 1e9)] = np.nan
+    return vic / SCHMIDT_TRACER + DICOWW, sigma
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("case", type=Path)
     ap.add_argument("--start", default="2025-07-25T00:00")
     ap.add_argument("--stop", default="2025-08-01T00:00")
     ap.add_argument("--step", type=float, default=0.0004, help="grid step, degrees, ~40 m")
+    ap.add_argument("--diffusivity", action="store_true",
+                    help="add the vertical tracer diffusivity from mesh2d_vicwws")
     ap.add_argument("--out", type=Path, help="default <case>/output/currents_3d.nc")
     args = ap.parse_args(argv)
     out = args.out or args.case / "output" / "currents_3d.nc"
@@ -77,6 +110,8 @@ def main(argv=None) -> int:
     it = np.flatnonzero((times >= np.datetime64(pd.Timestamp(args.start)))
                         & (times <= np.datetime64(pd.Timestamp(args.stop))))
     sigma = layer_sigma(args.case)
+    if args.diffusivity:
+        kz, sigma_int = load_diffusivity(args.case, it)
 
     glon = np.arange(BOX_LON[0], BOX_LON[1] + args.step / 2, args.step)
     glat = np.arange(BOX_LAT[0], BOX_LAT[1] + args.step / 2, args.step)
@@ -96,6 +131,12 @@ def main(argv=None) -> int:
             g = np.full((DEPTHS.size, mask.size), np.nan, np.float32)
             g[:, mask] = to_depths(lay, H, sigma)
             fields[key][n] = g.reshape(DEPTHS.size, glat.size, glon.size)
+        if args.diffusivity:
+            lay = np.stack([interp(kz[n, :, k]) for k in range(sigma_int.size)], axis=-1)
+            g = np.full((DEPTHS.size, mask.size), np.nan, np.float32)
+            g[:, mask] = to_depths(lay, H, sigma_int)
+            fields.setdefault("kz", np.full(shp, np.nan, np.float32))[n] = \
+                g.reshape(DEPTHS.size, glat.size, glon.size)
         if n % 48 == 0:
             print(f"  {str(times[i])[:16]}")
 
@@ -127,6 +168,12 @@ def main(argv=None) -> int:
         {"standard_name": "sea_floor_depth_below_sea_level", "units": "m"})
     ds["land_binary_mask"] = (("lat", "lon"), (~mask).reshape(L.shape).astype(np.int8),
                               {"standard_name": "land_binary_mask"})
+    if args.diffusivity:
+        ds["ocean_vertical_diffusivity"] = (
+            ("time", "depth", "lat", "lon"), np.nan_to_num(fields["kz"], nan=DICOWW),
+            {"standard_name": "ocean_vertical_diffusivity", "units": "m2 s-1",
+             "long_name": f"mesh2d_vicwws / {SCHMIDT_TRACER} + {DICOWW}"})
+        names["kz"] = ("ocean_vertical_diffusivity", "")
     ds.attrs.update(source=args.case.name, layer_distribution="stretched sigma",
                     vertical="linear in sigma between layer centres")
     # One time per chunk, since OpenDrift reads the fields one time at a time and

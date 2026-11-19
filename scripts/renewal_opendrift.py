@@ -17,13 +17,15 @@ Each particle stands for the volume of its share of the column, the column
 being divided into N_LEVELS equal parts of a grid cell of fixed area, so that
 r(t) is a fraction of the volume of the harbour.
 
-The vertical diffusivity is not in the map output of the hindcast and is
-prescribed as a constant, a working value run at the two bounds given by
---kz. The horizontal diffusivity is a working value for the motions below the
-grid of some 40 m.
+The vertical diffusivity is prescribed either as a constant, a working value
+run at the two bounds given by --kz, or, with --kz map, as the field written
+by extract_harbour_currents_3d.py --diffusivity from the eddy viscosity of
+the turbulence model, the diffusivity seen by the tracers of FM. The
+horizontal diffusivity is a working value for the motions below the grid of
+some 40 m.
 
 Usage:
-    python renewal_opendrift.py v03_3d20s_0722_0801_uv_thd [--kz 1e-4 1e-2]
+    python renewal_opendrift.py v03_3d20s_0722_0801_uv_thd [--kz 1e-4 1e-2 | map]
 """
 
 from __future__ import annotations
@@ -70,7 +72,11 @@ def seeds(currents: xr.Dataset):
     return [np.concatenate(a) for a in (lon, lat, z, w, harbour)]
 
 
-def run(path: Path, kz: float, out: Path, vertical_advection: bool = False) -> Path:
+def label(kz: str) -> str:
+    return "map" if kz == "map" else f"{float(kz):.0e}"
+
+
+def run(path: Path, kz: str, out: Path, vertical_advection: bool = False) -> Path:
     from opendrift.models.oceandrift import OceanDrift
     from opendrift.readers import reader_netCDF_CF_generic
 
@@ -80,12 +86,12 @@ def run(path: Path, kz: float, out: Path, vertical_advection: bool = False) -> P
     stop = pd.Timestamp(currents.time.values[-1]).to_pydatetime()
     o = OceanDrift(loglevel=30)
     o.add_reader(reader_netCDF_CF_generic.Reader(str(path)))
-    for key, value in {"general:use_auto_landmask": False,
+    config = {"general:use_auto_landmask": False,
                        "general:coastline_action": "previous",
                        "general:seafloor_action": "previous",
                        "drift:advection_scheme": "runge-kutta4",
                        "drift:vertical_advection": vertical_advection,
-                       "drift:vertical_mixing": kz > 0,
+                       "drift:vertical_mixing": kz == "map" or float(kz) > 0,
                        # OpenDrift 1.14 reads both diffusivities as environment
                        # variables and accepts drift:horizontal_diffusivity
                        # without applying it; the fallback of the vertical one
@@ -93,11 +99,13 @@ def run(path: Path, kz: float, out: Path, vertical_advection: bool = False) -> P
                        "environment:constant:horizontal_diffusivity": HORIZONTAL_DIFFUSIVITY,
                        "vertical_mixing:diffusivitymodel": "environment",
                        "vertical_mixing:timestep": VERTICAL_STEP,
-                       "environment:constant:ocean_vertical_diffusivity": kz,
-                       "seed:wind_drift_factor": 0.0}.items():
+                       "seed:wind_drift_factor": 0.0}
+    if kz != "map":
+        config["environment:constant:ocean_vertical_diffusivity"] = float(kz)
+    for key, value in config.items():
         o.set_config(key, value)
     o.seed_elements(lon=lon, lat=lat, z=z, time=start, wind_drift_factor=0.0)
-    path_out = out / f"particles_kz{kz:.0e}.nc"
+    path_out = out / f"particles_kz{label(kz)}.nc"
     o.run(end_time=stop - timedelta(seconds=TIME_STEP), time_step=TIME_STEP,
           time_step_output=3600, outfile=str(path_out), export_variables=["lon", "lat", "z"])
     np.savez(out / "seeds.npz", w=w, harbour=harbour)
@@ -139,8 +147,9 @@ def summary(r: pd.Series) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("case")
-    ap.add_argument("--kz", type=float, nargs="+", default=[1e-4, 1e-2],
-                    help="vertical diffusivity, m2/s, working values")
+    ap.add_argument("--kz", nargs="+", default=["1e-4", "1e-2"],
+                    help="vertical diffusivity, m2/s, working values, or map for the "
+                         "field ocean_vertical_diffusivity of the currents file")
     ap.add_argument("--vertical-advection", action="store_true",
                     help="advect with the interpolated vertical velocity of FM")
     ap.add_argument("--analyse-only", action="store_true",
@@ -149,15 +158,16 @@ def main(argv=None) -> int:
     path = CASES / args.case / "output" / "currents_3d.nc"
     out = OUT / args.case
     out.mkdir(parents=True, exist_ok=True)
-    results = {}
+    summary_file = out / "summary.json"
+    results = json.loads(summary_file.read_text()) if summary_file.exists() else {}
     for kz in args.kz:
-        p = out / f"particles_kz{kz:.0e}.nc" if args.analyse_only else \
+        p = out / f"particles_kz{label(kz)}.nc" if args.analyse_only else \
             run(path, kz, out, args.vertical_advection)
         r = remaining(p, out / "seeds.npz")
-        r.to_csv(out / f"remaining_kz{kz:.0e}.csv")
-        results[f"{kz:.0e}"] = {h: summary(r[h]) for h in r}
-        print(json.dumps(results[f"{kz:.0e}"], indent=1))
-    (out / "summary.json").write_text(json.dumps(results, indent=1))
+        r.to_csv(out / f"remaining_kz{label(kz)}.csv")
+        results[label(kz)] = {h: summary(r[h]) for h in r}
+        print(json.dumps(results[label(kz)], indent=1))
+    summary_file.write_text(json.dumps(results, indent=1))
     return 0
 
 
