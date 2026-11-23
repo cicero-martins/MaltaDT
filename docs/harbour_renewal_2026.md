@@ -1,14 +1,14 @@
 # Renewal of the harbours in summer and winter 2026, tracers and particles
 
-*Tracer masses integrated by `scripts/tracer_mass_renewal.py` on simit-server and summarised by `scripts/tracer_renewal_times.py`. Currents and vertical diffusivity extracted by `scripts/extract_harbour_currents_3d.py --diffusivity`, particles run by `scripts/renewal_opendrift.py`, both on simit-server. Figures drawn by `scripts/tracer_renewal_times.py --figure` and `scripts/figure_renewal_2026.py`. Cases `v03_3d20s_0615_0915_uv_thd_ren2_2026` and `v03_3d20s_0101_0301_uv_thd_ren2_2026`. Model output, currents and particle files remain on simit-server and are not versioned.*
+*Tracer masses integrated by `scripts/tracer_mass_renewal.py` on simit-server and summarised by `scripts/tracer_renewal_times.py`. Currents and vertical diffusivity extracted by `scripts/extract_harbour_currents_3d.py --diffusivity`, particles run by `scripts/renewal_opendrift.py`, both on simit-server. Offline tracers of D-Water Quality built by `scripts/build_renewal_waq.py` and `scripts/build_waq_dispersion.py`, integrated by `scripts/renewal_waq_inlets.py` on simit-server and summarised by `scripts/waq_renewal_summary.py`. Figures drawn by `scripts/tracer_renewal_times.py --figure`, `scripts/figure_renewal_2026.py` and `scripts/waq_renewal_summary.py --figure`. Cases `v03_3d20s_0615_0915_uv_thd_ren2_2026` and `v03_3d20s_0101_0301_uv_thd_ren2_2026`. Model output, currents and particle files remain on simit-server and are not versioned.*
 
 The renewal of the Grand Harbour and of Marsamxett is the principal question of the study ([research_question_and_literature.md](research_question_and_literature.md)). The two renewal runs of the working configuration, three months of summer and two of winter 2026, carry one passive tracer per harbour released after ten days of spin-up ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 9). The remaining fraction of each tracer gives the renewal time computed by D-Flow FM itself. Particles released by OpenDrift at the same instant and in the same polygons, in the currents and vertical diffusivity of the same runs, give the Lagrangian estimate, and the comparison of the two delimits the range within which the renewal time is known and the conditions under which the particle method holds.
 
 ## Summary
 
-**Work carried out.** The mass of the two tracers inside each harbour was integrated hourly over the partitioned map output of both runs (Sections 1 and 2). Particles were released over the first 30 days of each tracer release, with the vertical diffusivity of the k-ε model read from the map output in place of constant bounds, and with three variants that isolate the grid of the currents, the vertical velocity and the diffusivity (Sections 3 and 4).
+**Work carried out.** The mass of the two tracers inside each harbour was integrated hourly over the partitioned map output of both runs (Sections 1 and 2). Particles were released over the first 30 days of each tracer release, with the vertical diffusivity of the k-ε model read from the map output in place of constant bounds, and with three variants that isolate the grid of the currents, the vertical velocity and the diffusivity (Sections 3 and 4). Conservative tracers released by inlet were transported offline by D-Water Quality on the hydrodynamics of both runs (Section 6), and the offline transport was compared with the FM tracers under variants of the horizontal dispersion (Section 7).
 
-**Results.** The tracers reach 1/e of their initial mass after 2.8 days in the Grand Harbour in both seasons, and after 1.5 days in summer and 1.8 days in winter in Marsamxett (Section 2). In winter about 1 per cent of the tracer of the Grand Harbour remains from the 20th to the 45th day. In summer the particles follow the tracers within 0.04 to 0.08 over the first three days and remain above them afterwards, with e-folding times of 4.8 and 2.2 days. A grid of 15 m in place of 40 m changes the particle curves by 0.02 or less (Section 3). In winter the particles stay in the harbours for weeks while the tracers leave within days, the particles gathering in bands along the shores and at the heads of the inlets, which is consistent with their advection by the horizontal velocity alone in a wind-driven three-dimensional circulation (Section 4). The summer renewal time is therefore given as a range bounded by the two methods, 2.8 to 4.8 days for the Grand Harbour and 1.5 to 2.2 days for Marsamxett, and the winter renewal time rests on the tracers alone (Section 5).
+**Results.** The tracers reach 1/e of their initial mass after 2.8 days in the Grand Harbour in both seasons, and after 1.5 days in summer and 1.8 days in winter in Marsamxett (Section 2). In winter about 1 per cent of the tracer of the Grand Harbour remains from the 20th to the 45th day. In summer the particles follow the tracers within 0.04 to 0.08 over the first three days and remain above them afterwards, with e-folding times of 4.8 and 2.2 days. A grid of 15 m in place of 40 m changes the particle curves by 0.02 or less (Section 3). In winter the particles stay in the harbours for weeks while the tracers leave within days, the particles gathering in bands along the shores and at the heads of the inlets, which is consistent with their advection by the horizontal velocity alone in a wind-driven three-dimensional circulation (Section 4). The summer renewal time is therefore given as a range bounded by the two methods, 2.8 to 4.8 days for the Grand Harbour and 1.5 to 2.2 days for Marsamxett, and the winter renewal time rests on the tracers alone (Section 5). By inlet, the water of Marsa remains longest in the Grand Harbour and that of Msida Creek in Marsamxett, while the water of Kalkara Creek leaves first, in both seasons (Section 6). The offline tracers renew the harbours more slowly than the FM tracers, by a factor of 0.65 to 0.85 in the time to 1/e under a constant dispersion of 1 m²/s and of 0.88 to 0.89 under the diffusivity field of FM, so that the times by inlet are likely overstated and the choice of the offline dispersion remains open (Section 7).
 
 ## 1. Release and integration of the tracers
 
@@ -118,15 +118,72 @@ In a three-dimensional circulation the horizontal velocity at a fixed depth does
 
 *τ is the time at which the remaining fraction first falls below 1/e after a single release in each season. The fitted value is τ_fit of Section 2.*
 
-The renewal times rest on one release per season and on the wind of ERA5, which over the inner basins is likely too strong by a factor of 1.55 to 1.74 ([porto_stations_dataset.md](porto_stations_dataset.md)). The summer range bounds the renewal of a whole harbour between a tracer subject to numerical diffusion and particles that do not see the exchange at periods below one hour. In winter the particles are not a valid estimate, and the tracer of the winter run is subject to the spurious vertical velocity on the transition triangles of Marsamxett and of the mouth of the Grand Harbour during the episodes of westerly wind ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 10, item 7). The renewal by inlet and its dependence on the sequence of wind require releases by inlet and at other dates, which the native tracers of the runs do not provide.
+The renewal times rest on one release per season and on the wind of ERA5, which over the inner basins is likely too strong by a factor of 1.55 to 1.74 ([porto_stations_dataset.md](porto_stations_dataset.md)). The summer range bounds the renewal of a whole harbour between a tracer subject to numerical diffusion and particles that do not see the exchange at periods below one hour. In winter the particles are not a valid estimate, and the tracer of the winter run is subject to the spurious vertical velocity on the transition triangles of Marsamxett and of the mouth of the Grand Harbour during the episodes of westerly wind ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 10, item 7). The renewal by inlet requires releases by inlet, which the native tracers of the runs do not provide and the offline tracers of Section 6 do, and its dependence on the sequence of wind requires releases at other dates.
 
-## 6. Matters open
+## 6. Renewal by inlet from offline tracers
 
-1. D-Water Quality run offline on the hydrodynamics written by both runs at 30 minutes computes tracers released at any date and in any polygon, among them one per inlet around Manoel Island, at the head of Msida Creek, in French Creek and Dockyard Creek and at Marsa, with the volumes, fluxes, including the vertical one, and vertical diffusivity of the model. The partitioned output requires merging by `waqmerge` on simit-server, and the chain of StagnoneDT for repeated releases (`postrun_renewal_case_simit.sh`) applies with the polygons of this study. In the seasonal runs of StagnoneDT the sum of the tracers under scheme 24 rose to 1.09 over 92 days, so the conservation of the total mass is to be checked before the renewal by inlet is read.
-2. The share of numerical diffusion in the tracer renewal and the share of the sub-hourly exchange missing from the particles are not separated. A tracer computed by D-Water Quality on the same hydrodynamics with a different advection scheme would bound the first.
-3. The renewal of the whole harbour averages inlets renewed at different rates, and the heads of the inlets retain water longest in both methods. The renewal time by inlet requested by the group follows from item 1.
-4. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
+D-Water Quality was run offline on the hydrodynamics written by both renewal runs every 30 minutes and merged by `waqmerge` on simit-server (`build_renewal_waq.py --regions inlets`, `renewal_waq_inlets.py`). One conservative tracer is released in each of seven inlets and one in the remainder of each harbour, at the instant of the FM release and with the same concentration of 1 over the whole column, and a last tracer stands for the sea. The polygons of the inlets are those of `renewal_polygons.py`, a face belonging to the first polygon that contains its centre, and the remainder of the Grand Harbour holds the main channel and Rinella Creek. French Creek and Dockyard Creek carry their local names, the Dockyard and Cospicua, alongside the nautical ones. Horizontal transport uses scheme 24 with a step of 5 minutes and a constant horizontal dispersion of 1 m²/s, and the vertical dispersion is the vertical diffusion file of the FM output through the process VertDisp.
+
+| Region | Own region, summer | Own region, winter | Harbour, summer | Harbour, winter |
+|---|---|---|---|---|
+| Msida Creek | 1.0 | 1.4 | 3.8 | 3.3 |
+| Pietà Creek | 0.6 | 0.9 | 2.8 | 2.6 |
+| Manoel Island | 0.8 | 1.3 | 2.9 | 2.3 |
+| Marsamxett, remainder | 0.4 | 0.9 | 0.9 | 1.7 |
+| Marsa | 2.5 | 1.9 | 6.5 | 9.8 |
+| French Creek (Dockyard) | 1.8 | 0.8 | 5.7 | 6.8 |
+| Dockyard Creek (Cospicua) | 1.1 | 1.1 | 3.9 | 6.1 |
+| Kalkara Creek | 0.5 | 0.3 | 2.3 | 2.6 |
+| Grand Harbour, remainder | 1.6 | 1.8 | 3.0 | 3.2 |
+
+*Time in days at which the tracer of each region first falls below 1/e of its initial mass, inside its own polygon and inside the harbour that holds it. Release on 25 June 2026 in summer and on 11 January 2026 in winter, horizontal dispersion 1 m²/s.*
+
+![Fraction of each inlet tracer left in its own region, summer and winter](../figures/waq_inlets_2026.png)
+
+*Fraction of the initial mass of each region tracer left inside its own polygon over the first ten days, the regions of Marsamxett in solid and those of the Grand Harbour in dashed lines, on a logarithmic scale. The dashed grey line marks 1/e.*
+
+The time in the own polygon, 0.3 to 2.5 days, measures the exchange of an inlet with the rest of its harbour, and the time in the harbour measures the departure of the water of the inlet to the sea. In both seasons the water of Marsa remains longest in the Grand Harbour, 6.5 days in summer and 9.8 days in winter, followed by that of French Creek, and the water of Kalkara Creek, near the mouth, leaves within 2.3 to 2.6 days. In Marsamxett the water of Msida Creek remains longest, 3.3 to 3.8 days, against 2.3 to 2.9 days for Pietà Creek and Manoel Island. The inner inlets of the Grand Harbour retain their water longer in winter than in summer, by 1.1 to 3.3 days in the harbour, while those of Marsamxett change by less than a day. In winter the tracers of Marsa and of the remainder of the Grand Harbour fall below 1/e of their own polygons within two days and then decay slowly, holding 8 and 11 per cent of their mass after ten days.
+
+Summed over the regions of a harbour, the offline tracers reach 1/e after 3.8 days in the Grand Harbour and 2.3 days in Marsamxett in summer, against 2.7 and 1.5 days for the FM tracers, and after 3.9 and 2.1 days in winter, against 2.8 and 1.8 days. The ratio of the FM time to the offline time is 0.72 for the Grand Harbour in both seasons, and 0.65 in summer and 0.85 in winter for Marsamxett, so that the absolute times of the table are likely overstated by a factor of that order. The ordering of the inlets would be less sensitive to that departure than their absolute values, which has not been tested.
+
+The mean of the sum of the tracers over the wet volume of the domain remains within 0.001 of 1 over the first three days and reaches 1.016 after 80 days in summer and 1.018 after 45 days in winter. The sum departs locally by up to 10 to 19 times its value in the deep layers of domain B offshore, away from the harbours. In the seasonal runs of StagnoneDT under the same scheme the sum rose to 1.09 over 92 days.
+
+## 7. Offline transport against the FM tracers
+
+The departure of Section 6 was examined over the first six days of the summer release with the harbour tracers alone, one per harbour as in FM, under variants of the offline transport.
+
+| Offline transport | τ GH (d) | τ MX (d) | GH, 1 d | MX, 1 d | GH, 3 d | MX, 3 d | GH, 5 d | MX, 5 d |
+|---|---|---|---|---|---|---|---|---|
+| FM tracers | 2.73 | 1.49 | 0.713 | 0.491 | 0.335 | 0.173 | 0.198 | 0.064 |
+| Constant 0.1 m²/s | 3.31 | 1.78 | 0.739 | 0.526 | 0.386 | 0.218 | 0.252 | 0.092 |
+| Constant 1 m²/s | 3.81 | 2.31 | 0.771 | 0.578 | 0.433 | 0.278 | 0.279 | 0.127 |
+| Constant 1 m²/s, scheme 15 | 3.80 | 2.32 | 0.771 | 0.580 | 0.432 | 0.278 | 0.275 | 0.128 |
+| Constant 10 m²/s | 2.71 | 1.55 | 0.697 | 0.489 | 0.325 | 0.160 | 0.158 | 0.049 |
+| FM diffusivity field | 3.07 | 1.69 | 0.731 | 0.517 | 0.373 | 0.203 | 0.243 | 0.082 |
+
+*Remaining fraction of the tracers of the Grand Harbour (GH) and Marsamxett (MX) 1, 3 and 5 days after 25 June 2026, and time τ to 1/e, under scheme 24 unless stated. The FM diffusivity field is the time mean of `mesh2d_diu` over 25 June to 1 July 2026, applied to each exchange by `build_waq_dispersion.py`.*
+
+![Remaining fraction of the harbour tracers, FM and offline variants, summer](../figures/waq_dispersion_2026.png)
+
+*Remaining fraction of the tracers of the two harbours over the first six days of the summer release, for the FM tracers (black) and four variants of the horizontal dispersion of the offline transport, on a logarithmic scale. The dashed line marks 1/e.*
+
+FM mixes its tracers horizontally with a diffusivity equal to the background `dicouv` of 0.1 m²/s plus a Smagorinsky term that grows with the size of the cell. Written to the map by `Wrimap_horizontal_diffusivity_diu`, it is some 0.11 m²/s inside the harbours and, over the sea, 0.4 m²/s in the median and 2 m²/s in the mean, with a 99th percentile of 34 m²/s on the cells of 1920 m. The value of 0.1 m²/s and the Smagorinsky coefficient of 0.2 are the defaults that the graphical interface assigns to a new FlowFM model, and the constant of 1 m²/s of Section 6 rests on its order of magnitude alone. The empirical relation of Okubo (1971) between diffusivity and scale gives 0.005 m²/s at 15 m, 0.05 m²/s at 120 m and 1.2 m²/s at 1920 m.
+
+The integration scheme, implicit upwind of first order (scheme 15) or flux corrected (scheme 24), changes the remaining fraction by 0.004 or less. Hydrodynamics written every 5 minutes in place of 30 minutes leave the result of a three-day run unchanged. The vertical diffusion file holds the eddy viscosity of the k-ε model at the lower interface of each segment, which equals the vertical diffusivity of the FM tracers apart from the background `Dicoww` of 10⁻⁶ m²/s, and adding that background leaves the remaining fraction of the first day unchanged. The vertical transport is therefore not taken to account for the departure.
+
+The response to the horizontal dispersion is not monotonic. A constant of 1 m²/s renews the harbours more slowly than one of 0.1 m²/s, and a constant of 10 m²/s more quickly, the latter matching the time to 1/e of FM within 0.06 days with a different shape, the remaining fraction lying 0.01 to 0.02 below that of FM over the first three days and 0.04 below it after the fifth. The diffusivity field of FM, the choice consistent with the FM tracers, removes some 40 per cent of the departure in the Grand Harbour and 30 per cent in Marsamxett relative to the constant of 0.1 m²/s, and leaves the offline time to 1/e longer than that of FM by 12 to 13 per cent, a ratio of 0.89 for the Grand Harbour and 0.88 for Marsamxett. The remaining part is consistent with a difference between the advection of the tracers in FM and the scheme of D-Water Quality, or with the variation in time of the diffusivity, which a mean over six days does not represent. Neither has been tested.
+
+## 8. Matters open
+
+1. The horizontal dispersion of the offline tracers is to be agreed with Prof. Gauci before the renewal by inlet is reported. The diffusivity field of FM is the consistent choice and requires a field for the winter run, from a short FM run that writes `mesh2d_diu`, and a repetition of both runs by inlet. The alternative is to keep the present runs and to scale the times by inlet with the ratio of their harbour, which in Marsamxett differs between the seasons (Sections 6 and 7).
+2. The cause of the remaining departure of the offline tracers from FM, of 12 to 13 per cent under the diffusivity field, and of the non-monotonic response to the dispersion has not been identified.
+3. The local departures of the sum of the offline tracers in the deep layers offshore have not been explained, although they do not reach the harbours over the periods considered.
+4. The share of numerical diffusion in the renewal by FM tracers and the share of the sub-hourly exchange missing from the particles are not separated.
+5. The extent of the remainder of the Grand Harbour, which holds Rinella Creek, and the names of the regions are to be confirmed with Prof. Gauci.
+6. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
 
 ## References
+
+Okubo, A. (1971). Oceanic diffusion diagrams. Deep-Sea Research 18, 789–802.
 
 Visser, A. W. (1997). Using random walk models to simulate the vertical distribution of particles in a turbulent water column. Marine Ecology Progress Series 158, 275–281.
