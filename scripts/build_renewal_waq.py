@@ -93,6 +93,8 @@ def main(argv=None) -> int:
     ap.add_argument("--output-step", default="0010000", help="ddhhmmss")
     ap.add_argument("--scheme", default="24.70",
                     help="integration option; 15.70 is implicit upwind of first order")
+    ap.add_argument("--dispersion", type=float, default=1.0,
+                    help="horizontal dispersion in m2/s; the FM runs use dicouv = 0.1")
     args = ap.parse_args(argv)
 
     regions = REGIONS[args.regions]
@@ -190,7 +192,7 @@ INCLUDE {f['attributes-file']}  ; attributes file
 ;
  1  ; first dispersion option nr
  1.0 1.0 1.0   ; scale factors in three directions
- 1.0 0.0 0.0   ; dispersion in x, y and z directions
+ {args.dispersion} 0.0 0.0   ; dispersion in x, y and z directions
 ;
  -2  ; first area option
 {f['areas-file']}  ; area file
