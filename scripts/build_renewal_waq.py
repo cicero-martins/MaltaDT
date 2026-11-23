@@ -95,6 +95,9 @@ def main(argv=None) -> int:
                     help="integration option; 15.70 is implicit upwind of first order")
     ap.add_argument("--dispersion", type=float, default=1.0,
                     help="horizontal dispersion in m2/s; the FM runs use dicouv = 0.1")
+    ap.add_argument("--dispersion-file", type=Path,
+                    help="dispersion per exchange from build_waq_dispersion.py, applied to "
+                         "every substance in place of --dispersion")
     args = ap.parse_args(argv)
 
     regions = REGIONS[args.regions]
@@ -129,6 +132,17 @@ def main(argv=None) -> int:
     zmodel = (f"MULTIGRID\n  ZMODEL NOLAY {nlay}\nEND_MULTIGRID\n"
               if any(k.startswith("z-layers") for k in hyd) else "")
     out = f"{args.start} {args.stop} {args.output_step}"
+    if args.dispersion_file:
+        ndisp = (" 1 ; number of dispersion arrays\n 'HorDisp'\n"
+                 + " ".join(["1"] * len(substances)) + " ; array of each substance")
+        # the binary file takes the place of the constant dispersions, which
+        # D-Water Quality then does not read
+        disp_block = f" -2 ; first dispersion option, binary file\n'{args.dispersion_file.resolve()}'"
+    else:
+        ndisp = " 0 ; number of dispersion arrays"
+        disp_block = (" 1  ; first dispersion option nr\n"
+                      " 1.0 1.0 1.0   ; scale factors in three directions\n"
+                      f" {args.dispersion} 0.0 0.0   ; dispersion in x, y and z directions")
 
     inp = f"""1000 132 ';'    ; width of input and output, comment
 ;
@@ -183,16 +197,14 @@ INCLUDE {f['attributes-file']}  ; attributes file
  0  ; exchanges in direction 2
  {nq3}  ; exchanges in direction 3
 ;
- 0 ; number of dispersion arrays
+{ndisp}
  0 ; number of velocity arrays
 ;
  1  ; first form is used for input
  0  ; exchange pointer option
 {f['pointers-file']}  ; pointers file
 ;
- 1  ; first dispersion option nr
- 1.0 1.0 1.0   ; scale factors in three directions
- {args.dispersion} 0.0 0.0   ; dispersion in x, y and z directions
+{disp_block}
 ;
  -2  ; first area option
 {f['areas-file']}  ; area file
