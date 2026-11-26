@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour renewal</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Page of build_renewal_portal.py, written beside the data under renewal/ of a
+     hindcast portal. Faces and particles are drawn on one canvas above the
+     basemap; the data are typed arrays read from data/. -->
+<style>
+:root{
+  --bg:#0d1117; --panel:#131a24; --line:#1f2937;
+  --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#6b7785; --accent:#58c8d9;
+  --gh:#f2994a; --mx:#58c8d9; --warn:#e3b341;
+}
+body.light{
+  --bg:#eef1f5; --panel:#ffffff; --line:#d8dde5;
+  --ink:#16202c; --ink2:#4c5966; --ink3:#78848f; --accent:#0b7c8c;
+  --gh:#d0661a; --mx:#0b7c8c; --warn:#9a6700;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;height:100%}
+#panel{width:330px;flex:none;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px}
+#map{flex:1;min-width:0;background:var(--bg)}
+h1{font-size:17px;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:12px}
+.back{display:inline-block;margin:6px 0 10px;color:var(--accent);text-decoration:none;font-size:12px}
+.h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:14px 0 6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;background:transparent;color:var(--ink2);border:0;padding:6px 4px;font:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--bg);font-weight:600}
+.opt{display:block;padding:5px 2px;color:var(--ink2);cursor:pointer}
+.opt input{margin-right:6px;vertical-align:-1px}
+.opt.on{color:var(--ink)}
+.note{color:var(--ink2);font-size:11.5px;margin-top:6px}
+.prelim{border-left:3px solid var(--warn);padding:4px 8px;margin-top:8px;color:var(--ink2);font-size:11.5px}
+#legend{margin-top:8px}
+#legend .bar{height:10px;border-radius:2px}
+#legend .ticks{display:flex;justify-content:space-between;color:var(--ink3);font-size:10.5px;margin-top:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#clock{font-variant-numeric:tabular-nums;font-size:13px;margin-top:4px}
+#clock .d{color:var(--ink2);font-size:11.5px}
+.ctl{display:flex;gap:6px;align-items:center;margin-top:6px}
+.ctl button,.ctl select{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink3);font-weight:500}
+tr.sel td{color:var(--accent)}
+#pick{color:var(--ink2);font-size:12px;min-height:18px}
+#basebtn{margin-top:8px;background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink2);z-index:2000}
+.leaflet-container{background:var(--bg)}
+@media (max-width:760px){
+  #app{flex-direction:column-reverse}
+  #panel{width:100%;max-height:46vh;border-right:0;border-top:1px solid var(--line)}
+  #map{flex:1}
+}
+</style>
+</head>
+<body>
+<div id="loading">Loading the renewal fields...</div>
+<div id="app">
+  <div id="panel">
+    <h1>Harbour renewal</h1>
+    <div class="sub">Grand Harbour and Marsamxett, renewal runs of 2026, mesh v03, 20 sigma layers</div>
+    <a class="back" href="../index.html">&larr; Hindcast portal</a>
+
+    <div class="h">Season</div>
+    <div class="seg" id="season"></div>
+
+    <div class="h">View</div>
+    <div class="seg" id="mode">
+      <button data-v="tau">Renewal time</button><button data-v="fm">FM tracers</button><button data-v="pt">Particles</button>
+    </div>
+
+    <div id="opts-tau">
+      <div class="h">Field</div>
+      <label class="opt"><input type="radio" name="tau" value="fm_tau">FM tracers, water of each harbour</label>
+      <label class="opt"><input type="radio" name="tau" value="waq_tau_harbour">Offline tracers, water of each harbour</label>
+      <label class="opt"><input type="radio" name="tau" value="waq_tau_own">Offline tracers, water of each inlet in its inlet</label>
+      <div class="note">Local renewal time, the time after the release at which the column mean of the tracer released in the harbour or inlet of each face first falls below 1/e of its initial value there.</div>
+      <div class="prelim" id="prelim">The offline tracers of D-Water Quality renew the harbours more slowly than the FM tracers, by a factor of 0.65 to 0.85 in the time to 1/e, under a horizontal dispersion of 1&nbsp;m²/s that remains to be chosen. Their times by inlet are preliminary and likely overstated.</div>
+    </div>
+    <div id="opts-fm">
+      <div class="h">Level</div>
+      <label class="opt"><input type="radio" name="lev" value="mean">Mean over the column</label>
+      <label class="opt"><input type="radio" name="lev" value="top">Top layer</label>
+      <div class="note">Concentration of the passive tracers of FM released at 1 over the whole column of each harbour, Grand Harbour <span class="sw" style="background:var(--gh)"></span>and Marsamxett <span class="sw" style="background:var(--mx)"></span>, the opacity following the sum of the two.</div>
+    </div>
+    <div id="opts-pt">
+      <div class="h">Colour</div>
+      <label class="opt"><input type="radio" name="pcol" value="harbour">Harbour of release</label>
+      <label class="opt"><input type="radio" name="pcol" value="depth">Depth</label>
+      <div class="note">A sample of the OpenDrift particles released in the same polygons and at the same instant, advected by the horizontal currents of the run with the vertical diffusivity of the k-ε model. In winter they gather along the shores while the tracers leave, since the horizontal velocity alone converges there.</div>
+    </div>
+
+    <div id="legend"></div>
+
+    <div id="time-box">
+      <div class="h">Time</div>
+      <div id="clock"></div>
+      <input type="range" id="slider" min="0" max="0" value="0">
+      <div class="ctl"><button id="play">Play</button>
+        <select id="speed"><option value="4">4 h/s</option><option value="8" selected>8 h/s</option><option value="16">16 h/s</option></select></div>
+    </div>
+
+    <div class="h">Selected face</div>
+    <div id="pick">Click on the water of a harbour.</div>
+
+    <div class="h">Renewal time by region, days</div>
+    <div id="table"></div>
+    <div class="note">Time to 1/e of the tracer of each region inside its own polygon and inside its harbour, offline tracers, dispersion 1&nbsp;m²/s (preliminary). The rows of the harbours compare the FM tracers with the sum of the offline tracers.</div>
+    <button id="basebtn">light basemap</button>
+  </div>
+  <div id="map"></div>
+</div>
+<script>
+'use strict';
+const ESRI='https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+const BASE={dark:ESRI+'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            light:ESRI+'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'};
+const RAMP=[[13,8,135],[84,2,163],[139,10,165],[185,50,137],[219,92,104],[244,136,73],[254,188,43],[240,249,33]];
+const TAU_MAX=10;
+let M, G={}, S={}, state={season:'summer',mode:'tau',tau:'fm_tau',lev:'mean',pcol:'harbour',frame:0,playing:false,pick:-1};
+let map, layer, tiles, theme='dark';
+
+function css(v){return getComputedStyle(document.body).getPropertyValue(v).trim();}
+function hex(c){const n=parseInt(c.slice(1),16);return [n>>16&255,n>>8&255,n&255];}
+function ramp(f){f=Math.max(0,Math.min(1,f))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(f)),t=f-i;
+  return RAMP[i].map((a,k)=>Math.round(a+(RAMP[i+1][k]-a)*t));}
+async function bin(path,T){
+  for(let k=0;;k++){
+    try{const r=await fetch(path);if(!r.ok)throw new Error(path+' '+r.status);return new T(await r.arrayBuffer());}
+    catch(e){if(k>=2)throw e;await new Promise(r=>setTimeout(r,500*(k+1)));}
+  }
+}
+
+async function loadSeason(key){
+  if(S[key])return S[key];
+  const m=M.seasons[key], d='data/'+key+'/', o={meta:m};
+  // read one after the other, which keeps a slow connection responsive
+  const files=[['fm_gh_mean',Uint8Array],['fm_mx_mean',Uint8Array],['fm_gh_top',Uint8Array],['fm_mx_top',Uint8Array],
+               ['pt_harbour',Uint8Array],['pt_depth',Uint8Array],['pt_x',Uint16Array],['pt_y',Uint16Array]];
+  const ld=document.getElementById('loading');
+  for(let i=0;i<files.length;i++){
+    ld.textContent='Loading the '+key+' fields, '+(i+1)+' of '+files.length+'...';
+    o[files[i][0]]=await bin(d+files[i][0]+'.bin',files[i][1]);
+  }
+  S[key]=o; return o;
+}
+
+/* canvas layer: faces projected once per zoom, shifted on pan */
+const FaceLayer=L.Layer.extend({
+  onAdd(m){this._m=m;this._c=L.DomUtil.create('canvas','leaflet-zoom-hide');
+    m.getPanes().overlayPane.appendChild(this._c);
+    m.on('moveend zoomend resize',this._reset,this);this._reset();},
+  onRemove(m){m.getPanes().overlayPane.removeChild(this._c);m.off('moveend zoomend resize',this._reset,this);},
+  _reset(){const m=this._m,s=m.getSize();this._c.width=s.x;this._c.height=s.y;
+    L.DomUtil.setPosition(this._c,m.containerPointToLayerPoint([0,0]));
+    const z=m.getZoom();if(this._z!==z){this._z=z;project(z);}draw();}
+});
+function project(z){
+  const n=M.n_faces,k=M.nodes_per_face,P=new Float32Array(n*k*2);
+  for(let i=0;i<n*k;i++){const x=G.nodes[2*i],y=G.nodes[2*i+1];
+    if(isNaN(x)){P[2*i]=NaN;P[2*i+1]=NaN;continue;}
+    const p=map.project([y,x],z);P[2*i]=p.x;P[2*i+1]=p.y;}
+  G.proj=P;G.projZ=z;
+}
+/* colour [r,g,b] and opacity of a face, or null where nothing is drawn */
+function faceStyle(i,s,cg,cm){
+  if(state.mode==='tau'){
+    // faces outside the harbours, or dry at the release, carry no renewal time
+    if(M.harbour[i]<0||s.fm_gh_mean[i]===255)return null;
+    const v=s.meta[state.tau][i];
+    const end=state.tau==='fm_tau'?s.meta.fm_tau_end:s.meta.waq_tau_end;
+    if(state.tau==='waq_tau_own'&&M.region[i]>=M.region_keys.length-1)return null;
+    return [ramp((v===null?end:v)/TAU_MAX),1];
+  }
+  const f=state.frame*M.n_faces+i, g=s['fm_gh_'+state.lev][f], x=s['fm_mx_'+state.lev][f];
+  if(g===255)return null;
+  const a=Math.min(1,(g+x)/250); if(a<0.01)return null;
+  const w=g/(g+x);
+  return [cg.map((v,k)=>Math.round(v*w+cm[k]*(1-w))),0.15+0.8*a];
+}
+function pathFace(ctx,i,dx,dy){
+  const k=M.nodes_per_face,P=G.proj;ctx.beginPath();let first=true;
+  for(let j=0;j<k;j++){const q=2*(i*k+j);if(isNaN(P[q]))continue;
+    if(first){ctx.moveTo(P[q]+dx,P[q+1]+dy);first=false;}else ctx.lineTo(P[q]+dx,P[q+1]+dy);}
+  ctx.closePath();
+}
+let offC=null,offA=null;
+function draw(){
+  if(!layer||!G.proj)return;
+  const c=layer._c,ctx=c.getContext('2d'),s=S[state.season];
+  ctx.clearRect(0,0,c.width,c.height); if(!s)return;
+  const o=map.getPixelOrigin(),off=map.containerPointToLayerPoint([0,0]),dx=-o.x-off.x,dy=-o.y-off.y;
+  const n=M.n_faces;
+  if(state.mode!=='pt'){
+    // faces are filled and stroked opaque, so that neighbours meet without seams,
+    // and the opacity of each face is drawn as grey on a second canvas and
+    // applied to the first pixel by pixel
+    const cg=hex(css('--gh')),cm=hex(css('--mx')),alpha=state.mode==='fm';
+    if(!offC){offC=document.createElement('canvas');offA=document.createElement('canvas');}
+    for(const b of [offC,offA]){b.width=c.width;b.height=c.height;}
+    const cc=offC.getContext('2d'),ca=offA.getContext('2d');
+    cc.lineWidth=ca.lineWidth=0.8;
+    for(let i=0;i<n;i++){
+      const st=faceStyle(i,s,cg,cm); if(!st)continue;
+      const col='rgb('+st[0]+')';
+      pathFace(cc,i,dx,dy); cc.fillStyle=cc.strokeStyle=col; cc.fill(); cc.stroke();
+      if(alpha){const g=Math.round(255*st[1]),gc='rgb('+g+','+g+','+g+')';
+        pathFace(ca,i,dx,dy); ca.fillStyle=ca.strokeStyle=gc; ca.fill(); ca.stroke();}
+    }
+    if(alpha){
+      const im=cc.getImageData(0,0,c.width,c.height),am=ca.getImageData(0,0,c.width,c.height).data,d=im.data;
+      for(let p=3;p<d.length;p+=4)d[p]=Math.min(d[p],am[p-3]);
+      ctx.putImageData(im,0,0);
+    } else ctx.drawImage(offC,0,0);
+    if(state.pick>=0)outline(ctx,state.pick,dx,dy);
+  } else {
+    const m=s.meta, np=m.n_particles, f=Math.min(state.frame,m.pt_frames-1), b=M.box;
+    const z=map.getZoom(), r=z>=15?2.2:z>=14?1.6:1.1;
+    const cg=css('--gh'),cm=css('--mx');
+    for(let p=0;p<np;p++){
+      const q=f*np+p,ix=s.pt_x[q]; if(ix===65535)continue;
+      const lon=b[0]+(b[1]-b[0])*ix/65534, lat=b[2]+(b[3]-b[2])*s.pt_y[q]/65534;
+      const pt=map.project([lat,lon],z);
+      if(state.pcol==='harbour')ctx.fillStyle=s.pt_harbour[p]===0?cg:cm;
+      else {const dd=s.pt_depth[q];ctx.fillStyle='rgb('+ramp(1-Math.min(dd/4,30)/30)+')';}
+      ctx.fillRect(pt.x+dx-r/2,pt.y+dy-r/2,r,r);
+    }
+  }
+}
+function outline(ctx,i,dx,dy){
+  pathFace(ctx,i,dx,dy);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke();
+}
+
+function legend(){
+  const el=document.getElementById('legend');
+  if(state.mode==='tau'){
+    const stops=Array.from({length:11},(_,i)=>'rgb('+ramp(i/10)+')').join(',');
+    el.innerHTML='<div class="h">Local renewal time, days</div><div class="bar" style="background:linear-gradient(90deg,'+stops+')"></div>'+
+      '<div class="ticks"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>&ge; 10</span></div>'+
+      '<div class="note">Faces that do not reach 1/e within the run take the colour of its length.</div>';
+  } else if(state.mode==='fm'){
+    el.innerHTML='<div class="note"><span class="sw" style="background:var(--gh)"></span>Grand Harbour tracer &nbsp; <span class="sw" style="background:var(--mx)"></span>Marsamxett tracer</div>';
+  } else if(state.pcol==='harbour'){
+    el.innerHTML='<div class="note"><span class="sw" style="background:var(--gh)"></span>released in the Grand Harbour &nbsp; <span class="sw" style="background:var(--mx)"></span>released in Marsamxett</div>';
+  } else {
+    const stops=Array.from({length:11},(_,i)=>'rgb('+ramp(1-i/10)+')').join(',');
+    el.innerHTML='<div class="h">Particle depth, m</div><div class="bar" style="background:linear-gradient(90deg,'+stops+')"></div><div class="ticks"><span>0</span><span>10</span><span>20</span><span>&ge; 30</span></div>';
+  }
+}
+function clock(){
+  const s=S[state.season]; if(!s)return;
+  const m=s.meta, n=state.mode==='pt'?m.pt_frames:m.frames;
+  if(state.frame>=n)state.frame=n-1;
+  const sl=document.getElementById('slider'); sl.max=n-1; sl.value=state.frame;
+  const t=m.time[Math.min(state.frame,m.time.length-1)], d=new Date(t*1000);
+  const day=(t-m.time[0])/86400;
+  document.getElementById('clock').innerHTML=d.toISOString().slice(0,16).replace('T',' ')+' UTC <span class="d">&middot; day '+day.toFixed(1)+' after the release</span>';
+  document.getElementById('time-box').style.display=state.mode==='tau'?'none':'';
+}
+function table(){
+  const t=M.table[state.season], sel=state.pick>=0?M.region[state.pick]:-1;
+  let h='<table><tr><th>Region</th><th>own</th><th>harbour</th></tr>';
+  M.region_keys.slice(0,-1).forEach((k,i)=>{const v=t.regions[k];
+    h+='<tr'+(i===sel?' class="sel"':'')+'><td>'+M.region_labels[i]+'</td><td>'+fmt(v[0])+'</td><td>'+fmt(v[1])+'</td></tr>';});
+  h+='<tr><th>Harbour</th><th>FM</th><th>offline</th></tr>';
+  [['gh','Grand Harbour'],['mx','Marsamxett']].forEach(([k,l])=>{const v=t.harbours[k];
+    h+='<tr><td>'+l+'</td><td>'+fmt(v[0])+'</td><td>'+fmt(v[1])+'</td></tr>';});
+  document.getElementById('table').innerHTML=h+'</table>';
+}
+function fmt(v){return v===null||v===undefined||isNaN(v)?'&ndash;':v.toFixed(1);}
+function pickInfo(){
+  const el=document.getElementById('pick'), i=state.pick;
+  if(i<0){el.textContent='Click on the water of a harbour.';return;}
+  const m=S[state.season].meta, reg=M.region_labels[M.region[i]];
+  const f=(a,end)=>a[i]===null?'&gt; '+end.toFixed(0):a[i].toFixed(1);
+  el.innerHTML='<b>'+reg+'</b><br>FM tracers '+f(m.fm_tau,m.fm_tau_end)+' d &middot; offline, harbour '+
+    f(m.waq_tau_harbour,m.waq_tau_end)+' d &middot; offline, inlet '+f(m.waq_tau_own,m.waq_tau_end)+' d';
+}
+function setUI(){
+  document.querySelectorAll('#season button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.season));
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.mode));
+  ['tau','fm','pt'].forEach(k=>document.getElementById('opts-'+k).style.display=state.mode===k?'':'none');
+  document.getElementById('prelim').style.display=state.tau==='fm_tau'?'none':'';
+  document.querySelectorAll('.opt').forEach(l=>{const i=l.querySelector('input');i.checked=state[i.name]===i.value;l.classList.toggle('on',i.checked);});
+  legend(); clock(); table(); pickInfo(); draw();
+}
+let timer=null;
+function play(on){state.playing=on;document.getElementById('play').textContent=on?'Pause':'Play';
+  clearInterval(timer); if(!on)return;
+  timer=setInterval(()=>{const s=S[state.season].meta,n=state.mode==='pt'?s.pt_frames:s.frames;
+    state.frame=(state.frame+1)%n;clock();draw();},1000/(+document.getElementById('speed').value));}
+
+async function init(){
+  // a view may be named in the address, e.g. #season=winter&mode=pt&frame=48
+  new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>{if(k in state)state[k]=k==='frame'?+v:v;});
+  M=await (await fetch('data/meta.json')).json();
+  G.nodes=await bin('data/nodes.bin',Float32Array);
+  const se=document.getElementById('season');
+  Object.entries(M.seasons).forEach(([k,v])=>{const b=document.createElement('button');b.dataset.v=k;
+    b.textContent=k[0].toUpperCase()+k.slice(1);b.title=v.label;se.appendChild(b);});
+  await loadSeason(state.season);
+  // open on the two harbours rather than on the whole box of the fields
+  let x0=180,x1=-180,y0=90,y1=-90;
+  M.harbour.forEach((h,i)=>{if(h<0)return;x0=Math.min(x0,M.face_x[i]);x1=Math.max(x1,M.face_x[i]);
+    y0=Math.min(y0,M.face_y[i]);y1=Math.max(y1,M.face_y[i]);});
+  map=L.map('map',{zoomControl:true,preferCanvas:true}).fitBounds([[y0,x0],[y1,x1]],{padding:[20,20]});
+  tiles=L.tileLayer(BASE.dark,{attribution:'Tiles &copy; Esri',maxNativeZoom:16,maxZoom:19}).addTo(map);
+  layer=new FaceLayer().addTo(map);
+  map.on('click',e=>{
+    let best=-1,bd=Infinity;const x=e.latlng.lng,y=e.latlng.lat,c=Math.cos(y*Math.PI/180);
+    for(let i=0;i<M.n_faces;i++){if(M.harbour[i]<0)continue;const dx=(M.face_x[i]-x)*c,dy=M.face_y[i]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i;}}
+    state.pick=bd<Math.pow(0.0008,2)?best:-1; setUI();});
+  document.getElementById('season').onclick=async e=>{const v=e.target.dataset.v;if(!v)return;
+    document.getElementById('loading').style.display='flex';await loadSeason(v);
+    document.getElementById('loading').style.display='none';state.season=v;state.frame=0;setUI();};
+  document.getElementById('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;state.mode=v;state.frame=0;setUI();};
+  document.querySelectorAll('.opt input').forEach(i=>i.onchange=()=>{state[i.name]=i.value;setUI();});
+  document.getElementById('slider').oninput=e=>{state.frame=+e.target.value;clock();draw();};
+  document.getElementById('play').onclick=()=>play(!state.playing);
+  document.getElementById('speed').onchange=()=>{if(state.playing)play(true);};
+  document.getElementById('basebtn').onclick=()=>{theme=theme==='dark'?'light':'dark';
+    document.body.className=theme==='light'?'light':'';tiles.setUrl(BASE[theme]);
+    document.getElementById('basebtn').textContent=theme==='dark'?'light basemap':'dark basemap';legend();draw();};
+  document.getElementById('loading').style.display='none';
+  setUI();
+}
+init().catch(e=>{document.getElementById('loading').textContent='The renewal fields could not be loaded: '+e.message;});
+</script>
+</body>
+</html>

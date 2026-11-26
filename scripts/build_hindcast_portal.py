@@ -61,7 +61,12 @@ PAGE_TEXT = (
      '<div class="s3-m">Axis and central cross section of the Grand Harbour and of Marsamxett, '
      '25 July to 1 August 2025, hourly</div>\n'
      '        <div class="s3-r"><a href="sections/particles.html">Particles</a>'
-     '<a href="sections/index.html">Arrows</a></div>'),
+     '<a href="sections/index.html">Arrows</a></div>\n'
+     # the renewal page of build_renewal_portal.py, written to renewal/
+     '        <div class="s3-h" style="margin-top:12px">Renewal of the harbours</div>\n'
+     '        <div class="s3-m">Local renewal time by harbour and by inlet, tracers and particles, '
+     'summer and winter 2026</div>\n'
+     '        <div class="s3-r"><a href="renewal/index.html">Renewal</a></div>'),
 )
 
 
