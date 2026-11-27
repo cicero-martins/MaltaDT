@@ -94,6 +94,29 @@ def land_rings(bbox, tol: float = 1e-5) -> list:
     return rings
 
 
+def outlines(geom: dict, tol: float = 2e-6) -> dict:
+    """Rings of the union of the faces of each region and of each harbour, flat lon, lat lists."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+
+    polys = []
+    for x, y in zip(geom["nx"], geom["ny"]):
+        ok = np.isfinite(x)
+        polys.append(Polygon(np.c_[x[ok], y[ok]]))
+    groups = {f"r{k}": geom["region"] == k for k in range(len(REGION_KEYS))}
+    groups.update({"gh": geom["harbour"] == 0, "mx": geom["harbour"] == 1})
+    out = {}
+    for name, sel in groups.items():
+        u = unary_union([polys[i].buffer(1e-7) for i in np.flatnonzero(sel)]).simplify(tol)
+        rings = []
+        for p in getattr(u, "geoms", [u]):
+            for r in [p.exterior, *p.interiors]:
+                if len(r.coords) >= 4:
+                    rings.append([round(float(v), 6) for v in np.asarray(r.coords).ravel()])
+        out[name] = rings
+    return out
+
+
 def curves(key: str, case: str, z) -> dict:
     """Fractions in place over the frames of the animation, three decimals."""
     t = pd.to_datetime(z["anim_time"], unit="s")
@@ -191,6 +214,7 @@ def main(argv=None) -> int:
             "region_labels": [ws.LABELS[k] for k in REGION_KEYS] + ["Open sea"],
             "harbours": {k: v for k, v in zip(("gh", "mx"), HARBOURS)},
             "land": land_rings(geom["box"]),
+            "outlines": outlines(geom),
             "table": region_table(), "seasons": seasons}
     (data / "meta.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
     page = (Path(__file__).resolve().parent / "renewal_portal_page.html").read_text(encoding="utf-8")
