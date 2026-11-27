@@ -8,27 +8,29 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Page of build_renewal_portal.py, written beside the data under renewal/ of a
      hindcast portal. Faces and particles are drawn on one canvas above the
-     basemap; the data are typed arrays read from data/. -->
+     basemap, the faces extended to the coastline of the land polygons; the data
+     are typed arrays read from data/. -->
 <style>
 :root{
   --bg:#0d1117; --panel:#131a24; --line:#1f2937;
   --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#6b7785; --accent:#58c8d9;
-  --gh:#f2994a; --mx:#58c8d9; --warn:#e3b341;
+  --gh:#f0508c; --mx:#58c8d9; --sea:#3555d6; --warn:#e3b341;
 }
 body.light{
   --bg:#eef1f5; --panel:#ffffff; --line:#d8dde5;
   --ink:#16202c; --ink2:#4c5966; --ink3:#78848f; --accent:#0b7c8c;
-  --gh:#d0661a; --mx:#0b7c8c; --warn:#9a6700;
+  --gh:#c2185b; --mx:#0b9cb0; --sea:#2a46b8; --warn:#9a6700;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{display:flex;height:100%}
+#app{display:flex;flex-direction:column;height:100%}
+#main{flex:1;display:flex;min-height:0}
 #panel{width:330px;flex:none;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px}
-#map{flex:1;min-width:0;background:var(--bg)}
+#map-wrap{flex:1;position:relative;min-width:0}
+#map{position:absolute;inset:0;background:var(--bg)}
 h1{font-size:17px;margin:0 0 2px}
 .sub{color:var(--ink2);font-size:12px}
-.back{display:inline-block;margin:6px 0 10px;color:var(--accent);text-decoration:none;font-size:12px}
 .h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:14px 0 6px}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{flex:1;background:transparent;color:var(--ink2);border:0;padding:6px 4px;font:inherit;cursor:pointer}
@@ -43,11 +45,6 @@ h1{font-size:17px;margin:0 0 2px}
 #legend .bar{height:10px;border-radius:2px}
 #legend .ticks{display:flex;justify-content:space-between;color:var(--ink3);font-size:10.5px;margin-top:2px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-#clock{font-variant-numeric:tabular-nums;font-size:13px;margin-top:4px}
-#clock .d{color:var(--ink2);font-size:11.5px}
-.ctl{display:flex;gap:6px;align-items:center;margin-top:6px}
-.ctl button,.ctl select{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer}
-input[type=range]{width:100%;accent-color:var(--accent)}
 table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:4px;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
@@ -57,20 +54,53 @@ tr.sel td{color:var(--accent)}
 #basebtn{margin-top:8px;background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink2);z-index:2000}
 .leaflet-container{background:var(--bg)}
+/* time bar under the map, as in the hindcast */
+#tbar{flex:none;display:flex;align-items:center;gap:14px;padding:9px 16px;background:var(--panel);border-top:1px solid var(--line)}
+#tlabel{font-variant-numeric:tabular-nums;color:var(--ink);min-width:250px;font-size:12.5px}
+#tlabel .d{color:var(--ink2);font-size:11.5px}
+#slider{flex:1;min-width:0;accent-color:var(--accent)}
+#speed{background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font:inherit;font-size:12px}
+#speed option{background:var(--panel)}
+/* chart of the fractions in place */
+#chart{position:absolute;left:10px;bottom:10px;z-index:1000;width:400px;background:var(--panel);
+  border:1px solid var(--line);border-radius:9px;box-shadow:0 2px 12px rgba(0,0,0,.35);padding:8px 10px 8px}
+#chart .top{display:flex;align-items:center;gap:8px}
+#chart .ttl{font-weight:600;font-size:12px;flex:1}
+#chart .seg{font-size:11px}
+#chart .seg button{padding:3px 8px}
+#chart .x{background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:11px;padding:2px 7px;cursor:pointer}
+#chart svg{display:block;width:100%;height:auto;margin-top:4px}
+#chart svg text{fill:var(--ink3);font-size:9.5px;font-family:inherit}
+#chart .lg{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums;margin-top:3px}
+#chart .lg span.v{color:var(--ink);float:right}
+#chart .lg .on{color:var(--accent)}
+#chart.min svg,#chart.min .lg,#chart.min .cn{display:none}
+#chart .cn{font-size:10px;color:var(--ink3);margin-top:3px}
+#chartopen{position:absolute;left:10px;bottom:10px;z-index:1000;display:none;background:var(--panel);color:var(--ink);
+  border:1px solid var(--accent);border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+#tip{position:absolute;z-index:1050;pointer-events:none;display:none;background:var(--panel);color:var(--ink);
+  border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:11.5px;line-height:1.4;
+  box-shadow:0 2px 10px rgba(0,0,0,.35);white-space:nowrap;font-variant-numeric:tabular-nums}
+#tip b{font-weight:600}
+#tip .t{font-size:14px;font-weight:700;color:var(--accent)}
 @media (max-width:760px){
-  #app{flex-direction:column-reverse}
-  #panel{width:100%;max-height:46vh;border-right:0;border-top:1px solid var(--line)}
-  #map{flex:1}
+  #main{flex-direction:column-reverse}
+  #panel{width:100%;max-height:40vh;border-right:0;border-top:1px solid var(--line)}
+  #map-wrap{flex:1;min-height:0}
+  #chart{width:calc(100% - 20px)}
+  #tbar{gap:8px;padding:8px 10px;flex-wrap:wrap}
+  #tlabel{min-width:0;flex:1 1 0;font-size:11.5px}
+  #slider{flex:1 1 100%;order:3}
 }
 </style>
 </head>
 <body>
 <div id="loading">Loading the renewal fields...</div>
 <div id="app">
+ <div id="main">
   <div id="panel">
     <h1>Harbour renewal</h1>
     <div class="sub">Grand Harbour and Marsamxett, renewal runs of 2026, mesh v03, 20 sigma layers</div>
-    <a class="back" href="../index.html">&larr; Hindcast portal</a>
 
     <div class="h">Season</div>
     <div class="seg" id="season"></div>
@@ -92,7 +122,7 @@ tr.sel td{color:var(--accent)}
       <div class="h">Level</div>
       <label class="opt"><input type="radio" name="lev" value="mean">Mean over the column</label>
       <label class="opt"><input type="radio" name="lev" value="top">Top layer</label>
-      <div class="note">Concentration of the passive tracers of FM released at 1 over the whole column of each harbour, Grand Harbour <span class="sw" style="background:var(--gh)"></span>and Marsamxett <span class="sw" style="background:var(--mx)"></span>, the opacity following the sum of the two.</div>
+      <div class="note">Passive tracers of FM released at 1 over the whole column of each harbour. The colour of each face mixes the water of the Grand Harbour, of Marsamxett and of the open sea in proportion to their fractions, the last being the complement of the two tracers.</div>
     </div>
     <div id="opts-pt">
       <div class="h">Colour</div>
@@ -103,14 +133,6 @@ tr.sel td{color:var(--accent)}
 
     <div id="legend"></div>
 
-    <div id="time-box">
-      <div class="h">Time</div>
-      <div id="clock"></div>
-      <input type="range" id="slider" min="0" max="0" value="0">
-      <div class="ctl"><button id="play">Play</button>
-        <select id="speed"><option value="4">4 h/s</option><option value="8" selected>8 h/s</option><option value="16">16 h/s</option></select></div>
-    </div>
-
     <div class="h">Selected face</div>
     <div id="pick">Click on the water of a harbour.</div>
 
@@ -119,7 +141,25 @@ tr.sel td{color:var(--accent)}
     <div class="note">Time to 1/e of the tracer of each region inside its own polygon and inside its harbour, offline tracers, dispersion 1&nbsp;m²/s (preliminary). The rows of the harbours compare the FM tracers with the sum of the offline tracers.</div>
     <button id="basebtn">light basemap</button>
   </div>
-  <div id="map"></div>
+  <div id="map-wrap"><div id="map"></div>
+    <div id="tip"></div>
+    <div id="chart">
+      <div class="top"><span class="ttl">Fraction in place</span>
+        <div class="seg" id="cgroup"><button data-v="harbours">Harbours</button><button data-v="inlets">Inlets</button></div>
+        <button class="x" id="chartmin" title="Hide the chart">hide</button></div>
+      <svg id="csvg" viewBox="0 0 380 170"></svg>
+      <div class="lg" id="clg"></div>
+      <div class="cn" id="cnote"></div>
+    </div>
+    <button id="chartopen">Fraction in place</button>
+  </div>
+ </div>
+ <div id="tbar">
+  <button id="play">Play</button>
+  <span id="tlabel"></span>
+  <input type="range" id="slider" min="0" max="0" value="0">
+  <select id="speed"><option value="4">4 h/s</option><option value="8" selected>8 h/s</option><option value="16">16 h/s</option></select>
+ </div>
 </div>
 <script>
 'use strict';
@@ -128,7 +168,12 @@ const BASE={dark:ESRI+'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
             light:ESRI+'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'};
 const RAMP=[[13,8,135],[84,2,163],[139,10,165],[185,50,137],[219,92,104],[244,136,73],[254,188,43],[240,249,33]];
 const TAU_MAX=10;
-let M, G={}, S={}, state={season:'summer',mode:'tau',tau:'fm_tau',lev:'mean',pcol:'harbour',frame:0,playing:false,pick:-1};
+const EXTEND_M=35;      // m, reach of the faces towards the coastline
+const SMOOTH_M=6;       // m, radius of the smoothing of the face colours
+const INLET_COL={cMsida:'#4fd1a5',cPieta:'#7aa2f7',cManoel:'#b392f0',cMXrest:'#58c8d9',
+  cMarsa:'#ff6b6b',cFrench:'#ffd166',cDockyard:'#f2994a',cKalkara:'#e879b9',cGHrest:'#c9a27e'};
+let M, G={}, S={}, state={season:'summer',mode:'tau',tau:'fm_tau',lev:'mean',pcol:'harbour',frame:0,
+  playing:false,pick:-1,chart:'harbours'};
 let map, layer, tiles, theme='dark';
 
 function css(v){return getComputedStyle(document.body).getPropertyValue(v).trim();}
@@ -153,10 +198,11 @@ async function loadSeason(key){
     ld.textContent='Loading the '+key+' fields, '+(i+1)+' of '+files.length+'...';
     o[files[i][0]]=await bin(d+files[i][0]+'.bin',files[i][1]);
   }
+  o.skip=new Uint8Array(M.n_faces); m.skip.forEach(i=>o.skip[i]=1);
   S[key]=o; return o;
 }
 
-/* canvas layer: faces projected once per zoom, shifted on pan */
+/* canvas layer: faces and coastline projected once per zoom, shifted on pan */
 const FaceLayer=L.Layer.extend({
   onAdd(m){this._m=m;this._c=L.DomUtil.create('canvas','leaflet-zoom-hide');
     m.getPanes().overlayPane.appendChild(this._c);
@@ -172,22 +218,31 @@ function project(z){
     if(isNaN(x)){P[2*i]=NaN;P[2*i+1]=NaN;continue;}
     const p=map.project([y,x],z);P[2*i]=p.x;P[2*i+1]=p.y;}
   G.proj=P;G.projZ=z;
+  const land=new Path2D();
+  for(const r of M.land){for(let j=0;j<r.length;j+=2){const p=map.project([r[j+1],r[j]],z);
+    if(j===0)land.moveTo(p.x,p.y);else land.lineTo(p.x,p.y);} land.closePath();}
+  G.land=land;
+  // metres per pixel at the latitude of the harbours
+  G.mpp=40075016.686*Math.cos(35.89*Math.PI/180)/(256*Math.pow(2,z));
 }
-/* colour [r,g,b] and opacity of a face, or null where nothing is drawn */
-function faceStyle(i,s,cg,cm){
+/* fractions of the two harbours at the current frame, 0 to 250, or null if dry */
+function fracs(s,i){
+  const f=state.frame*M.n_faces+i, g=s['fm_gh_'+state.lev][f], x=s['fm_mx_'+state.lev][f];
+  return g===255?null:[g,x,Math.max(0,250-g-x)];
+}
+/* colour [r,g,b] of a face, or null where nothing is drawn */
+function faceStyle(i,s,cols){
+  if(s.skip[i]||s.fm_gh_mean[i]===255)return null;
   if(state.mode==='tau'){
-    // faces outside the harbours, or dry at the release, carry no renewal time
-    if(M.harbour[i]<0||s.fm_gh_mean[i]===255)return null;
+    // faces outside the harbours carry no renewal time
+    if(M.harbour[i]<0)return null;
+    if(state.tau==='waq_tau_own'&&M.region[i]>=M.region_keys.length-1)return null;
     const v=s.meta[state.tau][i];
     const end=state.tau==='fm_tau'?s.meta.fm_tau_end:s.meta.waq_tau_end;
-    if(state.tau==='waq_tau_own'&&M.region[i]>=M.region_keys.length-1)return null;
-    return [ramp((v===null?end:v)/TAU_MAX),1];
+    return ramp((v===null?end:v)/TAU_MAX);
   }
-  const f=state.frame*M.n_faces+i, g=s['fm_gh_'+state.lev][f], x=s['fm_mx_'+state.lev][f];
-  if(g===255)return null;
-  const a=Math.min(1,(g+x)/250); if(a<0.01)return null;
-  const w=g/(g+x);
-  return [cg.map((v,k)=>Math.round(v*w+cm[k]*(1-w))),0.15+0.8*a];
+  const q=fracs(s,i); if(!q)return null;
+  return [0,1,2].map(k=>Math.round((q[0]*cols[0][k]+q[1]*cols[1][k]+q[2]*cols[2][k])/250));
 }
 function pathFace(ctx,i,dx,dy){
   const k=M.nodes_per_face,P=G.proj;ctx.beginPath();let first=true;
@@ -195,7 +250,26 @@ function pathFace(ctx,i,dx,dy){
     if(first){ctx.moveTo(P[q]+dx,P[q+1]+dy);first=false;}else ctx.lineTo(P[q]+dx,P[q+1]+dy);}
   ctx.closePath();
 }
-let offC=null,offA=null;
+/* the faces carried to the coastline: each empty pixel takes the colour of a
+   filled one nearby, by successive shifts of 1, 2, 4... pixels drawn under the
+   image, then the colours are smoothed and the land polygons cut out */
+let offC=null,tmpC=null;
+function extend(cv,dx,dy){
+  const c=cv.getContext('2d'),t=tmpC.getContext('2d'),R=Math.min(80,Math.ceil(EXTEND_M/G.mpp));
+  for(let s=1,done=0;done<R;done+=s,s*=2){
+    t.clearRect(0,0,tmpC.width,tmpC.height);t.drawImage(cv,0,0);
+    c.globalCompositeOperation='destination-over';
+    for(const [a,b] of [[s,0],[-s,0],[0,s],[0,-s],[s,s],[s,-s],[-s,s],[-s,-s]])c.drawImage(tmpC,a,b);
+    c.globalCompositeOperation='source-over';
+  }
+  const br=Math.min(10,SMOOTH_M/G.mpp);
+  if(br>=0.8&&'filter' in t){
+    t.clearRect(0,0,tmpC.width,tmpC.height);t.filter='blur('+br.toFixed(1)+'px)';t.drawImage(cv,0,0);t.filter='none';
+    c.clearRect(0,0,cv.width,cv.height);c.drawImage(tmpC,0,0);
+  }
+  c.globalCompositeOperation='destination-out';c.setTransform(1,0,0,1,dx,dy);c.fill(G.land);
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';
+}
 function draw(){
   if(!layer||!G.proj)return;
   const c=layer._c,ctx=c.getContext('2d'),s=S[state.season];
@@ -203,26 +277,17 @@ function draw(){
   const o=map.getPixelOrigin(),off=map.containerPointToLayerPoint([0,0]),dx=-o.x-off.x,dy=-o.y-off.y;
   const n=M.n_faces;
   if(state.mode!=='pt'){
-    // faces are filled and stroked opaque, so that neighbours meet without seams,
-    // and the opacity of each face is drawn as grey on a second canvas and
-    // applied to the first pixel by pixel
-    const cg=hex(css('--gh')),cm=hex(css('--mx')),alpha=state.mode==='fm';
-    if(!offC){offC=document.createElement('canvas');offA=document.createElement('canvas');}
-    for(const b of [offC,offA]){b.width=c.width;b.height=c.height;}
-    const cc=offC.getContext('2d'),ca=offA.getContext('2d');
-    cc.lineWidth=ca.lineWidth=0.8;
+    // faces are filled and stroked opaque, so that neighbours meet without seams
+    const cols=[hex(css('--gh')),hex(css('--mx')),hex(css('--sea'))];
+    if(!offC){offC=document.createElement('canvas');tmpC=document.createElement('canvas');}
+    for(const b of [offC,tmpC]){b.width=c.width;b.height=c.height;}
+    const cc=offC.getContext('2d'); cc.lineWidth=0.8;
     for(let i=0;i<n;i++){
-      const st=faceStyle(i,s,cg,cm); if(!st)continue;
-      const col='rgb('+st[0]+')';
-      pathFace(cc,i,dx,dy); cc.fillStyle=cc.strokeStyle=col; cc.fill(); cc.stroke();
-      if(alpha){const g=Math.round(255*st[1]),gc='rgb('+g+','+g+','+g+')';
-        pathFace(ca,i,dx,dy); ca.fillStyle=ca.strokeStyle=gc; ca.fill(); ca.stroke();}
+      const st=faceStyle(i,s,cols); if(!st)continue;
+      pathFace(cc,i,dx,dy); cc.fillStyle=cc.strokeStyle='rgb('+st+')'; cc.fill(); cc.stroke();
     }
-    if(alpha){
-      const im=cc.getImageData(0,0,c.width,c.height),am=ca.getImageData(0,0,c.width,c.height).data,d=im.data;
-      for(let p=3;p<d.length;p+=4)d[p]=Math.min(d[p],am[p-3]);
-      ctx.putImageData(im,0,0);
-    } else ctx.drawImage(offC,0,0);
+    extend(offC,dx,dy);
+    ctx.globalAlpha=state.mode==='fm'?0.85:0.92; ctx.drawImage(offC,0,0); ctx.globalAlpha=1;
     if(state.pick>=0)outline(ctx,state.pick,dx,dy);
   } else {
     const m=s.meta, np=m.n_particles, f=Math.min(state.frame,m.pt_frames-1), b=M.box;
@@ -242,15 +307,116 @@ function outline(ctx,i,dx,dy){
   pathFace(ctx,i,dx,dy);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke();
 }
 
+/* the face under a point of the map, the nearest within the reach of the extension */
+function faceAt(latlng){
+  const z=map.getZoom(),p=map.project(latlng,z);
+  if(!G.hit){G.hit=document.createElement('canvas').getContext('2d');}
+  if(G.hit.isPointInPath(G.land,p.x,p.y))return -1;
+  const x=latlng.lng,y=latlng.lat,c=Math.cos(y*Math.PI/180),s=S[state.season];
+  const harbourOnly=state.mode==='tau';
+  let best=-1,bd=Infinity;
+  for(let i=0;i<M.n_faces;i++){
+    if(harbourOnly&&M.harbour[i]<0)continue;
+    const ex=(M.face_x[i]-x)*c,ey=M.face_y[i]-y,d=ex*ex+ey*ey;if(d<bd){bd=d;best=i;}}
+  const reach=Math.max(60,EXTEND_M+20)/111320;
+  return bd<reach*reach?best:-1;
+}
+function tauText(m,a,end,i,s){
+  if(s.skip[i])return 'no renewal time, enclosed by a breakwater or outside the release';
+  if(a[i]===null)return '&gt; '+end.toFixed(0)+' d';
+  return a[i].toFixed(1)+' d';
+}
+let tipRaf=0,tipEv=null;
+function tip(e){
+  tipEv=e; if(tipRaf)return;
+  tipRaf=requestAnimationFrame(()=>{tipRaf=0;const e=tipEv,el=document.getElementById('tip'),s=S[state.season];
+    if(!e||!s||state.mode==='pt'){el.style.display='none';return;}
+    const i=faceAt(e.latlng);
+    if(i<0){el.style.display='none';return;}
+    const m=s.meta,reg=M.region_labels[M.region[i]];
+    let h;
+    if(state.mode==='tau'){
+      if(state.tau==='waq_tau_own'&&M.region[i]>=M.region_keys.length-1){el.style.display='none';return;}
+      const end=state.tau==='fm_tau'?m.fm_tau_end:m.waq_tau_end;
+      const lbl={fm_tau:'FM tracers',waq_tau_harbour:'offline, harbour',waq_tau_own:'offline, inlet'}[state.tau];
+      h='<b>'+reg+'</b><br>renewal time <span class="t">'+tauText(m,m[state.tau],end,i,s)+'</span><br><span style="color:var(--ink3)">'+lbl+'</span>';
+    } else {
+      const q=fracs(s,i); if(!q){el.style.display='none';return;}
+      const pc=v=>(v/2.5).toFixed(0)+'%';
+      h='<b>'+reg+'</b><br><span class="sw" style="background:var(--gh)"></span>Grand Harbour '+pc(q[0])+
+        '<br><span class="sw" style="background:var(--mx)"></span>Marsamxett '+pc(q[1])+
+        '<br><span class="sw" style="background:var(--sea)"></span>open sea '+pc(q[2]);
+    }
+    el.innerHTML=h; el.style.display='block';
+    const W=document.getElementById('map-wrap').clientWidth,px=e.containerPoint.x,py=e.containerPoint.y;
+    const w=el.offsetWidth;
+    el.style.left=(px+14+w>W?px-14-w:px+14)+'px'; el.style.top=Math.max(4,py-10-el.offsetHeight)+'px';
+  });
+}
+
+/* chart of the fractions in place, the cursor following the clock */
+const CW=380,CH=170,CL=34,CR=372,CT=8,CB=146;
+function curveSet(){
+  const c=S[state.season].meta.curves, T=M.table[state.season];
+  if(state.chart==='harbours')return [
+    {k:'fm_gh',l:'Grand Harbour, FM',col:css('--gh'),tau:T.harbours.gh[0]},
+    {k:'fm_mx',l:'Marsamxett, FM',col:css('--mx'),tau:T.harbours.mx[0]},
+    {k:'pt_gh',l:'Grand Harbour, particles',col:css('--gh'),dash:'4 3'},
+    {k:'pt_mx',l:'Marsamxett, particles',col:css('--mx'),dash:'4 3'}].map(o=>({...o,v:c[o.k]}));
+  return M.region_keys.slice(0,-1).map((k,i)=>({k:'waq_'+k,l:M.region_labels[i],col:INLET_COL[k],
+    tau:T.regions[k][0],reg:i,v:c['waq_'+k]}));
+}
+function firstBelow(v,t){const e=Math.exp(-1);for(let j=1;j<v.length;j++){if(v[j]!==null&&v[j]<e&&v[j-1]!==null)
+  return (t[j-1]+(v[j-1]-e)/(v[j-1]-v[j])*(t[j]-t[j-1]));}return null;}
+function chart(){
+  const s=S[state.season]; if(!s)return;
+  const m=s.meta,t=m.time.map(v=>(v-m.time[0])/86400),T=t[t.length-1];
+  const X=d=>CL+(CR-CL)*d/T, Y=v=>CB-(CB-CT)*v;
+  let h='';
+  for(let d=0;d<=T;d+=3)h+='<line x1="'+X(d)+'" x2="'+X(d)+'" y1="'+CT+'" y2="'+CB+'" stroke="'+css('--line')+'"/><text x="'+X(d)+'" y="'+(CB+13)+'" text-anchor="middle">'+d+'</text>';
+  [0,0.5,1].forEach(v=>h+='<line x1="'+CL+'" x2="'+CR+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+css('--line')+'"/><text x="'+(CL-5)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+v+'</text>');
+  const e=Math.exp(-1);
+  h+='<line x1="'+CL+'" x2="'+CR+'" y1="'+Y(e)+'" y2="'+Y(e)+'" stroke="'+css('--ink2')+'" stroke-dasharray="2 3"/><text x="'+(CR-2)+'" y="'+(Y(e)-3)+'" text-anchor="end">1/e</text>';
+  h+='<text x="'+((CL+CR)/2)+'" y="'+(CH-1)+'" text-anchor="middle">days after the release</text>';
+  const sel=state.pick>=0?M.region[state.pick]:-1;
+  const set=curveSet();
+  set.forEach(o=>{
+    let p='';o.v.forEach((v,j)=>{if(v===null)return;p+=(p?'L':'M')+X(t[j]).toFixed(1)+' '+Y(Math.max(0,Math.min(1.05,v))).toFixed(1);});
+    const w=o.reg!==undefined&&o.reg===sel?2.6:1.6;
+    h+='<path d="'+p+'" fill="none" stroke="'+o.col+'" stroke-width="'+w+'"'+(o.dash?' stroke-dasharray="'+o.dash+'"':'')+'/>';
+  });
+  h+='<line id="ccur" y1="'+CT+'" y2="'+CB+'" stroke="'+css('--ink')+'" stroke-width="1"/>';
+  document.getElementById('csvg').innerHTML=h;
+  G.chart={set,t,X,sel};
+  document.getElementById('cnote').innerHTML=state.chart==='harbours'?
+    'Tracer mass of each harbour inside its polygon, and the share of its particles inside it. &tau; is the time to 1/e.':
+    'Offline tracer of each inlet inside its own polygon, dispersion 1 m²/s, preliminary. &tau; is the time to 1/e.';
+  chartCursor();
+}
+function chartCursor(){
+  if(!G.chart)return;
+  const {set,t,X,sel}=G.chart,j=Math.min(state.frame,t.length-1),x=X(t[j]);
+  const cur=document.getElementById('ccur'); if(cur){cur.setAttribute('x1',x);cur.setAttribute('x2',x);}
+  document.getElementById('clg').innerHTML=set.map(o=>{
+    const v=o.v[j],tau=o.tau!==undefined?o.tau:firstBelow(o.v,t);
+    const sw=o.dash?'<span class="sw" style="background:none;border-top:2px dashed '+o.col+';height:0;border-radius:0"></span>':
+      '<span class="sw" style="background:'+o.col+'"></span>';
+    return '<div'+(o.reg!==undefined&&o.reg===sel?' class="on"':'')+'>'+sw+o.l+
+      '<span class="v">'+(v===null?'&ndash;':(100*v).toFixed(0)+'%')+' &middot; &tau; '+(tau===null||tau===undefined||isNaN(tau)?'&gt; 15':tau.toFixed(1))+'</span></div>';
+  }).join('');
+}
+
 function legend(){
   const el=document.getElementById('legend');
   if(state.mode==='tau'){
     const stops=Array.from({length:11},(_,i)=>'rgb('+ramp(i/10)+')').join(',');
     el.innerHTML='<div class="h">Local renewal time, days</div><div class="bar" style="background:linear-gradient(90deg,'+stops+')"></div>'+
       '<div class="ticks"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>&ge; 10</span></div>'+
-      '<div class="note">Faces that do not reach 1/e within the run take the colour of its length.</div>';
+      '<div class="note">Faces that do not reach 1/e within the run take the colour of its length. The faces are carried to the coastline of the land polygons for display, and the values are read under the pointer.</div>';
   } else if(state.mode==='fm'){
-    el.innerHTML='<div class="note"><span class="sw" style="background:var(--gh)"></span>Grand Harbour tracer &nbsp; <span class="sw" style="background:var(--mx)"></span>Marsamxett tracer</div>';
+    const mix=(a,b)=>{const p=hex(css(a)),q=hex(css(b));return 'rgb('+p.map((v,k)=>Math.round((v+q[k])/2))+')';};
+    el.innerHTML='<div class="note"><span class="sw" style="background:var(--gh)"></span>Grand Harbour &nbsp; <span class="sw" style="background:var(--mx)"></span>Marsamxett &nbsp; <span class="sw" style="background:var(--sea)"></span>open sea<br>'+
+      '<span class="sw" style="background:'+mix('--gh','--sea')+'"></span>half Grand Harbour, half open sea &nbsp; <span class="sw" style="background:'+mix('--mx','--sea')+'"></span>half Marsamxett, half open sea</div>';
   } else if(state.pcol==='harbour'){
     el.innerHTML='<div class="note"><span class="sw" style="background:var(--gh)"></span>released in the Grand Harbour &nbsp; <span class="sw" style="background:var(--mx)"></span>released in Marsamxett</div>';
   } else {
@@ -265,8 +431,9 @@ function clock(){
   const sl=document.getElementById('slider'); sl.max=n-1; sl.value=state.frame;
   const t=m.time[Math.min(state.frame,m.time.length-1)], d=new Date(t*1000);
   const day=(t-m.time[0])/86400;
-  document.getElementById('clock').innerHTML=d.toISOString().slice(0,16).replace('T',' ')+' UTC <span class="d">&middot; day '+day.toFixed(1)+' after the release</span>';
-  document.getElementById('time-box').style.display=state.mode==='tau'?'none':'';
+  document.getElementById('tlabel').innerHTML=d.toISOString().slice(0,16).replace('T',' ')+' UTC <span class="d">&middot; day '+day.toFixed(1)+' after the release'+
+    (state.mode==='tau'?', map of renewal time fixed':'')+'</span>';
+  chartCursor();
 }
 function table(){
   const t=M.table[state.season], sel=state.pick>=0?M.region[state.pick]:-1;
@@ -282,28 +449,32 @@ function fmt(v){return v===null||v===undefined||isNaN(v)?'&ndash;':v.toFixed(1);
 function pickInfo(){
   const el=document.getElementById('pick'), i=state.pick;
   if(i<0){el.textContent='Click on the water of a harbour.';return;}
-  const m=S[state.season].meta, reg=M.region_labels[M.region[i]];
-  const f=(a,end)=>a[i]===null?'&gt; '+end.toFixed(0):a[i].toFixed(1);
-  el.innerHTML='<b>'+reg+'</b><br>FM tracers '+f(m.fm_tau,m.fm_tau_end)+' d &middot; offline, harbour '+
-    f(m.waq_tau_harbour,m.waq_tau_end)+' d &middot; offline, inlet '+f(m.waq_tau_own,m.waq_tau_end)+' d';
+  const s=S[state.season],m=s.meta, reg=M.region_labels[M.region[i]];
+  el.innerHTML='<b>'+reg+'</b><br>FM tracers '+tauText(m,m.fm_tau,m.fm_tau_end,i,s)+' &middot; offline, harbour '+
+    tauText(m,m.waq_tau_harbour,m.waq_tau_end,i,s)+' &middot; offline, inlet '+tauText(m,m.waq_tau_own,m.waq_tau_end,i,s);
 }
 function setUI(){
   document.querySelectorAll('#season button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.season));
   document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.mode));
+  document.querySelectorAll('#cgroup button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.chart));
   ['tau','fm','pt'].forEach(k=>document.getElementById('opts-'+k).style.display=state.mode===k?'':'none');
   document.getElementById('prelim').style.display=state.tau==='fm_tau'?'none':'';
   document.querySelectorAll('.opt').forEach(l=>{const i=l.querySelector('input');i.checked=state[i.name]===i.value;l.classList.toggle('on',i.checked);});
-  legend(); clock(); table(); pickInfo(); draw();
+  const off=state.chart==='off';
+  document.getElementById('chart').style.display=off?'none':'';
+  document.getElementById('chartopen').style.display=off?'block':'none';
+  legend(); chart(); clock(); table(); pickInfo(); draw();
 }
 let timer=null;
 function play(on){state.playing=on;document.getElementById('play').textContent=on?'Pause':'Play';
   clearInterval(timer); if(!on)return;
   timer=setInterval(()=>{const s=S[state.season].meta,n=state.mode==='pt'?s.pt_frames:s.frames;
-    state.frame=(state.frame+1)%n;clock();draw();},1000/(+document.getElementById('speed').value));}
+    state.frame=(state.frame+1)%n;clock();if(state.mode!=='tau')draw();},1000/(+document.getElementById('speed').value));}
 
 async function init(){
-  // a view may be named in the address, e.g. #season=winter&mode=pt&frame=48
-  new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>{if(k in state)state[k]=k==='frame'?+v:v;});
+  // a view may be named in the address, e.g. #season=winter&mode=pt&frame=48&chart=inlets
+  new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>{if(k in state)state[k]=(k==='frame'||k==='pick')?+v:v;});
+  if(window.innerWidth<760&&!location.hash.includes('chart='))state.chart='off';
   M=await (await fetch('data/meta.json')).json();
   G.nodes=await bin('data/nodes.bin',Float32Array);
   const se=document.getElementById('season');
@@ -317,21 +488,23 @@ async function init(){
   map=L.map('map',{zoomControl:true,preferCanvas:true}).fitBounds([[y0,x0],[y1,x1]],{padding:[20,20]});
   tiles=L.tileLayer(BASE.dark,{attribution:'Tiles &copy; Esri',maxNativeZoom:16,maxZoom:19}).addTo(map);
   layer=new FaceLayer().addTo(map);
-  map.on('click',e=>{
-    let best=-1,bd=Infinity;const x=e.latlng.lng,y=e.latlng.lat,c=Math.cos(y*Math.PI/180);
-    for(let i=0;i<M.n_faces;i++){if(M.harbour[i]<0)continue;const dx=(M.face_x[i]-x)*c,dy=M.face_y[i]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i;}}
-    state.pick=bd<Math.pow(0.0008,2)?best:-1; setUI();});
+  map.on('click',e=>{const i=faceAt(e.latlng);state.pick=i>=0&&M.harbour[i]>=0?i:-1;setUI();});
+  map.on('mousemove',tip);
+  map.on('mouseout movestart zoomstart',()=>{tipEv=null;document.getElementById('tip').style.display='none';});
   document.getElementById('season').onclick=async e=>{const v=e.target.dataset.v;if(!v)return;
     document.getElementById('loading').style.display='flex';await loadSeason(v);
     document.getElementById('loading').style.display='none';state.season=v;state.frame=0;setUI();};
   document.getElementById('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;state.mode=v;state.frame=0;setUI();};
+  document.getElementById('cgroup').onclick=e=>{const v=e.target.dataset.v;if(!v)return;state.chart=v;setUI();};
+  document.getElementById('chartmin').onclick=()=>{state.chart='off';setUI();};
+  document.getElementById('chartopen').onclick=()=>{state.chart='harbours';setUI();};
   document.querySelectorAll('.opt input').forEach(i=>i.onchange=()=>{state[i.name]=i.value;setUI();});
-  document.getElementById('slider').oninput=e=>{state.frame=+e.target.value;clock();draw();};
+  document.getElementById('slider').oninput=e=>{state.frame=+e.target.value;clock();if(state.mode!=='tau')draw();};
   document.getElementById('play').onclick=()=>play(!state.playing);
   document.getElementById('speed').onchange=()=>{if(state.playing)play(true);};
   document.getElementById('basebtn').onclick=()=>{theme=theme==='dark'?'light':'dark';
     document.body.className=theme==='light'?'light':'';tiles.setUrl(BASE[theme]);
-    document.getElementById('basebtn').textContent=theme==='dark'?'light basemap':'dark basemap';legend();draw();};
+    document.getElementById('basebtn').textContent=theme==='dark'?'light basemap':'dark basemap';legend();chart();draw();};
   document.getElementById('loading').style.display='none';
   setUI();
 }
