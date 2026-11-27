@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / "StagnoneDT" / "scripts"))
 import build_wetwise_sections_particles as pv  # noqa: E402
 import build_wetwise_sections_view as vw  # noqa: E402
+from portal_nav import add_nav  # noqa: E402
 
 COAST = ROOT / "data" / "processed" / "malta_coastline_wgs84.gpkg"
 CASES = ROOT / "model" / "hindcast"
@@ -198,9 +199,9 @@ def main(argv=None) -> int:
     payload["mesh"]["speed"] = coarsen(payload["mesh"]["speed"], 2)
     for sec in payload["sections"].values():
         sec["z"] = coarsen(sec["z"], 2)
-    vw.write_page(payload, adapt(vw.TEMPLATE), out / "index.html", args.title)
+    vw.write_page(payload, add_nav(adapt(vw.TEMPLATE), "sections", "../"), out / "index.html", args.title)
     pv.add_particle_fields(ds, payload)
-    vw.write_page(payload, adapt(pv.TEMPLATE), out / "particles.html", args.title)
+    vw.write_page(payload, add_nav(adapt(pv.TEMPLATE), "sections", "../"), out / "particles.html", args.title)
     return 0
 
 

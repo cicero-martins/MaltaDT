@@ -126,7 +126,9 @@ def main(argv=None) -> int:
     bw.OUT_DIR, bw.DATA_DIR, bw.VEL_DIR = out_dir, out_dir / "data", out_dir / "data" / "vel"
     bw.CACHE = {"coarse": out_dir / "demo_coarse.nc", "fine": out_dir / "demo_fine.nc"}
     bw.HTML = out_dir / "index.html"
-    bw.PAGE = page
+    # buttons to the renewal page and the sections, and the larger play button
+    from portal_nav import add_nav
+    bw.PAGE = add_nav(page, "hindcast", "")
     bw.ZOOM_FINE = lw.ZOOM_FINE
     bw.DEFAULT_CMAP = dict(lw.DEFAULT_CMAP, hwav="thermal")
     bw.LAGOON_STATS_BOX = lw.HARBOUR_STATS_BOX
