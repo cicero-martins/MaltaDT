@@ -95,11 +95,21 @@ def regrid(case_dir: Path, case: str, out_dir: Path) -> None:
     rw.regrid("fine", lw.FINE_LON, lw.FINE_LAT, lw.FINE_STEP, *args)
 
 
+def start_index(times: list, hours: float) -> int:
+    """Frame at which the page opens. The first output holds the level and
+    temperature of the initial state and no current, a uniform map, so the page
+    opens some hours later, once the fields and the particles carry the flow."""
+    t = np.array(times, dtype="datetime64[m]")
+    return int(min(np.searchsorted(t, t[0] + np.timedelta64(int(round(hours * 60)), "m")), t.size - 1))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("case")
     ap.add_argument("--root", default="model/hindcast")
     ap.add_argument("--skip-regrid", action="store_true")
+    ap.add_argument("--start-hours", type=float, default=12.0,
+                    help="hours after the first output at which the page opens")
     ap.add_argument("--serve", type=int, default=0, metavar="PORT")
     args = ap.parse_args(argv)
     sys.path.insert(0, str(lw.STAGNONE))
@@ -145,7 +155,7 @@ def main(argv=None) -> int:
     for key in ("sta_info", "sta_model", "sta_obs"):
         if key in meta:
             meta[key] = {STATION_LABELS.get(k, k): v for k, v in meta[key].items()}
-    meta["start_t"] = 0
+    meta["start_t"] = start_index(meta["times"], args.start_hours)
     fine = meta["grids"]["fine"]
     fine["range"]["vel"] = FINE_VELOCITY_RANGE
     fine["range_max"]["vel"] = max(fine["range_max"]["vel"], 4 * FINE_VELOCITY_RANGE)
