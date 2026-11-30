@@ -36,6 +36,11 @@ numbering of the flow nodes and a partitioned run refuses a restart file whose
 numbering differs. Tracers declared in the second case alone are released at
 the restart, after the spin-up of the first.
 
+The cycles of the daily forecast (build_forecast_forcing.py) restart one from
+another, so they share a reference date (--refdate) and the offset of the sea
+surface height of the cycle they start from (--zos-offset), and their cases
+are written under model/forecast (--out-root).
+
 Stations are the points of build_longwave_scenario.py inside domain B,
 together with the BLUE buoy, each in the nearest cell whose nodes all lie below
 MIN_STATION_DEPTH.
@@ -153,7 +158,7 @@ def normal_current(d: Path, pts: np.ndarray, times, hourly: bool = False) -> np.
 
 
 def write_riemann(d: Path, start: pd.Timestamp, stop: pd.Timestamp, factor: float = 0.5,
-                  current: bool = False, hourly: bool = False) -> float:
+                  current: bool = False, hourly: bool = False, offset: float | None = None) -> float:
     """Riemann boundary from the CMEMS sea surface height; returns the offset removed.
 
     With current set, the depth-mean CMEMS current normal to the boundary enters
@@ -170,7 +175,8 @@ def write_riemann(d: Path, start: pd.Timestamp, stop: pd.Timestamp, factor: floa
                     latitude=xr.DataArray(pts[:, 1], dims="p")).load()
     if np.isnan(zb.values).any():
         raise RuntimeError("sea surface height missing at boundary nodes")
-    offset = float(zb.sel(time=slice(start, stop)).mean())
+    if offset is None:
+        offset = float(zb.sel(time=slice(start, stop)).mean())
     zb = factor * (zb - offset)
     if current:
         add = factor * normal_current(d, pts, zb.time.values, hourly)
@@ -571,6 +577,11 @@ def main(argv=None) -> int:
                     help="add the depth-mean CMEMS current normal to the boundary to the Riemann value")
     ap.add_argument("--no-thin-dams", action="store_true",
                     help="leave the breakwaters open even where a thin dam file exists")
+    ap.add_argument("--refdate", default="",
+                    help="reference date of the model time, by default the first day of the month of the start")
+    ap.add_argument("--zos-offset", type=float, default=None,
+                    help="offset removed from the CMEMS height, m, by default its mean over the run")
+    ap.add_argument("--out-root", default="", help="directory of the case, by default model/hindcast")
     ap.add_argument("--no-run", action="store_true")
     args = ap.parse_args(argv)
     args.boundary_velocity = args.boundary_velocity or args.boundary_velocity_hourly
@@ -579,7 +590,8 @@ def main(argv=None) -> int:
     CMEMS = ROOT / "data" / "raw" / f"cmems_{args.forcing}"
     ERA5 = ROOT / "data" / "raw" / f"era5_{args.forcing}"
     # the first day of the month of the start, 2025-07-01 for the cases of July 2025
-    REFDATE = pd.Timestamp(args.start).to_period("M").start_time
+    REFDATE = (pd.Timestamp(args.refdate) if args.refdate
+               else pd.Timestamp(args.start).to_period("M").start_time)
     MESH_VERSION = args.mesh
     MESH = ROOT / "data" / "processed" / f"mesh_{MESH_VERSION}"
     NAME = f"malta_{MESH_VERSION}"
@@ -588,7 +600,7 @@ def main(argv=None) -> int:
     three_d = args.kmx > 0
     vtag = {"sigma": "", "sigma_stretched": "s", "zsigma": "z"}[args.vertical]
     case = f"{MESH_VERSION}_{'3d' if three_d else '2d'}{args.kmx if three_d else ''}{vtag if three_d else ''}_{start:%m%d}_{stop:%m%d}{args.tag}"
-    d = OUT / case
+    d = (Path(args.out_root) if args.out_root else OUT) / case
     if d.exists():
         shutil.rmtree(d)
     d.mkdir(parents=True)
@@ -600,7 +612,7 @@ def main(argv=None) -> int:
         shutil.copy(MESH / f"{NAME}_thd.pli", d)
 
     offset = write_riemann(d, start, stop, args.riemann_factor, args.riemann_current,
-                           args.boundary_velocity_hourly)
+                           args.boundary_velocity_hourly, args.zos_offset)
     print(f"Riemann boundary from CMEMS zos, offset removed {offset:+.3f} m")
     blocks = [f"[Boundary]\nquantity     = riemannbnd\nlocationFile = {NAME}_bnd.pli\n"
               f"forcingFile  = {NAME}_bnd.bc\n"]
