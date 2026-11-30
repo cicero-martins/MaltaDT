@@ -53,6 +53,11 @@ PAGE_TEXT = (
     ("zoom in for lagoon detail", "zoom in for harbour detail"),
     ("water level (m)", "water level (cm)"),
     ("yaxis:{...ax,title:{text:'m',font:{size:9}}}", "yaxis:{...ax,title:{text:'cm',font:{size:9}}}"),
+    ("island holes (including Isola della Scuola) and the offshore coverage are ",
+     "islands, the breakwaters and the offshore coverage are "),
+    # the lagoon page lists a turbidity entry with no tracer; no tracer is run here
+    ("'<div class=\"li disabled\"><div class=\"li-row1\">'",
+     "'<div class=\"li disabled\" style=\"display:none\"><div class=\"li-row1\">'"),
 )
 
 
