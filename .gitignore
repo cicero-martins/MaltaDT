@@ -18,6 +18,9 @@ model/**/TMP_ESMF_*.nc
 model/tests/
 # Hindcasts: regeneraveis por build_hindcast_v02.py a partir de data/raw
 model/hindcast/
+# Previsao diaria: casos e logs regeneraveis por run_forecast_cycle.py
+model/forecast/
+data/forecast/
 
 # Rascunhos
 scripts/_*
