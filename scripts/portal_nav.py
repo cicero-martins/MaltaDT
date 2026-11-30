@@ -4,8 +4,9 @@ The portal of a hindcast holds four pages, the map of the hindcast (index.html),
 the map of the latest forecast cycle (forecast/index.html), the renewal of the
 harbours (renewal/index.html) and the vertical sections in three dimensions
 (sections/particles.html and sections/index.html). Each page receives, in the
-top right corner of its map or scene, a row of buttons leading to the others,
-and a larger play button marked in the accent colour.
+top right corner of its map or scene, a row of buttons leading to the others
+and to the portal of the long-wave scenarios, and a larger play button marked
+in the accent colour.
 
 The blocks are delimited by comments, so that a page patched once is patched
 again without duplication. The builders of the pages call add_nav(), and the
@@ -20,10 +21,13 @@ import re
 import sys
 from pathlib import Path
 
+# the scenarios of the long wave form a portal of their own, under another prefix
+LONGWAVE_URL = "https://minio.dive.edito.eu/oidc-cmartinsjr/malta-longwave/index.html"
 TARGETS = (("hindcast", "Hindcast", "index.html"),
            ("forecast", "Forecast", "forecast/index.html"),
            ("renewal", "Renewal", "renewal/index.html"),
-           ("sections", "3D sections", "sections/particles.html"))
+           ("sections", "3D sections", "sections/particles.html"),
+           ("longwave", "Meteotsunami", LONGWAVE_URL))
 
 CSS = """/* portal-nav */
 .pnav{position:absolute;top:10px;right:10px;z-index:1100;display:flex;gap:6px;
@@ -55,7 +59,8 @@ SECTIONS_CSS = "\n#stage #scene{top:48px}"
 
 
 def nav_html(current: str, prefix: str) -> str:
-    links = "".join(f'<a href="{prefix}{path}"{" class=\"on\"" if key == current else ""}>{label}</a>'
+    links = "".join(f'<a href="{"" if path.startswith("http") else prefix}{path}"'
+                    f'{" class=\"on\"" if key == current else ""}>{label}</a>'
                     for key, label, path in TARGETS)
     return f'<!-- portal-nav --><nav class="pnav">{links}</nav><!-- /portal-nav -->'
 
