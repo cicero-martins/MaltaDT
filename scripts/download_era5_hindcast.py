@@ -45,6 +45,8 @@ VARIABLES = {
     "slhf": "surface_latent_heat_flux",
     "sshf": "surface_sensible_heat_flux",
     "str": "surface_net_thermal_radiation",
+    # rain of the panel of the hindcast page, not read by the model
+    "tp": "total_precipitation",
 }
 
 

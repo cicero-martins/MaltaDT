@@ -28,7 +28,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import xarray as xr
 
@@ -40,7 +39,7 @@ REMOTE = "simit"
 FC = "/storage/ciceromartinsjr/MaltaDT/forecast"
 LOCAL = ROOT / "model" / "forecast"
 PORTAL = bh.OUT / "v03_3d20s_0722_0801_uv_thd"
-BLUE = (14.5388, 35.9294)
+BLUE = bh.BLUE
 SHOWN_BEFORE = pd.Timedelta("1D")     # the page starts at D - 1 day
 
 
@@ -56,18 +55,6 @@ def latest_ok(cycle: str | None) -> str:
     if not out:
         sys.exit(f"no cycle {cycle or ''} with STATUS ok on simit")
     return out
-
-
-def wind_loader(case_dir: Path):
-    """IFS wind of the case at the BLUE buoy at the frames of the page."""
-    def load(times):
-        uv = []
-        for key in ("u10", "v10"):
-            da = xr.open_dataset(case_dir / f"era5_{key}.nc")[key]
-            da = da.interp(longitude=BLUE[0], latitude=BLUE[1]).interp(time=times)
-            uv.append([None if not np.isfinite(x) else round(float(x), 2) for x in da.values])
-        return {"u": uv[0], "v": uv[1]}
-    return load
 
 
 def main(argv=None) -> int:
@@ -112,7 +99,7 @@ def main(argv=None) -> int:
     bw.START_AT = min(pd.Timestamp.now("UTC").tz_localize(None).floor("30min"), d + pd.Timedelta("2D"))
     bw.MET_LABEL = "Wind, IFS"
     bw.MET_TITLE = f"ECMWF IFS wind of the cycle at the BLUE buoy ({BLUE[0]} E, {BLUE[1]} N)"
-    bw.load_wind = wind_loader(case_dir)
+    bw.load_wind = bh.met_loader(case_dir, BLUE, rain=False)
     bw.build()
     meta = bh.finish(out_dir, None)
     (out_dir / "data" / "cycle.json").write_text(json.dumps({"case": case, "cycle": f"{d:%Y-%m-%d}"}))

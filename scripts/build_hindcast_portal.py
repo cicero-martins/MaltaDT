@@ -36,7 +36,18 @@ OUT = ROOT / "outputs" / "hindcast_portal"
 COAST = ROOT / "data" / "processed" / "malta_coastline_wgs84_open.gpkg"
 COARSE_LON, COARSE_LAT, COARSE_STEP = (14.05, 15.00), (35.70, 36.30), 0.004
 FINE_VELOCITY_RANGE = 0.15      # m/s, scale of the particles at harbour zoom
+# Range of the currents [m/s] by zoom steps above the opening view, the steps of
+# the zoom buttons being half a level: 0.7 m/s at the opening view of the plateau,
+# 0.2 m/s from the third step in and 0.1 m/s from the sixth. The particles advance
+# in proportion to the range, so it sets their speed as well as their colour.
+VEL_AUTO_ZOOM = [[0.0, 0.7], [1.5, 0.2], [3.0, 0.1]]
 STATION_LABELS = dict(lw.STATION_LABELS, blue_buoy="BLUE buoy")
+BLUE = (14.5388, 35.9294)
+# PORTO sea level station of Marsaxlokk (SLevMXlokk, one-minute mean level in cm),
+# placed on the nearest wet cell of the coarse grid, 0.2 km from the position
+# stated by the portal (docs/porto_stations_dataset.md)
+MARSAXLOKK = {"name": "Marsaxlokk", "lon": 14.550, "lat": 35.820,
+              "dir": ROOT / "data" / "raw" / "porto" / "SLevMXlokk"}
 
 PAGE_TEXT = (
     ("<title>Stagnone Hydrodynamics</title>", "<title>Valletta hindcast</title>"),
@@ -94,6 +105,58 @@ def start_index(times: list, hours: float) -> int:
     return int(min(np.searchsorted(t, t[0] + np.timedelta64(int(round(hours * 60)), "m")), t.size - 1))
 
 
+def met_loader(case_dir: Path, point=BLUE, rain: bool = True):
+    """Wind of the forcing of the case at a point, linear in time between the
+    hours of the forcing as the model reads it, and the ERA5 rain there.
+
+    The rain is the hourly total precipitation of ERA5 (data/raw/era5_*), not
+    read by the model, given at each frame as the rate of the hour that holds
+    it, in mm/h."""
+    import pandas as pd
+    import xarray as xr
+
+    def load(times):
+        times = pd.DatetimeIndex(times)
+        uv = []
+        for key in ("u10", "v10"):
+            with xr.open_dataset(case_dir / f"era5_{key}.nc") as ds:
+                da = ds[key].interp(longitude=point[0], latitude=point[1]).interp(time=times)
+                uv.append([None if not np.isfinite(x) else round(float(x), 2) for x in da.values])
+        out = {"u": uv[0], "v": uv[1]}
+        if rain:
+            parts = []
+            for fp in sorted((ROOT / "data" / "raw").glob("era5_*/era5_tp_*.nc")):
+                with xr.open_dataset(fp) as ds:
+                    tp = ds["tp"].rename({"valid_time": "time"}) if "valid_time" in ds["tp"].dims else ds["tp"]
+                    parts.append(tp.interp(longitude=point[0], latitude=point[1]).to_series())
+            if parts:
+                s = pd.concat(parts).sort_index()
+                s = s[~s.index.duplicated()] * 1000.0          # m in the hour ending at the label
+                r = s.reindex(times.ceil("h")).values
+                if np.isfinite(r).any():
+                    out["rain"] = [None if not np.isfinite(x) else round(float(x), 2) for x in r]
+        return out
+    return load
+
+
+def marsaxlokk_obs(times) -> list | None:
+    """Sea level of Marsaxlokk in cm, 30 min means centred on the frames."""
+    import pandas as pd
+
+    times = pd.DatetimeIndex(times)
+    days = pd.date_range(times[0].normalize() - pd.Timedelta("1D"), times[-1].normalize())
+    files = [MARSAXLOKK["dir"] / f"SLevMXlokk_{d:%Y-%m-%d}.csv" for d in days]
+    frames = [pd.read_csv(f, parse_dates=["time"], index_col="time") for f in files if f.exists()]
+    if not frames:
+        return None
+    s = pd.concat(frames)["avg_level"].sort_index()
+    half = pd.Timedelta("15min")
+    m = s.resample("30min", offset="15min").mean()
+    m.index = m.index + half
+    m = m.reindex(times)
+    return [None if not np.isfinite(x) else round(float(x), 2) for x in m.values]
+
+
 def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
     """The builder of the Stagnone portal set for a case of this repository.
 
@@ -110,7 +173,10 @@ def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
     meta_case = json.loads((case_dir / "case.json").read_text())
     page = bw.PAGE.replace("/* portal-nav */", "/* lagoon-nav */").replace("/* /portal-nav */",
                                                                            "/* /lagoon-nav */")
-    for a, b in PAGE_TEXT:
+    # the hindcast opens on the dark basemap and the forecast on the light one,
+    # so that the two pages are told apart at a glance
+    text = PAGE_TEXT + ((("let baseTheme='light'", "let baseTheme='dark'"),) if kind == "hindcast" else ())
+    for a, b in text:
         if a not in page:
             raise SystemExit(f"text not found in the page of the portal: {a}")
         page = page.replace(a, b)
@@ -129,9 +195,20 @@ def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
     bw.ZOOM_FINE = lw.ZOOM_FINE
     bw.DEFAULT_CMAP = dict(lw.DEFAULT_CMAP, hwav="thermal")
     bw.LAGOON_STATS_BOX = lw.HARBOUR_STATS_BOX
+    bw.VEL_AUTO_ZOOM = VEL_AUTO_ZOOM
     bw.STATIONS = lw.stations(case_dir)
-    bw.load_station_obs = lambda *a: {name: None for name in bw.STATIONS}
-    bw.load_wind = lambda times: None
+    if kind == "hindcast":
+        # the BLUE buoy records no sea level, and of the PORTO stations of level
+        # only Marsaxlokk covers the hindcasts of 2025
+        bw.STATIONS[MARSAXLOKK["name"]] = {"csv": "", "lon": MARSAXLOKK["lon"], "lat": MARSAXLOKK["lat"]}
+        bw.load_station_obs = lambda times: {name: (marsaxlokk_obs(times) if name == MARSAXLOKK["name"]
+                                                    else None) for name in bw.STATIONS}
+        bw.load_wind = met_loader(case_dir)
+        bw.MET_LABEL = "Wind and rain, ERA5"
+        bw.MET_TITLE = f"ERA5 wind of the forcing and ERA5 rain at the BLUE buoy ({BLUE[0]} E, {BLUE[1]} N)"
+    else:
+        bw.load_station_obs = lambda *a: {name: None for name in bw.STATIONS}
+        bw.load_wind = lambda times: None
     bw.build_land_geojson = lw.land_geojson
     bw.SRC_LABEL = meta_case["case"]
     bw.SRC_DESC = (f"{meta_case['start'][:10]} to {meta_case['stop'][:10]}, "
