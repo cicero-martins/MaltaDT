@@ -85,6 +85,9 @@ tr.rg:hover td,tr.rg.hl td{background:rgba(88,200,217,.10);color:var(--ink)}
 #chart .lg span.v{color:var(--ink);float:right}
 #chart .lg .on{color:var(--accent)}
 #chart.min svg,#chart.min .lg,#chart.min .cn{display:none}
+/* enlarged chart: the svg scales with its box, the text with it */
+#chart.big{width:min(980px,calc(100% - 20px))}
+#chart.big .lg{font-size:12.5px}
 #chart .cn{font-size:10px;color:var(--ink3);margin-top:3px}
 #chartopen{position:absolute;left:10px;bottom:10px;z-index:1000;display:none;background:var(--panel);color:var(--ink);
   border:1px solid var(--accent);border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
@@ -162,6 +165,7 @@ tr.rg:hover td,tr.rg.hl td{background:rgba(88,200,217,.10);color:var(--ink)}
     <div id="chart">
       <div class="top"><span class="ttl">Fraction in place</span>
         <div class="seg" id="cgroup"><button data-v="harbours">Harbours</button><button data-v="inlets">Inlets</button></div>
+        <button class="x" id="chartbig" title="Enlarge the chart">&#x26F6;</button>
         <button class="x" id="chartmin" title="Hide the chart">hide</button></div>
       <svg id="csvg" viewBox="0 0 380 170"></svg>
       <div class="lg" id="clg"></div>
@@ -549,6 +553,9 @@ async function init(){
   document.getElementById('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;state.mode=v;state.frame=0;setUI();};
   document.getElementById('cgroup').onclick=e=>{const v=e.target.dataset.v;if(!v)return;state.chart=v;setUI();};
   document.getElementById('chartmin').onclick=()=>{state.chart='off';setUI();};
+  document.getElementById('chartbig').onclick=e=>{
+    const big=document.getElementById('chart').classList.toggle('big');
+    e.currentTarget.title=big?'Reduce the chart':'Enlarge the chart';};
   document.getElementById('chartopen').onclick=()=>{state.chart='harbours';setUI();};
   document.querySelectorAll('.opt input').forEach(i=>i.onchange=()=>{state[i.name]=i.value;setUI();});
   document.getElementById('slider').oninput=e=>{state.frame=+e.target.value;clock();if(state.mode!=='tau')draw();};

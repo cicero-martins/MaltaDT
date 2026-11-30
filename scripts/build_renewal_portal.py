@@ -190,10 +190,17 @@ def main(argv=None) -> int:
     ap.add_argument("--portal", type=Path,
                     default=ROOT / "outputs" / "hindcast_portal" / "v03_3d20s_0722_0801_uv_thd")
     ap.add_argument("--serve", type=int, default=0, metavar="PORT")
+    ap.add_argument("--page-only", action="store_true",
+                    help="rewrite the page alone, the data written earlier being kept")
     args = ap.parse_args(argv)
 
     out = args.portal / "renewal"
     data = out / "data"
+    if args.page_only:
+        page = (Path(__file__).resolve().parent / "renewal_portal_page.html").read_text(encoding="utf-8")
+        (out / "index.html").write_text(add_nav(page, "renewal", "../"), encoding="utf-8")
+        print(f"wrote {out / 'index.html'}")
+        return 0
     data.mkdir(parents=True, exist_ok=True)
     seasons, geom = {}, None
     for key, (case, label) in SEASONS.items():
