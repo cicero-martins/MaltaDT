@@ -1,7 +1,7 @@
 """Additions to the page of the portal for the set of long-wave scenarios.
 
 The page of the Stagnone portal shows one model run. For the set of scenarios
-it gains four elements, added around its markup and after its script without
+it gains three elements, added around its markup and after its script without
 change to either:
 
 - a title over the map naming the scenario shown;
@@ -9,9 +9,10 @@ change to either:
   button for each direction of arrival, which opens the page of that scenario
   at its start and at the view of the whole domain;
 - a panel at the right, a quarter of the window wide, with the description of
-  the scenarios, opened by the README button;
-- markers at the stations whose records are plotted, a click on a marker
-  bringing the plot of that station into view in the panel at the left.
+  the scenarios, opened by the README button.
+
+The markers of the stations and the chart of their records, in a box over the
+bottom left corner of the map, belong to the page itself.
 
 `extend` takes the page, the description of the set written by
 build_longwave_portal_set.py and the scenario of the page, and returns the page
@@ -66,14 +67,12 @@ STYLE = """<style>
 </style>
 """
 
-MAP_OLD = """    <div id="map-wrap"><div id="map"></div>
-      <div id="vel-readout" style="display:none"></div>
+MAP_OLD = """      <button id="sta-open" onclick="toggleSta()">Station time series</button>
     </div>
   </div>
   <div id="tbar">"""
 
-MAP_NEW = """    <div id="map-wrap"><div id="map"></div>
-      <div id="vel-readout" style="display:none"></div>
+MAP_NEW = """      <button id="sta-open" onclick="toggleSta()">Station time series</button>
       <div id="scn-title"><div class="t1">__T1__</div><div class="t2">__T2__</div></div>
       <div id="scn-bar"></div>
     </div>
@@ -104,30 +103,6 @@ function toggleReadme(){
   });
   document.getElementById('scn-bar').innerHTML=h;
 })();
-function staFocus(n){
-  const sec=document.getElementById('sta-sec');
-  if(!staBuilt)toggleSta(); else sec.style.display='';
-  const el=document.getElementById('sp-'+n);
-  if(!el)return;
-  const card=el.parentElement;
-  card.scrollIntoView({behavior:'smooth',block:'center'});
-  card.classList.add('flash');
-  setTimeout(()=>card.classList.remove('flash'),1800);
-}
-const scnWait=setInterval(()=>{
-  if(!map||!META||!LAYERS)return;
-  clearInterval(scnWait);
-  map.createPane('staPane');
-  map.getPane('staPane').style.zIndex=470;
-  const ren=L.svg({pane:'staPane'});
-  Object.keys(META.sta_info).forEach(n=>{
-    const s=META.sta_info[n];
-    L.circleMarker([s.lat,s.lon],{renderer:ren,pane:'staPane',radius:6,color:'#0d1117',
-                                  weight:2,fillColor:'#ffd166',fillOpacity:1})
-      .addTo(map).bindTooltip(n,{direction:'top',offset:[0,-6]})
-      .on('click',()=>staFocus(n));
-  });
-},200);
 </script>
 """
 
@@ -159,8 +134,8 @@ arrives. Each scenario opens at its start and at the view of the whole domain.</
 of 2 hPa. The response is proportional to the rise within 2 per cent up to 10 hPa.</li>
 <li>Zooming into the harbours brings in a finer grid. The time shown is the time elapsed from the
 start, the disturbance passing over the harbours near the middle of its track.</li>
-<li>The yellow points are the stations whose records are plotted. A click on a point brings its
-plot into view in the panel at the left.</li>
+<li>The red points are the stations whose records are plotted. A click on a point shows its
+record in the chart at the bottom left of the map.</li>
 </ul>
 
 <h3>Scenarios</h3>

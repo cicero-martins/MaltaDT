@@ -69,16 +69,20 @@ PAGE_TEXT = (
     ("{key:'vel', label:'Surface Velocity', unit:'m/s', sym:false}",
      "{key:'vel', label:'Current Velocity', unit:'m/s', sym:false}"),
     # The clock of the run is elapsed time, the calendar date being arbitrary.
-    ("document.getElementById('tlabel').textContent=TIMES[currentT]||'-';",
-     "document.getElementById('tlabel').textContent=(function(){"
-     "const m=Math.round(currentT*__STEP_MIN__);"
-     "return 't = '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';})();"),
+    ("  if(!META.fc_start)return s;",
+     "  if(!META.fc_start){const m=Math.round(t*__STEP_MIN__);"
+     "return 't = '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';}"),
     ("&middot; surface &middot; 30 min", "&middot; depth-averaged &middot; __STEP__"),
     ("'Lagoon detail - '", "'Harbour detail - '"),
     ("zoom in for lagoon detail", "zoom in for harbour detail"),
     ("' - water level'", "' - water level'"),
     ("water level (m)", "water level (cm)"),
     ("yaxis:{...ax,title:{text:'m',font:{size:9}}}", "yaxis:{...ax,title:{text:'cm',font:{size:9}}}"),
+    ("island holes (including Isola della Scuola) and the offshore coverage are ",
+     "islands, the breakwaters and the offshore coverage are "),
+    # the lagoon page lists a turbidity entry with no tracer; no tracer is run here
+    ("'<div class=\"li disabled\"><div class=\"li-row1\">'",
+     "'<div class=\"li disabled\" style=\"display:none\"><div class=\"li-row1\">'"),
 )
 
 
@@ -193,7 +197,11 @@ def main(argv=None) -> int:
     else:
         times = json.loads((out_dir / "data" / "meta.json").read_text(encoding="utf-8"))["times"]
         step_s = (pd.Timestamp(times[1]) - pd.Timestamp(times[0])).total_seconds()
-    page = bw.PAGE
+    # the row of buttons of the Stagnone page is replaced by that of the Valletta
+    # portals; its style block, which holds also the styles of the wind panel, is
+    # renamed so that portal_nav.add_nav leaves it in place
+    page = bw.PAGE.replace("/* portal-nav */", "/* lagoon-nav */").replace("/* /portal-nav */",
+                                                                           "/* /lagoon-nav */")
     for a, b in PAGE_TEXT:
         if a not in page:
             print(f"text not found in the page of the portal: {a}", file=sys.stderr)
@@ -204,6 +212,9 @@ def main(argv=None) -> int:
     if SET_FILE.exists():
         import longwave_portal_page as lp
         page = lp.extend(page, json.loads(SET_FILE.read_text(encoding="utf-8")), sc, args.case)
+    # buttons to the pages of the hindcast portal, published under another prefix
+    from portal_nav import HINDCAST_ROOT, add_nav
+    page = add_nav(page, "longwave", HINDCAST_ROOT)
 
     bw.OUT_DIR, bw.DATA_DIR, bw.VEL_DIR = out_dir, out_dir / "data", out_dir / "data" / "vel"
     bw.CACHE = {"coarse": out_dir / "demo_coarse.nc", "fine": out_dir / "demo_fine.nc"}
@@ -212,8 +223,18 @@ def main(argv=None) -> int:
     bw.ZOOM_FINE = ZOOM_FINE
     bw.DEFAULT_CMAP = DEFAULT_CMAP
     bw.LAGOON_STATS_BOX = HARBOUR_STATS_BOX
+    # A scenario keeps all its frames, opens at its start (relabel_meta), has no
+    # wind record nor tracer, and plots the level of the model as it is, the
+    # response being measured from the undisturbed level. The currents take the
+    # range of the grid on screen at every zoom.
+    bw.SKIP_FRAMES = 0
+    bw.START_AVOID = None
+    bw.TRACER_CACHE = {"coarse": out_dir / "none", "fine": out_dir / "none"}
+    bw.STA_ANOMALY = False
+    bw.VEL_AUTO_ZOOM = None
+    bw.load_wind = lambda times: None
     bw.STATIONS = stations(case_dir)
-    bw.load_station_obs = lambda: {name: None for name in bw.STATIONS}
+    bw.load_station_obs = lambda *a: {name: None for name in bw.STATIONS}
     bw.build_land_geojson = land_geojson
     bw.SRC_LABEL = args.case
     bw.SRC_DESC = (f"pressure rise of {sc['rise'] / 100:.0f} hPa at {sc['speed'] * 3.6:.0f} km/h, "

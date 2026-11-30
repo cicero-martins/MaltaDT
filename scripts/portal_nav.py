@@ -23,6 +23,8 @@ from pathlib import Path
 
 # the scenarios of the long wave form a portal of their own, under another prefix
 LONGWAVE_URL = "https://minio.dive.edito.eu/oidc-cmartinsjr/malta-longwave/index.html"
+# prefix of the hindcast portal in the pages of the long-wave portal
+HINDCAST_ROOT = "https://minio.dive.edito.eu/oidc-cmartinsjr/malta-hindcast/"
 TARGETS = (("hindcast", "Hindcast", "index.html"),
            ("forecast", "Forecast", "forecast/index.html"),
            ("renewal", "Renewal", "renewal/index.html"),
@@ -52,6 +54,7 @@ PAGES = {
     "forecast": ('<div id="map-wrap"><div id="map"></div>', "play-btn"),
     "renewal": ('<div id="map-wrap"><div id="map"></div>', "play"),
     "sections": ('<div id="stage">', "play"),
+    "longwave": ('<div id="map-wrap"><div id="map"></div>', "play-btn"),
 }
 # the scene of the sections starts below the row, which would otherwise cover
 # the top of its colour bars and the modebar of plotly
