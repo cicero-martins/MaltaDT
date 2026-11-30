@@ -50,23 +50,6 @@ PAGE_TEXT = (
     ("zoom in for lagoon detail", "zoom in for harbour detail"),
     ("water level (m)", "water level (cm)"),
     ("yaxis:{...ax,title:{text:'m',font:{size:9}}}", "yaxis:{...ax,title:{text:'cm',font:{size:9}}}"),
-    # the sections of the lagoon members give way to those of the harbours,
-    # written to sections/ beside the page by build_harbour_sections_view.py
-    ('<div class="s3-m">WV- &middot; waves and canopy, fixed bed, stratified initial state</div>\n'
-     '        <div class="s3-r"><a href="sections/WV-/particles.html">Particles</a>'
-     '<a href="sections/WV-/index.html">Arrows</a></div>\n'
-     '        <div class="s3-m">v04AE &middot; uniform initial state, outside the Paper 1 ensemble</div>\n'
-     '        <div class="s3-r"><a href="sections/v04AE/particles.html">Particles</a>'
-     '<a href="sections/v04AE/index.html">Arrows</a></div>',
-     '<div class="s3-m">Axis and central cross section of the Grand Harbour and of Marsamxett, '
-     '25 July to 1 August 2025, hourly</div>\n'
-     '        <div class="s3-r"><a href="sections/particles.html">Particles</a>'
-     '<a href="sections/index.html">Arrows</a></div>\n'
-     # the renewal page of build_renewal_portal.py, written to renewal/
-     '        <div class="s3-h" style="margin-top:12px">Renewal of the harbours</div>\n'
-     '        <div class="s3-m">Local renewal time by harbour and by inlet, tracers and particles, '
-     'summer and winter 2026</div>\n'
-     '        <div class="s3-r"><a href="renewal/index.html">Renewal</a></div>'),
 )
 
 
@@ -103,6 +86,69 @@ def start_index(times: list, hours: float) -> int:
     return int(min(np.searchsorted(t, t[0] + np.timedelta64(int(round(hours * 60)), "m")), t.size - 1))
 
 
+def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
+    """The builder of the Stagnone portal set for a case of this repository.
+
+    The page of the Stagnone portal carries its own row of buttons between
+    comments named portal-nav, of which the styles hold also those of its wind
+    panel. Those comments are renamed before portal_nav.add_nav replaces the
+    row, so that the panel keeps its styles. No frame is dropped at the start,
+    the start being set afterwards by start_index, and no turbidity layer nor
+    station record exists here.
+    """
+    sys.path.insert(0, str(lw.STAGNONE))
+    import build_wetwise_hydrodynamics_demo as bw
+    from portal_nav import add_nav
+
+    meta_case = json.loads((case_dir / "case.json").read_text())
+    page = bw.PAGE.replace("/* portal-nav */", "/* lagoon-nav */").replace("/* /portal-nav */",
+                                                                           "/* /lagoon-nav */")
+    for a, b in PAGE_TEXT:
+        if a not in page:
+            raise SystemExit(f"text not found in the page of the portal: {a}")
+        page = page.replace(a, b)
+    lw.COAST = COAST
+    lw.COARSE_LON, lw.COARSE_LAT = COARSE_LON, COARSE_LAT
+    lw.STATION_LABELS = STATION_LABELS
+    bw.OUT_DIR, bw.DATA_DIR, bw.VEL_DIR = out_dir, out_dir / "data", out_dir / "data" / "vel"
+    bw.CACHE = {"coarse": out_dir / "demo_coarse.nc", "fine": out_dir / "demo_fine.nc"}
+    bw.TRACER_CACHE = {"coarse": out_dir / "none", "fine": out_dir / "none"}
+    bw.HTML = out_dir / "index.html"
+    # buttons between the pages of the portal, and the larger play button
+    bw.PAGE = add_nav(page, kind, "../" if kind == "forecast" else "")
+    bw.PAGE_KIND = kind
+    bw.SKIP_FRAMES = 0
+    bw.START_AVOID = None
+    bw.ZOOM_FINE = lw.ZOOM_FINE
+    bw.DEFAULT_CMAP = dict(lw.DEFAULT_CMAP, hwav="thermal")
+    bw.LAGOON_STATS_BOX = lw.HARBOUR_STATS_BOX
+    bw.STATIONS = lw.stations(case_dir)
+    bw.load_station_obs = lambda *a: {name: None for name in bw.STATIONS}
+    bw.load_wind = lambda times: None
+    bw.build_land_geojson = lw.land_geojson
+    bw.SRC_LABEL = meta_case["case"]
+    bw.SRC_DESC = (f"{meta_case['start'][:10]} to {meta_case['stop'][:10]}, "
+                   f"{meta_case['kmx']} layers, {meta_case.get('vertical', 'sigma').replace('_', ' ')}"
+                   + (", CMEMS current at the boundary" if meta_case.get("boundary_velocity") else ""))
+    return bw
+
+
+def finish(out_dir: Path, start_t: int | None) -> dict:
+    """Station names, opening frame and range of the particles in meta.json."""
+    meta_path = out_dir / "data" / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    for key in ("sta_info", "sta_model", "sta_obs", "sta_label", "sta_mean"):
+        if isinstance(meta.get(key), dict):
+            meta[key] = {STATION_LABELS.get(k, k): v for k, v in meta[key].items()}
+    if start_t is not None:
+        meta["start_t"] = start_t
+    fine = meta["grids"]["fine"]
+    fine["range"]["vel"] = FINE_VELOCITY_RANGE
+    fine["range_max"]["vel"] = max(fine["range_max"]["vel"], 4 * FINE_VELOCITY_RANGE)
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    return meta
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("case")
@@ -112,54 +158,17 @@ def main(argv=None) -> int:
                     help="hours after the first output at which the page opens")
     ap.add_argument("--serve", type=int, default=0, metavar="PORT")
     args = ap.parse_args(argv)
-    sys.path.insert(0, str(lw.STAGNONE))
-    import build_wetwise_hydrodynamics_demo as bw
 
     root = Path(args.root)
     case_dir = (root if root.is_absolute() else ROOT / root) / args.case
-    meta_case = json.loads((case_dir / "case.json").read_text())
     out_dir = OUT / args.case
     out_dir.mkdir(parents=True, exist_ok=True)
     if not args.skip_regrid:
         regrid(case_dir, args.case, out_dir)
-
-    page = bw.PAGE
-    for a, b in PAGE_TEXT:
-        if a not in page:
-            print(f"text not found in the page of the portal: {a}", file=sys.stderr)
-            return 1
-        page = page.replace(a, b)
-
-    lw.COAST = COAST
-    lw.COARSE_LON, lw.COARSE_LAT = COARSE_LON, COARSE_LAT
-    lw.STATION_LABELS = STATION_LABELS
-    bw.OUT_DIR, bw.DATA_DIR, bw.VEL_DIR = out_dir, out_dir / "data", out_dir / "data" / "vel"
-    bw.CACHE = {"coarse": out_dir / "demo_coarse.nc", "fine": out_dir / "demo_fine.nc"}
-    bw.HTML = out_dir / "index.html"
-    # buttons to the renewal page and the sections, and the larger play button
-    from portal_nav import add_nav
-    bw.PAGE = add_nav(page, "hindcast", "")
-    bw.ZOOM_FINE = lw.ZOOM_FINE
-    bw.DEFAULT_CMAP = dict(lw.DEFAULT_CMAP, hwav="thermal")
-    bw.LAGOON_STATS_BOX = lw.HARBOUR_STATS_BOX
-    bw.STATIONS = lw.stations(case_dir)
-    bw.load_station_obs = lambda: {name: None for name in bw.STATIONS}
-    bw.build_land_geojson = lw.land_geojson
-    bw.SRC_LABEL = args.case
-    bw.SRC_DESC = (f"{meta_case['start'][:10]} to {meta_case['stop'][:10]}, "
-                   f"{meta_case['kmx']} layers, {meta_case.get('vertical', 'sigma').replace('_', ' ')}"
-                   + (", CMEMS current at the boundary" if meta_case.get("boundary_velocity") else ""))
+    bw = configure(case_dir, out_dir, "hindcast")
     bw.build()
-    meta_path = out_dir / "data" / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    for key in ("sta_info", "sta_model", "sta_obs"):
-        if key in meta:
-            meta[key] = {STATION_LABELS.get(k, k): v for k, v in meta[key].items()}
-    meta["start_t"] = start_index(meta["times"], args.start_hours)
-    fine = meta["grids"]["fine"]
-    fine["range"]["vel"] = FINE_VELOCITY_RANGE
-    fine["range_max"]["vel"] = max(fine["range_max"]["vel"], 4 * FINE_VELOCITY_RANGE)
-    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    meta = json.loads((out_dir / "data" / "meta.json").read_text(encoding="utf-8"))
+    finish(out_dir, start_index(meta["times"], args.start_hours))
     print(f"page written to {bw.HTML}")
     if args.serve:
         from functools import partial
