@@ -9,6 +9,7 @@ of 2026,
     the FM tracers of the two harbours, mean over the column or in the top
     layer, hour by hour;
     a sample of the OpenDrift particles of the same release, hour by hour;
+    the ERA5 wind of the forcing at the BLUE buoy, hour by hour;
     the fraction of each harbour and inlet still in place over the first
     15 days, from the FM tracers, the offline tracers and the particles.
 
@@ -50,8 +51,23 @@ COAST = ROOT / "data" / "processed" / "malta_coastline_wgs84_open.gpkg"
 INSIDE_M = 50.0         # m, a particle nearer than this to a face of its harbour is inside
 SEASONS = {"summer": ("v03_3d20s_0615_0915_uv_thd_ren2_2026", "Summer 2026, release 25 June"),
            "winter": ("v03_3d20s_0101_0301_uv_thd_ren2_2026", "Winter 2026, release 11 January")}
+BLUE = (14.5388, 35.9294)
 REGION_KEYS = ["cMsida", "cPieta", "cManoel", "cMarsa", "cFrench", "cDockyard", "cKalkara",
                "cGHrest", "cMXrest"]        # order of REGIONS["inlets"] in build_renewal_waq.py
+
+
+def season_wind(case: str, times) -> dict:
+    """ERA5 wind of the forcing of a renewal run at the BLUE buoy, at the frames
+    of the page (unix seconds), linear in time as the model reads it."""
+    import xarray as xr
+
+    t = pd.to_datetime(np.asarray(times), unit="s")
+    out = {}
+    for key, name in (("u10", "u"), ("v10", "v")):
+        with xr.open_dataset(ROOT / "model" / "hindcast" / case / f"era5_{key}.nc") as ds:
+            da = ds[key].interp(longitude=BLUE[0], latitude=BLUE[1]).interp(time=t)
+            out[name] = [None if not np.isfinite(x) else round(float(x), 2) for x in da.values]
+    return out
 
 
 def region_table() -> dict:
@@ -197,6 +213,11 @@ def main(argv=None) -> int:
     out = args.portal / "renewal"
     data = out / "data"
     if args.page_only:
+        # the wind is added to the data written earlier
+        meta = json.loads((data / "meta.json").read_text(encoding="utf-8"))
+        for key, (case, _) in SEASONS.items():
+            meta["seasons"][key]["wind"] = season_wind(case, meta["seasons"][key]["time"])
+        (data / "meta.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
         page = (Path(__file__).resolve().parent / "renewal_portal_page.html").read_text(encoding="utf-8")
         (out / "index.html").write_text(add_nav(page, "renewal", "../"), encoding="utf-8")
         print(f"wrote {out / 'index.html'}")
@@ -206,6 +227,7 @@ def main(argv=None) -> int:
     for key, (case, label) in SEASONS.items():
         meta, g = write_season(key, case, data, geom)
         meta["label"] = label
+        meta["wind"] = season_wind(case, meta["time"])
         seasons[key] = meta
         geom = geom or g
     # nodes of each face as float32 pairs, four per face, NaN for an absent fourth

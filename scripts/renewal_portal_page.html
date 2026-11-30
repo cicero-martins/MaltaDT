@@ -85,6 +85,16 @@ tr.rg:hover td,tr.rg.hl td{background:rgba(88,200,217,.10);color:var(--ink)}
 #chart .lg span.v{color:var(--ink);float:right}
 #chart .lg .on{color:var(--accent)}
 #chart.min svg,#chart.min .lg,#chart.min .cn{display:none}
+/* wind at the BLUE buoy, below the row of buttons */
+#wind{position:absolute;right:10px;top:54px;z-index:1000;display:flex;align-items:center;gap:9px;
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 11px 6px 7px;
+  box-shadow:0 2px 12px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+#wind svg{width:46px;height:46px;display:block}
+#wind .ring{fill:none;stroke:var(--line);stroke-width:1.5}
+#wind .tick{fill:var(--ink3);font-size:7px;text-anchor:middle}
+#wind .arr{fill:#e8a860;stroke:#e8a860}
+#wind .wl{font-size:10.5px;color:var(--ink2)}
+#wind .wv{font-size:15px;font-weight:650;color:var(--ink)}
 /* enlarged chart: the svg scales with its box, the text with it */
 #chart.big{width:min(980px,calc(100% - 20px))}
 #chart.big .lg{font-size:12.5px}
@@ -162,6 +172,12 @@ tr.rg:hover td,tr.rg.hl td{background:rgba(88,200,217,.10);color:var(--ink)}
   </div>
   <div id="map-wrap"><div id="map"></div>
     <div id="tip"></div>
+    <div id="wind" title="ERA5 wind of the forcing at the BLUE buoy (14.5388 E, 35.9294 N)">
+      <svg viewBox="-26 -26 52 52"><circle class="ring" r="22"/><text class="tick" y="-14.5">N</text>
+        <g id="wind-arr" class="arr"><line x1="0" y1="0" x2="0" y2="0" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M0,0 l-5,-1 l5,8 l5,-8 z"/></g></svg>
+      <div><div class="wl">Wind, ERA5</div><div class="wv" id="wind-v">-</div><div class="wl" id="wind-d">-</div></div>
+    </div>
     <div id="chart">
       <div class="top"><span class="ttl">Fraction in place</span>
         <div class="seg" id="cgroup"><button data-v="harbours">Harbours</button><button data-v="inlets">Inlets</button></div>
@@ -455,6 +471,26 @@ function clock(){
   document.getElementById('tlabel').innerHTML=d.toISOString().slice(0,16).replace('T',' ')+' UTC <span class="d">&middot; day '+day.toFixed(1)+' after the release'+
     (state.mode==='tau'?', map of renewal time fixed':'')+'</span>';
   chartCursor();
+  windBox(m,Math.min(state.frame,m.time.length-1));
+}
+/* the arrow points where the wind blows to, its length growing with the speed up to 15 m/s */
+const COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function windBox(m,j){
+  const box=document.getElementById('wind');
+  if(!m.wind){box.style.display='none';return;}
+  box.style.display='';
+  const u=m.wind.u[j],v=m.wind.v[j];
+  if(u==null||v==null){document.getElementById('wind-v').textContent='-';
+    document.getElementById('wind-d').textContent='no data';return;}
+  const sp=Math.hypot(u,v),to=Math.atan2(u,v)*180/Math.PI,from=(to+540)%360;
+  const len=6+14*Math.min(sp/15,1);
+  const g=document.getElementById('wind-arr');
+  g.setAttribute('transform','rotate('+(to+180)+')');
+  g.querySelector('line').setAttribute('y1',-len/2);
+  g.querySelector('line').setAttribute('y2',len/2);
+  g.querySelector('path').setAttribute('transform','translate(0,'+(len/2)+')');
+  document.getElementById('wind-v').textContent=sp.toFixed(1)+' m/s';
+  document.getElementById('wind-d').textContent='from '+COMPASS[Math.round(from/22.5)%16]+' ('+Math.round(from)+'°)';
 }
 /* regions of each harbour in the order of the table, the rest of the harbour last */
 const GROUPS=[['gh','Grand Harbour',['cMarsa','cFrench','cDockyard','cKalkara','cGHrest']],
