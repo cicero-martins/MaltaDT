@@ -13,6 +13,9 @@ When the products of the day are not yet out (CMEMS publishes around 06 UTC,
 the 00 UTC IFS run is complete around 08 UTC), the forcing step is retried
 every 30 min for up to 6 h.
 
+The forcing downloads of a cycle are removed once its case is written, and
+the local cases of all but the latest seven cycles once a new one is built.
+
 Log in data/forecast/logs/<cycle>.log.
 
     python run_forecast_cycle.py              # cycle of today (UTC)
@@ -23,6 +26,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -35,6 +39,7 @@ FC = "/storage/ciceromartinsjr/MaltaDT/forecast"
 OUT = ROOT / "model" / "forecast"
 BEFORE, AFTER, COLD_BEFORE = 2, 2, 5
 RETRY_EVERY_S, RETRY_FOR_H = 1800, 6
+KEEP_LOCAL = 7                        # local cases kept, one per cycle
 SCRIPTS = ("forecast_cycle_simit.sh", "run_fm_simit.sh", "extract_surface_map.py")
 LOG = None
 
@@ -73,6 +78,16 @@ def earlier_cycle(start):
     return name.strip(), json.loads(js)["zos_offset"]
 
 
+def prune_local(keep_case):
+    """Local cases of all but the latest KEEP_LOCAL cycles are removed; the runs
+    themselves stay on simit."""
+    cases = sorted((p for p in OUT.glob("*_fc2*") if p.is_dir()), key=lambda p: p.name.rsplit("_fc", 1)[1])
+    for p in cases[:-KEEP_LOCAL]:
+        if p.name != keep_case:
+            shutil.rmtree(p, ignore_errors=True)
+            log(f"local case {p.name} removed")
+
+
 def main():
     global LOG
     ap = argparse.ArgumentParser()
@@ -108,6 +123,7 @@ def main():
             f.write(r.stdout[-20000:] + r.stderr[-5000:])
         if r.returncode == 0 and (OUT / case / "case.json").exists():
             log("forcing and case built")
+            prune_local(case)
             break
         tail = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:] or ["?"]
         if time.time() > t_end:

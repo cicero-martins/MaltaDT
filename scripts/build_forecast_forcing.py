@@ -45,6 +45,7 @@ except ImportError:
     pass
 
 import argparse
+import shutil
 import socket
 import subprocess
 import sys
@@ -170,6 +171,8 @@ def main(argv=None) -> int:
     ap.add_argument("--restart-from", default="", help="case of the earlier cycle")
     ap.add_argument("--zos-offset", type=float, default=None, help="offset of the earlier cycle, m")
     ap.add_argument("--steps", nargs="*", default=["cmems", "ifs", "case"])
+    ap.add_argument("--keep-raw", action="store_true",
+                    help="keep the forcing directories once the case is written")
     a = ap.parse_args(argv)
     s, e, cycle = pd.Timestamp(a.start), pd.Timestamp(a.stop), pd.Timestamp(a.cycle)
     f0, f1 = s - pd.Timedelta("1D"), e + pd.Timedelta("1D")
@@ -205,6 +208,12 @@ def main(argv=None) -> int:
         r = subprocess.run([PY, "-u", str(ROOT / "scripts" / "build_hindcast_v02.py")] + args, cwd=ROOT)
         if r.returncode:
             sys.exit("case not written")
+        # the case holds its own copy of the forcing, and the downloads of a
+        # cycle, some 300 MB, are not read again
+        if not a.keep_raw:
+            for d in (cm, met):
+                shutil.rmtree(d, ignore_errors=True)
+            print(f"forcing directories of {label} removed", flush=True)
     return 0
 
 
