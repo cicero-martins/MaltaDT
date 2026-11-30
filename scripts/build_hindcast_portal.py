@@ -28,6 +28,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_longwave_portal as lw  # noqa: E402
 
+# the regrid and the page of the Stagnone portal
+sys.path.insert(0, str(lw.STAGNONE))
+
 ROOT = lw.ROOT
 OUT = ROOT / "outputs" / "hindcast_portal"
 COAST = ROOT / "data" / "processed" / "malta_coastline_wgs84_open.gpkg"
@@ -96,7 +99,6 @@ def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
     the start being set afterwards by start_index, and no turbidity layer nor
     station record exists here.
     """
-    sys.path.insert(0, str(lw.STAGNONE))
     import build_wetwise_hydrodynamics_demo as bw
     from portal_nav import add_nav
 

@@ -1,10 +1,11 @@
 """Navigation between the pages of the hindcast portal and the play button they share.
 
-The portal of a hindcast holds three pages, the map of the hindcast (index.html),
-the renewal of the harbours (renewal/index.html) and the vertical sections in
-three dimensions (sections/particles.html and sections/index.html). Each page
-receives, in the top right corner of its map or scene, a row of buttons leading
-to the other two, and a larger play button marked in the accent colour.
+The portal of a hindcast holds four pages, the map of the hindcast (index.html),
+the map of the latest forecast cycle (forecast/index.html), the renewal of the
+harbours (renewal/index.html) and the vertical sections in three dimensions
+(sections/particles.html and sections/index.html). Each page receives, in the
+top right corner of its map or scene, a row of buttons leading to the others,
+and a larger play button marked in the accent colour.
 
 The blocks are delimited by comments, so that a page patched once is patched
 again without duplication. The builders of the pages call add_nav(), and the
@@ -20,6 +21,7 @@ import sys
 from pathlib import Path
 
 TARGETS = (("hindcast", "Hindcast", "index.html"),
+           ("forecast", "Forecast", "forecast/index.html"),
            ("renewal", "Renewal", "renewal/index.html"),
            ("sections", "3D sections", "sections/particles.html"))
 
@@ -43,6 +45,7 @@ body.light .playbig{background:#0b7c8c!important;color:#fff!important}
 # where the row of buttons goes in each page, and the id of its play button
 PAGES = {
     "hindcast": ('<div id="map-wrap"><div id="map"></div>', "play-btn"),
+    "forecast": ('<div id="map-wrap"><div id="map"></div>', "play-btn"),
     "renewal": ('<div id="map-wrap"><div id="map"></div>', "play"),
     "sections": ('<div id="stage">', "play"),
 }
@@ -75,6 +78,7 @@ def add_nav(html: str, current: str, prefix: str) -> str:
 
 def patch_portal(portal: Path) -> None:
     pages = (("hindcast", portal / "index.html", ""),
+             ("forecast", portal / "forecast" / "index.html", "../"),
              ("renewal", portal / "renewal" / "index.html", "../"),
              ("sections", portal / "sections" / "particles.html", "../"),
              ("sections", portal / "sections" / "index.html", "../"))
