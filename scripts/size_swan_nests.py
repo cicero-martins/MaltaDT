@@ -7,7 +7,7 @@ each nested in the previous one:
            the CMEMS MED wave product;
   coastal  the north-east coast of Malta from St Paul's Bay to Marsaskala at
            about 250 m, holding the BLUE buoy and both harbour mouths;
-  harbour  the Grand Harbour, Marsamxett and their approaches at about 50 m,
+  harbour  the Grand Harbour, Marsamxett, their approaches and the BLUE buoy at about 50 m,
            a test grid for the penetration of the waves into the basins.
 
 The bed level of each grid is the bed level of the flow mesh at its nodes,
@@ -53,7 +53,7 @@ ENTRANCES = {"Grand Harbour": 400.0,
 GRIDS = {
     "outer": (14.03, 15.01, 35.69, 36.31, 1200.0),
     "coastal": (14.36, 14.69, 35.80, 36.02, 250.0),
-    "harbour": (14.478, 14.558, 35.868, 35.918, 50.0),
+    "harbour": (14.478, 14.565, 35.868, 35.940, 50.0),
 }
 
 
