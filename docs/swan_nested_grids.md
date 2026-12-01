@@ -53,7 +53,9 @@ The configuration constraints recorded for the Stagnone coupling transfer unchan
 
 ## 4. Cost
 
-The cost of a stationary SWAN computation scales with the wet cells times the spectral bins. The three grids hold 26 200 wet cells and 1 152 bins, against some 30 000 cells and 576 bins in the two Stagnone grids (3 700 at 400 m and 26 700 at 100 m), a ratio of 1.7, and 0.8 without the harbour grid. On simit, with eight SWAN threads, the Stagnone coupling costs some 250 s of SWAN per model day at a coupling interval of 600 s, so the Valletta grids are expected to cost some 430 s per model day with the harbour grid and 200 s without it. The three-dimensional flow on v03 took 87 minutes of execution per model day in the forecast cycle of 1 December 2026 under winter wind, a figure that v03f is expected to reduce, so the coupling adds of the order of 5 to 10 per cent. These are estimates scaled on the Stagnone benchmark, and the first coupled run measures them.
+The cost of a stationary SWAN computation scales with the wet cells times the spectral bins. The three grids hold 26 200 wet cells and 1 152 bins, against some 30 000 cells and 576 bins in the two Stagnone grids (3 700 at 400 m and 26 700 at 100 m), a ratio of 1.7, and 0.8 without the harbour grid. On simit, with eight SWAN threads, the Stagnone coupling costs some 250 s of SWAN per model day at a coupling interval of 600 s, so the Valletta grids are expected to cost some 430 s per model day with the harbour grid and 200 s without it. The three-dimensional flow on v03 took 87 minutes of execution per model day in the forecast cycle of 1 December 2026 under winter wind, a figure that v03f is expected to reduce, so the coupling adds of the order of 5 to 10 per cent. These are estimates scaled on the Stagnone benchmark.
+
+In the first coupled run (T1, Section 5), 48 hours of summer conditions on v03f with the outer and coastal grids and twelve SWAN threads, DIMR assigns 3212 s to the flow and 1661 s to the wave component, some 830 s of waves per model day and 34 per cent of the execution, four times the estimate without the harbour grid. The wave component includes the interpolation of the fields between the flow partitions and the SWAN grids, and whether the interpolation weights are computed once or at every exchange is not yet established. A coupling interval of 1800 s would divide the wave cost by three, and its effect on the waves at BLUE is a question for T2.
 
 ## 5. Tests
 
@@ -64,7 +66,16 @@ The cost of a stationary SWAN computation scales with the wet cells times the sp
 | T3, storm | 15 to 22 January 2026, Storm Harry, 8.6 m at BLUE on 20 January | outer, coastal, harbour | The same at BLUE, wave forces and set-up at the mouths and inside the basins |
 | T4, effect on the circulation | the window of T3 | coupled against uncoupled | Depth-mean current at the stations of the mouths and of Senglea, exchange across the mouths, temperature |
 
-T1 and T2 are run in the summer window of the first hindcast week, for which the uncoupled run, CMEMS and the buoy are all available. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
+T1 and T2 are run in the summer window of the first hindcast week, for which the uncoupled run, CMEMS and the buoy are all available.
+
+T1 (case `v03f_3d20s_0725_0727_swan_t1`, water-level boundary of Section 6, 12 partitions on simit) completed the 48 hours in 81 minutes on 1 December 2026, with no HDF or MPI error. The wave height at the stations of the flow model changes 288 times, once per coupling interval of 600 s, and the average flow time step is 8.8 s. The period that FM receives (`twav` in the history file) is the mean period Tm−1,0 of SWAN (4.22 s against 4.19 s on the coastal grid at BLUE at 06:00 on 26 July) and not the peak period, which bears on any comparison with the peak period recorded at the buoy. The interval of the SWAN map output in the `.mdw` file is read in minutes, so the value of 1800 written by the case builder produced two maps in 48 hours, and the builder now writes 60 minutes for the maps and the coupling interval converted to minutes for the communication file.
+
+| Significant wave height at BLUE, 25 July 06:00 to 27 July 00:00, hourly | Bias (m) | RMSE (m) | R |
+|---|---|---|---|
+| Coupled model against the buoy | +0.15 | 0.27 | 0.94 |
+| CMEMS against the buoy | −0.17 | 0.29 | 0.96 |
+
+The window holds one event, a north-westerly sea raised by a wind of 10 to 12 m/s at the buoy from the afternoon of 26 July. Over its last six hours the buoy records a mean significant height of 1.80 m, the coupled model 2.05 m and CMEMS 1.21 m, the model rising about one hour ahead of the buoy and arriving from 315 to 320°, against 320 to 333° at the buoy. In the calm before the event the model exceeds the buoy by 0.1 to 0.2 m. Two days with a single event are not a skill assessment, which is left to T2, and the comparison suggests only that the coupled waves at BLUE are of the right size and direction under a local wind sea. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
 
 ## 6. Open boundary under the coupling
 
