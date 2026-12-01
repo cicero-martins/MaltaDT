@@ -547,6 +547,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tidal-forcing", type=int, default=0)
     ap.add_argument("--riemann-factor", type=float, default=0.5,
                     help="factor on the CMEMS height prescribed as the incoming Riemann signal")
+    ap.add_argument("--water-level-boundary", action="store_true",
+                    help="prescribe the CMEMS height as the level instead of the Riemann signal")
     ap.add_argument("--pavbnd", type=float, default=0.0,
                     help="reference pressure at the boundary, Pa, 0 for none")
     ap.add_argument("--tlfsmo", type=float, default=3600.0,
@@ -611,10 +613,18 @@ def main(argv=None) -> int:
     if thin_dams:
         shutil.copy(MESH / f"{NAME}_thd.pli", d)
 
-    offset = write_riemann(d, start, stop, args.riemann_factor, args.riemann_current,
+    bnd_quantity = "waterlevelbnd" if args.water_level_boundary else "riemannbnd"
+    factor = 1.0 if args.water_level_boundary else args.riemann_factor
+    offset = write_riemann(d, start, stop, factor, args.riemann_current,
                            args.boundary_velocity_hourly, args.zos_offset)
-    print(f"Riemann boundary from CMEMS zos, offset removed {offset:+.3f} m")
-    blocks = [f"[Boundary]\nquantity     = riemannbnd\nlocationFile = {NAME}_bnd.pli\n"
+    if args.water_level_boundary:
+        # the whole CMEMS height prescribed as the level, which FM 2026.01
+        # accepts together with SWAN, where a Riemann boundary fails in
+        # setwavmubnd at the initialisation (docs/swan_nested_grids.md)
+        bc = d / f"{NAME}_bnd.bc"
+        bc.write_text(bc.read_text().replace("riemannbnd", "waterlevelbnd"))
+    print(f"{bnd_quantity} from CMEMS zos, factor {factor}, offset removed {offset:+.3f} m")
+    blocks = [f"[Boundary]\nquantity     = {bnd_quantity}\nlocationFile = {NAME}_bnd.pli\n"
               f"forcingFile  = {NAME}_bnd.bc\n"]
     if three_d:
         blocks += write_ts_boundary(d, start, stop)
