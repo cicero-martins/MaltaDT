@@ -43,6 +43,9 @@ The harbour grid covers both basins and their approaches out to some 1.5 km beyo
 | Coupling interval | 600 s (`COMWriteInterval`, DIMR time step) | as the Stagnone configuration |
 | Spectral resolution | 36 directions (10°), 32 frequencies from 0.04 to 1.0 Hz | 0.04 Hz holds peak periods up to 25 s, beyond the 15 s reached at BLUE, where sea states above 3 m have a median peak period of 11.9 s |
 | Physics | third generation, Komen whitecapping, depth-induced breaking (α 1, γ 0.73), JONSWAP bottom friction, quadruplets, triads on the harbour grid | as the Stagnone configuration, with triads added where the depth falls below 10 m |
+| Breakwaters | obstacles on the coastal and harbour grids, along the polylines of `malta_v03f_thd.pli` | the polylines that close the breakwaters on the flow mesh as thin dams |
+
+The St Elmo breakwater is some 15 m wide and stands 42 m from the shore, and the Ricasoli breakwater is of similar width, both narrower than a cell of the harbour grid. Entered as land, each would either vanish or close a whole cell, together with the gap under the St Elmo bridge. A SWAN obstacle is a line independent of the grid, with a transmission and a reflection coefficient, so the two breakwaters are entered as obstacles on the polylines already used for the thin dams, which keeps the two models on the same geometry and leaves the gap open.
 
 The spectral resolution departs from the 24 directions and 24 frequencies of the Stagnone configuration, which was dimensioned for the fetch-limited sea of a lagoon. The directional resolution matters off Valletta because the coast is sheltered from the dominant north-westerly sector and exposed to the north-easterly one, so the energy that reaches the mouths is the tail of a directional distribution.
 
@@ -67,4 +70,4 @@ T1 and T2 are run in the summer window of the first hindcast week, for which the
 
 - The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
 - The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
-- The representation of the breakwaters on the wave grids. On the harbour grid the St Elmo and Ricasoli breakwaters are narrower than a cell and are to be entered as obstacles (`[Obstacle]` lines with transmission and reflection coefficients) rather than as land, which is how the thin dams close them on the flow mesh.
+- The coefficients of the breakwater obstacles. Transmission depends on the type of structure and on the crest level above the water, from which the `DAM` option of SWAN computes it by the formulation of Goda, and reflection is high on a vertical wall and some 0.3 to 0.5 on a rubble mound. Neither the type nor the crest level of the two breakwaters is established. The cross-sections are expected in the work of Mazas and Farrugia on the Grand Harbour or from the group and Infrastructure Malta, and in their absence an emerged breakwater is entered with a transmission near zero as a working value.
