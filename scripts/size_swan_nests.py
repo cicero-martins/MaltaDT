@@ -28,7 +28,7 @@ import numpy as np
 import xarray as xr
 from matplotlib.patches import Rectangle
 import geopandas as gpd
-from scipy.interpolate import LinearNDInterpolator
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from shapely import contains_xy
 from shapely.ops import unary_union
 
@@ -64,12 +64,34 @@ def grid_axes(lon0, lon1, lat0, lat1, dx):
     return lon, lat
 
 
+def bed_level_sampler(net: Path = NET):
+    """Bed level of the flow mesh at any point, linear between the nodes and
+    the nearest node outside their hull. The open boundary of the flow mesh,
+    built in UTM, is not straight in longitude and latitude, so the edges of a
+    regular spherical grid over the whole domain fall partly outside it."""
+    ds = xr.open_dataset(net)
+    x, y, z = (ds[v].values for v in ("mesh2d_node_x", "mesh2d_node_y", "mesh2d_node_z"))
+    lin = LinearNDInterpolator(np.c_[x, y], z)
+    near = NearestNDInterpolator(np.c_[x, y], z)
+
+    def sample(LON, LAT):
+        bl = lin(LON, LAT)
+        out = ~np.isfinite(bl)
+        bl[out] = near(LON[out], LAT[out])
+        return bl
+    return sample, (x, y)
+
+
+def wet_mask(LON, LAT, bl):
+    """Land is inside the coastline of the flow mesh, or where the bed lies
+    above -0.5 m; the triangulation of the nodes alone fills the islands."""
+    return ~contains_xy(COAST, LON, LAT) & (bl < -0.5)
+
+
 def main() -> int:
     global COAST
     COAST = unary_union(list(gpd.read_file(COASTLINE).geometry))
-    ds = xr.open_dataset(NET)
-    x, y, z = (ds[v].values for v in ("mesh2d_node_x", "mesh2d_node_y", "mesh2d_node_z"))
-    interp = LinearNDInterpolator(np.c_[x, y], z)
+    interp, (x, y) = bed_level_sampler()
     print(f"flow mesh {NET.name}: {x.min():.3f} to {x.max():.3f} E, {y.min():.3f} to {y.max():.3f} N, "
           f"{x.size} nodes")
 
@@ -79,10 +101,7 @@ def main() -> int:
         lon, lat = grid_axes(lo0, lo1, la0, la1, dx)
         LON, LAT = np.meshgrid(lon, lat)
         bl = interp(LON, LAT)
-        # land is inside the coastline of the flow mesh, or where the bed lies
-        # above -0.5 m; the triangulation of the nodes alone fills the islands
-        land = contains_xy(COAST, LON, LAT)
-        wet = ~land & np.isfinite(bl) & (bl < -0.5)
+        wet = wet_mask(LON, LAT, bl)
         depth = -bl[wet]
         n, nw = LON.size, int(wet.sum())
         # a stationary SWAN computation costs in proportion to the wet cells
