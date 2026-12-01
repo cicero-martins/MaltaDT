@@ -10,12 +10,12 @@ The sizing exercise of [domain_and_discretisation.md](domain_and_discretisation.
 
 ## 2. Grids
 
-All three grids are regular in spherical coordinates (WGS84), as the flow mesh, with cells of equal size in metres at 35.9° N. Each is nested in the previous one (`NestedInDomain`), the ratio between successive levels being 4.8 and 5. The bed level of each grid is the bed level of the v03f nodes, interpolated linearly, so that the two models see the same bathymetry, and cells inside the coastline used for v03f, with the passage under the Manoel Island bridge open, are land.
+All three grids are regular in spherical coordinates (WGS84), as the flow mesh, with cells of equal size in metres at 35.9° N. Each is nested in the previous one (`NestedInDomain`), the ratio between successive levels being 4.8 and 5. The bed level of each grid is the bed level of the v03f nodes, interpolated linearly, so that the two models see the same bathymetry. The open boundary of the flow mesh, built in UTM, is not straight in longitude and latitude, so the nodes of the outer grid that fall outside it take the bed level of the nearest node, which keeps the whole boundary of the outer grid wet. Cells inside the coastline used for v03f, with the passage under the Manoel Island bridge open, are land.
 
 | Grid | Extent | Cell | Nodes | Wet | Depth p10, p50, p90 (m) | Cells across the Grand Harbour and Marsamxett entrances | Relative cost |
 |---|---|---|---|---|---|---|---|
-| outer | 88 × 69 km, 14.030 to 15.010 E, 35.690 to 36.310 N | 1200 m | 75 × 59 = 4 425 | 4 020 | 85, 139, 533 | 0.3, 0.5 | 1.0 |
-| coastal | 30 × 24 km, 14.360 to 14.690 E, 35.800 to 36.020 N | 250 m | 120 × 99 = 11 880 | 8 321 | 32, 102, 136 | 1.6, 2.2 | 2.1 |
+| outer | 88 × 69 km, 14.030 to 15.010 E, 35.690 to 36.310 N | 1200 m | 75 × 59 = 4 425 | 4 201 | 85, 139, 554 | 0.3, 0.5 | 1.0 |
+| coastal | 30 × 24 km, 14.360 to 14.690 E, 35.800 to 36.020 N | 250 m | 120 × 99 = 11 880 | 8 321 | 32, 102, 136 | 1.6, 2.2 | 2.0 |
 | harbour | 7 × 6 km, 14.478 to 14.558 E, 35.868 to 35.918 N | 50 m | 145 × 112 = 16 240 | 5 755 | 8, 36, 93 | 8.0, 11.2 | 1.4 |
 
 The entrance widths are 400 m for the Grand Harbour, the unobstructed mouth of the sizing exercise, and 560 m for Marsamxett, the inner section line of `estimate_basin_modes.py`. The relative cost is the number of wet cells against the outer grid, taking the iterations of a stationary computation as equal between grids. The BLUE buoy lies on the outer and coastal grids at 102 and 104 m of depth.
@@ -53,20 +53,26 @@ The configuration constraints recorded for the Stagnone coupling transfer unchan
 
 ## 4. Cost
 
-The cost of a stationary SWAN computation scales with the wet cells times the spectral bins. The three grids hold 18 100 wet cells and 1 152 bins, against some 30 000 cells and 576 bins in the two Stagnone grids (3 700 at 400 m and 26 700 at 100 m), a ratio of 1.2, and 0.8 without the harbour grid. On simit, with eight SWAN threads, the Stagnone coupling costs some 250 s of SWAN per model day at a coupling interval of 600 s, so the Valletta grids are expected to cost some 300 s per model day with the harbour grid and 200 s without it. The three-dimensional flow on v03 took 87 minutes of execution per model day in the forecast cycle of 1 December 2026 under winter wind, a figure that v03f is expected to reduce, so the coupling adds of the order of 5 to 10 per cent. These are estimates scaled on the Stagnone benchmark, and the first coupled run measures them.
+The cost of a stationary SWAN computation scales with the wet cells times the spectral bins. The three grids hold 18 300 wet cells and 1 152 bins, against some 30 000 cells and 576 bins in the two Stagnone grids (3 700 at 400 m and 26 700 at 100 m), a ratio of 1.2, and 0.8 without the harbour grid. On simit, with eight SWAN threads, the Stagnone coupling costs some 250 s of SWAN per model day at a coupling interval of 600 s, so the Valletta grids are expected to cost some 300 s per model day with the harbour grid and 200 s without it. The three-dimensional flow on v03 took 87 minutes of execution per model day in the forecast cycle of 1 December 2026 under winter wind, a figure that v03f is expected to reduce, so the coupling adds of the order of 5 to 10 per cent. These are estimates scaled on the Stagnone benchmark, and the first coupled run measures them.
 
 ## 5. Tests
 
 | Test | Window | Grids | Measure |
 |---|---|---|---|
-| T1, coupling chain | 2 days from the hindcast restart of 25 July 2025 | outer, coastal | Run completes, wave fields vary at each coupling, no HDF errors, wall time per day |
+| T1, coupling chain | 25 to 27 July 2025, cold start on v03f | outer, coastal | Run completes, wave fields vary at each coupling, no HDF errors, wall time per day |
 | T2, offshore skill | 25 July to 1 August 2025 | outer, coastal | Significant wave height, peak period and direction at BLUE against the buoy and against CMEMS |
 | T3, storm | 15 to 22 January 2026, Storm Harry, 8.6 m at BLUE on 20 January | outer, coastal, harbour | The same at BLUE, wave forces and set-up at the mouths and inside the basins |
 | T4, effect on the circulation | the window of T3 | coupled against uncoupled | Depth-mean current at the stations of the mouths and of Senglea, exchange across the mouths, temperature |
 
 T1 and T2 are run in the summer window of the first hindcast week, for which the uncoupled run, CMEMS and the buoy are all available. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
 
-## 6. Open items
+## 6. Open boundary under the coupling
+
+FM 2026.01 (kernel 1.2.184) stops at the initialisation of a coupled run whose open boundary is of the Riemann type. The fault lies in `setwavmubnd`, which sets the wave-induced mass flux at the open boundaries, and is raised by `waveModelNr = 3` alone, without the SWAN component, on 1 and on 12 partitions, with or without thin dams and with uniform or stretched layers. With 4 partitions and no thin dams the initialisation once passed, so the routine appears to read outside its arrays rather than to reject the boundary type. With the CMEMS height prescribed as the water level (`build_hindcast_v02.py --water-level-boundary`, the whole height rather than the half used as the Riemann signal) the coupled case initialises and runs.
+
+The coupled runs therefore use a water-level boundary until the fault is resolved. A prescribed level reflects outgoing long waves ([open_boundary_pulse_test.md](open_boundary_pulse_test.md)), which bears on the long-wave response and on the oscillations of the harbours but little on the wave field at BLUE and on the renewal over days, so tests T1 to T3 are unaffected in what they measure, and T4 compares coupled and uncoupled runs under the same boundary. The fault is to be reported to Deltares with the case.
+
+## 7. Open items
 
 - The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
 - The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
