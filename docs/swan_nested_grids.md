@@ -1,0 +1,70 @@
+# Nested SWAN grids for the coupling with D-Flow FM
+
+The wave model enters the Valletta configuration through the Delft3D DIMR coupling ("Online with FLOW"), in which SWAN is solved on structured grids and exchanges fields with the unstructured flow mesh at a fixed interval. The flow mesh is v03f (38 175 faces over domain B, 15 m over both harbour basins), whose time step under winter wind is not limited by transition triangles inside the basins. The grids are sized by `scripts/size_swan_nests.py`, which writes the table of Section 2 and the figure.
+
+## 1. Role of the waves in the study
+
+The principal question of the study is the renewal and circulation of the harbours. Waves bear on it through three terms that the uncoupled runs omit, namely the wave-induced radiation stress and its gradient where waves dissipate on the coast and at the breakwaters, the enhancement of the bottom stress under waves in the shallow parts of the basins, and the wind-sea roughness, which the flow model at present represents by a wind drag coefficient alone. The first two act mainly along the exposed coast between St Elmo and Tigné and at the entrances, so the question the coupling has to answer is whether the exchange across the mouths changes under storm waves, and by how much.
+
+The sizing exercise of [domain_and_discretisation.md](domain_and_discretisation.md), Section 3, proposed two grids at 1200 and 250 m for the storm case study and the comparison at the BLUE buoy, and recorded that the penetration of waves into the basins, which is governed by diffraction at the breakwaters, is represented only approximately by a phase-averaged spectral model. The arrangement below keeps those two grids and adds a third at 50 m over the harbours as a test grid, whose purpose is to establish whether the wave forces inside the basins are large enough to matter for the circulation. If they are not, the third grid is dropped and the coupled configuration stays at two levels.
+
+## 2. Grids
+
+All three grids are regular in spherical coordinates (WGS84), as the flow mesh, with cells of equal size in metres at 35.9° N. Each is nested in the previous one (`NestedInDomain`), the ratio between successive levels being 4.8 and 5. The bed level of each grid is the bed level of the v03f nodes, interpolated linearly, so that the two models see the same bathymetry, and cells inside the coastline used for v03f, with the passage under the Manoel Island bridge open, are land.
+
+| Grid | Extent | Cell | Nodes | Wet | Depth p10, p50, p90 (m) | Cells across the Grand Harbour and Marsamxett entrances | Relative cost |
+|---|---|---|---|---|---|---|---|
+| outer | 88 × 69 km, 14.030 to 15.010 E, 35.690 to 36.310 N | 1200 m | 75 × 59 = 4 425 | 4 020 | 85, 139, 533 | 0.3, 0.5 | 1.0 |
+| coastal | 30 × 24 km, 14.360 to 14.690 E, 35.800 to 36.020 N | 250 m | 120 × 99 = 11 880 | 8 321 | 32, 102, 136 | 1.6, 2.2 | 2.1 |
+| harbour | 7 × 6 km, 14.478 to 14.558 E, 35.868 to 35.918 N | 50 m | 145 × 112 = 16 240 | 5 755 | 8, 36, 93 | 8.0, 11.2 | 1.4 |
+
+The entrance widths are 400 m for the Grand Harbour, the unobstructed mouth of the sizing exercise, and 560 m for Marsamxett, the inner section line of `estimate_basin_modes.py`. The relative cost is the number of wet cells against the outer grid, taking the iterations of a stationary computation as equal between grids. The BLUE buoy lies on the outer and coastal grids at 102 and 104 m of depth.
+
+![Nested SWAN grids](figures/swan_nests.png)
+
+*The three grids over the bed level of mesh v03f, with the outer grid over domain B (left), the coastal grid (centre) and the harbour grid (right), each on its own depth scale. Grey is land.*
+
+The outer grid covers the whole flow domain, so that every flow cell receives wave forces from SWAN and the boundary of the wave model lies where the CMEMS wave product is prescribed. At 1200 m it holds 3.5 cells per cell of that product (4.2 km) and represents refraction over the plateau and the sheltering of the north-east coast by Malta and Gozo for the westerly and north-westerly sectors.
+
+The coastal grid spans the north-east coast from St Paul's Bay to beyond Marsaskala, holding BLUE, both harbour mouths and the coast of Sliema and St Julian's, which faces the north-easterly and easterly sectors that carry the severe storms (Mazas and Farrugia, NW 45 per cent of sea states off Valletta, NE 19, E 15 and SE 20 per cent, with significant wave heights of 7 to 8 m in the north-easterly and easterly storms). At 250 m it matches the 1/500° (about 200 m) of the SWAN downscaling run by the group (Drago, 2018) and places 1.6 and 2.2 cells across the entrances, which resolves the approach but not the penetration.
+
+The harbour grid covers both basins and their approaches out to some 1.5 km beyond the mouths. At 50 m it places 8 and 11 cells across the entrances and 2 to 4 cells across the inner creeks, which are 100 to 200 m wide. It resolves the planform of the basins, the refraction over their slopes and the sheltering by the breakwaters and headlands. It does not resolve diffraction, since the phase-decoupled approximation of SWAN requires cells of a fifth to a tenth of the wavelength, of order 10 m for a wave of 8 s in 10 m of water, so diffraction stays off on all grids. The penetration past the breakwaters is therefore represented by refraction and directional spreading alone, which is the limitation recorded in the sizing exercise, and the harbour grid gives the order of magnitude of the wave forces inside the basins rather than the agitation.
+
+## 3. Forcing and exchange
+
+| Item | Working value | Source |
+|---|---|---|
+| Boundary of the outer grid | TPAR series of significant wave height, peak period and mean direction on segments of the four sides, hourly | CMEMS MED waves, `cmems_mod_med_wav_anfc_4.2km_PT1H-i` (analysis-forecast) and `med-hcmr-wav-rean-h` (reanalysis), as in `../StagnoneDT/scripts/download_cmems_waves.py` |
+| Directional spreading at the boundary | to be set from the CMEMS spectra where available, otherwise a working value | not yet established for this coast |
+| Wind | the wind of the flow model (`FlowWind = 2`), ERA5 in the hindcasts and IFS in the forecast | as the flow model |
+| Water level, current and bed from FM | `FlowWaterLevel`, `FlowVelocity`, `FlowBedLevel = 2` on all grids | as the Stagnone configuration |
+| Return to FM | wave forces from dissipation (`WaveForces = dissipation 3d`) and the wave parameters for the bottom stress | as the Stagnone configuration |
+| Mode | `SimMode = stationary`, a sequence of stationary solutions at each coupling | required by DIMR, see the StagnoneDT gotchas |
+| Coupling interval | 600 s (`COMWriteInterval`, DIMR time step) | as the Stagnone configuration |
+| Spectral resolution | 36 directions (10°), 32 frequencies from 0.04 to 1.0 Hz | 0.04 Hz holds peak periods up to 25 s, beyond the 15 s reached at BLUE, where sea states above 3 m have a median peak period of 11.9 s |
+| Physics | third generation, Komen whitecapping, depth-induced breaking (α 1, γ 0.73), JONSWAP bottom friction, quadruplets, triads on the harbour grid | as the Stagnone configuration, with triads added where the depth falls below 10 m |
+
+The spectral resolution departs from the 24 directions and 24 frequencies of the Stagnone configuration, which was dimensioned for the fetch-limited sea of a lagoon. The directional resolution matters off Valletta because the coast is sheltered from the dominant north-westerly sector and exposed to the north-easterly one, so the energy that reaches the mouths is the tail of a directional distribution.
+
+The configuration constraints recorded for the Stagnone coupling transfer unchanged and are listed in `../StagnoneDT/docs/fm_2026_gotchas.md`. These are an explicit `ComInterval` in every MDU, `ncFormat = 3`, since the reopening of the communication file by SWAN fails under NetCDF4, the `TMP_ESMF_*.nc` regridding weights as inputs copied with the case, the exclusion of `hot_*.nc` files from any cloned case, and on simit the launch of SWAN under `taskset` without per-rank pinning, so that its threads are not confined to a single core.
+
+## 4. Cost
+
+The cost of a stationary SWAN computation scales with the wet cells times the spectral bins. The three grids hold 18 100 wet cells and 1 152 bins, against some 30 000 cells and 576 bins in the two Stagnone grids (3 700 at 400 m and 26 700 at 100 m), a ratio of 1.2, and 0.8 without the harbour grid. On simit, with eight SWAN threads, the Stagnone coupling costs some 250 s of SWAN per model day at a coupling interval of 600 s, so the Valletta grids are expected to cost some 300 s per model day with the harbour grid and 200 s without it. The three-dimensional flow on v03 took 87 minutes of execution per model day in the forecast cycle of 1 December 2026 under winter wind, a figure that v03f is expected to reduce, so the coupling adds of the order of 5 to 10 per cent. These are estimates scaled on the Stagnone benchmark, and the first coupled run measures them.
+
+## 5. Tests
+
+| Test | Window | Grids | Measure |
+|---|---|---|---|
+| T1, coupling chain | 2 days from the hindcast restart of 25 July 2025 | outer, coastal | Run completes, wave fields vary at each coupling, no HDF errors, wall time per day |
+| T2, offshore skill | 25 July to 1 August 2025 | outer, coastal | Significant wave height, peak period and direction at BLUE against the buoy and against CMEMS |
+| T3, storm | 15 to 22 January 2026, Storm Harry, 8.6 m at BLUE on 20 January | outer, coastal, harbour | The same at BLUE, wave forces and set-up at the mouths and inside the basins |
+| T4, effect on the circulation | the window of T3 | coupled against uncoupled | Depth-mean current at the stations of the mouths and of Senglea, exchange across the mouths, temperature |
+
+T1 and T2 are run in the summer window of the first hindcast week, for which the uncoupled run, CMEMS and the buoy are all available. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
+
+## 6. Open items
+
+- The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
+- The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
+- The representation of the breakwaters on the wave grids. On the harbour grid the St Elmo and Ricasoli breakwaters are narrower than a cell and are to be entered as obstacles (`[Obstacle]` lines with transmission and reflection coefficients) rather than as land, which is how the thin dams close them on the flow mesh.
