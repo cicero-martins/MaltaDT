@@ -57,7 +57,8 @@ def main(argv=None) -> int:
     print(f"{len(scenarios)} scenarios, {len(files)} files, {size:.0f} MB")
 
     env = pw.load_env()
-    exp = pw.token_expiry(env["AWS_SESSION_TOKEN"])
+    # access keys of the MinIO console carry no session token and do not expire
+    exp = pw.token_expiry(env.get("AWS_SESSION_TOKEN", ""))
     left = (exp - time.time()) / 3600 if exp else None
     if left is not None:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(exp))
