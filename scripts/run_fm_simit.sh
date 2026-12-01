@@ -73,6 +73,49 @@ if [[ "$N" -gt 1 ]]; then
 else
     PROCS="0"
 fi
+MDW="$(ls wave/*.mdw 2> /dev/null | head -1 || true)"
+if [[ -n "$MDW" ]]; then
+    # Coupled with SWAN (build_swan_case.py). The products of an earlier run
+    # of SWAN in the case are removed, hot files above all, which SWAN reopens
+    # by date and on which it fails
+    rm -f wave/hot_* wave/wavm-* wave/swn-diag* wave/PRINT* wave/*.log wave/PET* \
+          wave/TMP_ESMF_* wave/BOTNOW wave/CURNOW wave/WNDNOW wave/swaninit
+    INTERVAL="$(awk '/^interval/ {print $2}' wave/COUPLING)"
+    TSTOP="$(awk '/^tstop/ {print $2}' wave/COUPLING)"
+    cat > dimr_config.xml << EOF
+<?xml version="1.0" encoding="utf-8"?>
+<dimrConfig xmlns="http://schemas.deltares.nl/dimr">
+  <documentation><fileVersion>1.3</fileVersion><createdBy>run_fm_simit.sh</createdBy></documentation>
+  <control>
+    <parallel>
+      <startGroup>
+        <time>0 $INTERVAL $TSTOP</time>
+        <start name="wave"/>
+      </startGroup>
+      <start name="DFlowFM"/>
+    </parallel>
+  </control>
+  <component name="DFlowFM">
+    <library>dflowfm</library>
+    <process>$PROCS</process>
+    <workingDir>.</workingDir>
+    <inputFile>$MDU</inputFile>
+    <mpiCommunicator>DFM_COMM_DFMWORLD</mpiCommunicator>
+  </component>
+  <component name="wave">
+    <library>wave</library>
+    <workingDir>wave</workingDir>
+    <inputFile>$(basename "$MDW")</inputFile>
+  </component>
+</dimrConfig>
+EOF
+    # Pinning each rank to one core confines the OpenMP threads of SWAN,
+    # started by rank 0, to that core (StagnoneDT, Deltares UNST-8665). The
+    # job is held on its cores by taskset instead, and SWAN takes them all.
+    export I_MPI_PIN=0 I_MPI_THREAD_YIELD=3 OMP_NUM_THREADS_SWAN="$N"
+    echo "case $CASE coupled with SWAN ($MDW, every $INTERVAL s), $N partitions on CPUs $CPUS, start $(date -Is)"
+    taskset -c "$CPUS" run_dimr.sh -c "$N" -m dimr_config.xml > run.log 2>&1 || echo "run_dimr exit $?"
+else
 cat > dimr_config.xml << EOF
 <?xml version="1.0" encoding="utf-8"?>
 <dimrConfig xmlns="http://schemas.deltares.nl/dimr">
@@ -89,6 +132,7 @@ cat > dimr_config.xml << EOF
 EOF
 echo "case $CASE, $N partitions, pinned to CPUs $I_MPI_PIN_PROCESSOR_LIST, start $(date -Is)"
 run_dimr.sh -c "$N" -m dimr_config.xml > run.log 2>&1 || echo "run_dimr exit $?"
+fi
 # When some ranks abort, mpiexec may return while the others keep waiting for
 # them, pinned to the same cores as the next launch. They are ended here.
 LEFT="$(case_pids)"
