@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +80,27 @@ def main(argv=None) -> int:
     pw.run(["mirror", "--overwrite", "--quiet", "--exclude", "*.nc", str(portal), dest],
            environ, check=True)
     pw.run(["anonymous", "set", "download", dest], environ, check=True)
+    # mc mirror --quiet exits 0 when the keys lack write permission, so the
+    # newest small files are read back from the public URL and compared
+    base = url.rsplit("/", 1)[0]
+    recent = sorted((p for p in files if p.stat().st_size < 2_000_000),
+                    key=lambda p: p.stat().st_mtime)[-3:]
+    stale = []
+    for p in recent:
+        rel = p.relative_to(portal).as_posix()
+        try:
+            with urllib.request.urlopen(f"{base}/{rel}?v={int(time.time())}", timeout=60) as r:
+                same = r.read() == p.read_bytes()
+        except OSError:
+            same = False
+        if not same:
+            stale.append(rel)
+    if stale:
+        print("the published copy differs from the local one for " + ", ".join(stale)
+              + "; the upload did not take effect (check the write permission of the keys)",
+              file=sys.stderr)
+        return 1
+    print(f"{len(recent)} newest files read back and identical")
     print(f"public URL:\n  {url}")
     return 0
 
