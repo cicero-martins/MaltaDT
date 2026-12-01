@@ -246,11 +246,12 @@ def mdw_text(case: str, refdate: pd.Timestamp, grids: list, segs: list, interval
    TraceCalls            = false
    UseHotFile            = true
    WriteCOM              = true
-   MapWriteInterval      = 1800
-   COMWriteInterval      = {interval:.0f}
+   MapWriteInterval      = 60.0
+   COMWriteInterval      = {interval / 60.0:.1f}
    MapWriteNetCDF        = true
    COMFile               = ../output/{case}_com.nc
-   LocationsFile         = valletta_wave_locs.loc
+   LocationFile          = valletta_wave_locs.loc
+   WriteTable            = true
 
 """ + "\n".join(domains) + "\n" + "".join(bounds)
 
