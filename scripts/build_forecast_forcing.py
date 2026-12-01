@@ -2,7 +2,10 @@
 
 A cycle of date D runs from S to E (set by run_forecast_cycle.py) in the
 working three-dimensional configuration of the hindcasts, 20 stretched sigma
-layers with the daily CMEMS current at the boundary, and the case is written
+layers with the daily CMEMS current at the boundary, on mesh v03f by default.
+With 15 m cells over both basins, v03f carries no transition triangle inside
+the harbours, where under westerly wind the triangles of v03 limit the time
+step to about 1.2 s (docs/harbour_renewal_particles.md, item 7). The case is written
 by build_hindcast_v02.py over forcing directories that keep the layout of the
 hindcasts:
 
@@ -168,6 +171,7 @@ def main(argv=None) -> int:
     ap.add_argument("--start", required=True, help="start of the run")
     ap.add_argument("--stop", required=True, help="end of the run")
     ap.add_argument("--cycle", required=True, help="date of the cycle, the latest IFS run")
+    ap.add_argument("--mesh", default="v03f", help="mesh of the case, as in build_hindcast_v02.py")
     ap.add_argument("--restart-from", default="", help="case of the earlier cycle")
     ap.add_argument("--zos-offset", type=float, default=None, help="offset of the earlier cycle, m")
     ap.add_argument("--steps", nargs="*", default=["cmems", "ifs", "case"])
@@ -197,7 +201,7 @@ def main(argv=None) -> int:
     if "ifs" in a.steps:
         ifs(cycle, f0, f1, met / "raw", met)
     if "case" in a.steps:
-        args = CASE_ARGS + ["--start", f"{s:%Y-%m-%d}", "--stop", f"{e:%Y-%m-%d}",
+        args = CASE_ARGS + ["--mesh", a.mesh, "--start", f"{s:%Y-%m-%d}", "--stop", f"{e:%Y-%m-%d}",
                             "--forcing", label, "--tag", f"_{label}", "--refdate", REFDATE,
                             "--out-root", str(OUT), "--rst-interval", "86400",
                             "--map-interval", "1800"]

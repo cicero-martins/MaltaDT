@@ -4,7 +4,8 @@ The cycle of date D (UTC) runs from D - 2 days to D + 2 days, restarted from
 the latest earlier cycle whose run ended ok and wrote a restart at D - 2 days.
 With no such cycle the run starts cold on D - 5 days, so that the first four
 days are spin-up, the length after which the hindcasts of 2026 agree with the
-HF radar (docs/hfr_calypso_validation.md). The forcing and the case are built
+HF radar (docs/hfr_calypso_validation.md). Only cycles on the same mesh (MESH)
+are restart candidates, so a change of mesh starts the chain cold. The forcing and the case are built
 here by build_forecast_forcing.py, the case is copied to simit with the
 scripts it needs, and forecast_cycle_simit.sh is launched there in the
 background; the machine here does not wait for the run.
@@ -40,6 +41,7 @@ OUT = ROOT / "model" / "forecast"
 BEFORE, AFTER, COLD_BEFORE = 2, 2, 5
 RETRY_EVERY_S, RETRY_FOR_H = 1800, 6
 KEEP_LOCAL = 7                        # local cases kept, one per cycle
+MESH = "v03f"                         # a restart serves only a cycle on the same mesh
 SCRIPTS = ("forecast_cycle_simit.sh", "run_fm_simit.sh", "extract_surface_map.py")
 LOG = None
 
@@ -60,14 +62,14 @@ def ssh(cmd, check=True):
 
 
 def case_name(start, stop, cycle):
-    return f"v03_3d20s_{start:%m%d}_{stop:%m%d}_fc{cycle:%Y%m%d}"
+    return f"{MESH}_3d20s_{start:%m%d}_{stop:%m%d}_fc{cycle:%Y%m%d}"
 
 
 def earlier_cycle(start):
-    """Case and zos offset of the latest earlier cycle that wrote a restart at `start`."""
+    """Case and zos offset of the latest earlier cycle on MESH that wrote a restart at `start`."""
     s8 = f"{start:%Y%m%d}"
     # newest cycle first, by the date after _fc
-    out = ssh(f"for c in $(ls -1d {FC}/*_fc2* 2>/dev/null | awk -F_fc '{{print $NF, $0}}' "
+    out = ssh(f"for c in $(ls -1d {FC}/{MESH}_*_fc2* 2>/dev/null | awk -F_fc '{{print $NF, $0}}' "
               f"| sort -r | cut -d' ' -f2); do "
               f'[ "$(cat $c/STATUS 2>/dev/null)" = ok ] && '
               f"ls $c/output/$(basename $c)_0000_{s8}_000000_rst.nc >/dev/null 2>&1 "
@@ -112,7 +114,7 @@ def main():
     log(f"cycle {cycle}: {case}, " + (f"restart from {prev}, zos offset {offset:+.3f} m" if prev
                                        else "cold start"))
 
-    args = [PY, "-u", str(ROOT / "scripts/build_forecast_forcing.py"), "--start", f"{start}",
+    args = [PY, "-u", str(ROOT / "scripts/build_forecast_forcing.py"), "--mesh", MESH, "--start", f"{start}",
             "--stop", f"{stop}", "--cycle", f"{cycle}"]
     if prev:
         args += ["--restart-from", prev, "--zos-offset", f"{offset}"]
