@@ -1,0 +1,103 @@
+# Satellite imagery for the renewal of the harbours
+
+*Scene survey by `scripts/survey_satellite_scenes.py` (Sentinel-2 L2A from Earth Search, Landsat 8/9 Collection 2 Level-2 from the Microsoft Planetary Computer), rain and clear sky from the one-minute record of the PORTO station at Msida (`scripts/download_porto_stations.py`), event windows by `scripts/satellite_event_windows.py`. Tables in `data/processed/satellite_scenes_harbours.csv` and `data/processed/satellite_event_windows.csv`, not versioned. Period 1 October 2024 to 1 December 2026.*
+
+## 1. Requirements set by the harbours
+
+The inlets of the Grand Harbour and Marsamxett are 100 to 400 m wide, so that a pixel of 30 m or less is needed for several pixels to lie clear of the shore, where the reflectance of the limestone and of the built-up ground spills into that of the water. The renewal runs of 2026 place the e-folding time of a passive tracer at 2.8 days in the Grand Harbour and at 1.5 to 1.8 days in Marsamxett ([harbour_renewal_2026.md](harbour_renewal_2026.md)), so that the decay of a contrast between harbour and sea is resolved by daily images and barely sampled at an interval of two to three days.
+
+A satellite records an optical or thermal property of the surface layer and not the renewal itself. The property informs the renewal when an event sets up a contrast between the water of the harbours and that of the open sea and when the contrast is lost mainly by exchange at the mouths rather than by settling, growth or surface fluxes. Runoff after rain meets the first condition, since the valleys draining to Msida and to Marsa plausibly discharge at the heads of Msida Creek and of the Grand Harbour, and the turbidity and coloured dissolved organic matter it carries are visible in the red and blue bands. Turbidity settles and is resuspended by vessel traffic, so the decay it shows is an upper bound on the rate of renewal, and its comparison with the model requires a tracer released at the heads with the same settling.
+
+Among the sensors with a pixel of 30 m or less, PlanetScope (SuperDove, 3 m, eight bands) is the one acquiring daily. Sentinel-2 (10 to 20 m) and Landsat 8/9 (30 m) are of better radiometric quality and serve as reference for the PlanetScope series. Sentinel-3, MODIS and VIIRS acquire daily at 250 m to 1 km, which does not resolve the harbours.
+
+## 2. Sentinel-2 and Landsat acquisitions over the harbours
+
+The cloud cover stated in the catalogues refers to a tile of 110 km (Sentinel-2) or 185 km (Landsat). The cloud mask of each acquisition is therefore read over a window of 4.2 by 3.4 km holding both harbours (14.488 to 14.535 E, 35.875 to 35.906 N), and an acquisition counts as clear when less than 5 per cent of the window is flagged as cloud, cirrus or cloud shadow (classes 3, 8, 9 and 10 of the Sentinel-2 scene classification, and bits 1 to 4 of the Landsat QA_PIXEL band).
+
+| Quarter | Sentinel-2 acquisitions | clear | Landsat 8/9 acquisitions | clear |
+|---|---|---|---|---|
+| 2024 Q4 | 38 | 6 | 11 | 2 |
+| 2025 Q1 | 40 | 5 | 11 | 5 |
+| 2025 Q2 | 54 | 29 | 12 | 5 |
+| 2025 Q3 | 54 | 35 | 11 | 9 |
+| 2025 Q4 | 52 | 6 | 10 | 5 |
+| 2026 Q1 | 43 | 3 | 11 | 1 |
+| 2026 Q2 | 53 | 29 | 11 | 2 |
+| 2026 Q3 | 55 | 30 | 12 | 8 |
+| 2026 Q4 (to 1 Dec) | 34 | 6 | 6 | 1 |
+| Total | 423 | 149 | 95 | 38 |
+
+*Acquisitions over the window of the harbours. Sentinel-2 from three units (2A, 2B, 2C) on two relative orbits, crossing at 09:51 and 10:01 UTC; Landsat on path 188, row 35, at 09:36 UTC. Reprocessings of one acquisition are counted once.*
+
+Malta is imaged by Sentinel-2 on 4 to 5 days in 10, from two adjacent orbits and three units, and by Landsat every 8 days. From April to September more than half the Sentinel-2 acquisitions are clear over the harbours, against one in seven to one in fifteen from October to March. In the wet season, when runoff creates the contrast, the two missions together provide one or two clear images per event at most, which suffices as radiometric reference and not as a series.
+
+The cloud mask of Sentinel-2 also flags sun glint on the water as cloud (15 June 2026, with Malta itself clear) and the bright ground of the islands under low sun, so that the counts of clear acquisitions are lower bounds.
+
+## 3. Clear sky at the PlanetScope overpass
+
+PlanetScope acquires daily, so the limit on its series is the cloud. The global radiation recorded at Msida between 08:30 and 10:30 UTC, the interval in which the SuperDove constellation crosses Malta, is divided by the clear-sky radiation of the Haurwitz model over the same interval, and the ratio is normalised by its 95th percentile within each calendar month. A morning counts as clear when the normalised ratio reaches 0.85 and the one-minute radiation departs from its 15-minute running median by less than 8 per cent of the clear-sky value, which excludes broken cloud.
+
+| Sentinel-2 or Landsat over the harbours | Msida clear | Msida not clear |
+|---|---|---|
+| clear | 146 | 8 |
+| not clear | 64 | 185 |
+
+*Days with a Sentinel-2 or Landsat acquisition, classified by the least obstructed acquisition of the day and by the clear-sky criterion at Msida.*
+
+The criterion identifies 95 per cent of the days on which a satellite sees the harbours clear. Of the 249 days on which it does not, 64 are classed as clear at Msida, a part of them glint flagged as cloud by the Sentinel-2 mask and a part broken cumulus over the harbours that does not cross the sun from Msida (18 September 2025). The criterion is therefore a proxy that slightly overstates the clear mornings over the water. The fraction of clear mornings is 0.84 to 0.94 from June to August and 0.13 to 0.48 from October to March, with April and May between the two.
+
+## 4. Rain events and the windows after them
+
+Days of 1 mm or more of rain at Msida are joined into wet spells, and a spell of at least 10 mm is an event. The window after an event spans the seven following days and is cut at the first day of 2 mm or more, after which a second release of runoff overlays the first. A window is classed as usable when it holds at least three clear mornings in its first five days and at least one clear Sentinel-2 or Landsat acquisition. The record of Msida holds 28 events between November 2024 and December 2026, and the station recorded nothing from 31 January to 10 February 2025 and from 14 to 21 October 2025.
+
+![Rain, clear mornings and clear acquisitions over the harbours](../figures/satellite_event_windows.png)
+
+*Daily rain at Msida (bars), mornings classed as clear at the PlanetScope overpass (orange ticks), clear Sentinel-2 (triangles) and Landsat 8/9 (diamonds) acquisitions over the harbours, and the windows after events of 10 mm or more, usable (green) and other (grey), from October 2024 to March 2026 (a, b) and to December 2026 (c).*
+
+Most events of the wet season are followed within two or three days by another, and the windows of January 2026, the month of the winter renewal run, are all cut at two to three days with one clear morning at most. The usable windows follow the isolated events, in which a front is followed by settled weather.
+
+| Event (rain at Msida) | Total (mm) | Wettest day (mm) | Clear before | Clear mornings after the event (day) | Sentinel-2 / Landsat clear | Mean wind at Msida (m/s) |
+|---|---|---|---|---|---|---|
+| 14 to 17 Jan 2025 | 47.4 | 28.8 | 13 Jan | 1, 2, 5, 7 | 18 Jan / 20 Jan | 2.1 |
+| 16 to 17 Aug 2025 | 22.4 | 21.2 | 15 Aug | 3, 4, 5, 6, 7 | 21, 23, 24 Aug / 24 Aug | 2.6 |
+| 3 to 5 Dec 2025 | 39.0 | 16.4 | 2 Dec | 1, 3, 4, 7 | 9 Dec / 6 Dec | 2.5 |
+| 19 to 21 Dec 2025 | 29.2 | 13.0 | 17 Dec | 1, 2, 4, 7 | 22 Dec / 22 Dec | 2.6 |
+| 30 Mar to 3 Apr 2026 | 17.6 | 5.6 | 28 Mar | 1 to 7 | 6, 8 Apr / none | 2.4 |
+| 10 Oct 2026 | 19.8 | 19.8 | 9 Oct | 1, 3, 5, 6, 7 | 15 Oct / none | 3.5 |
+
+*Usable windows. Days counted from the last wet day of the event. Clear before is the last clear morning in the week preceding the event, which gives the reference image.*
+
+| Event (rain at Msida) | Total (mm) | Clear mornings after the event (day) | Window cut on day | Sentinel-2 / Landsat clear |
+|---|---|---|---|---|
+| 20 Feb 2025 | 39.8 | 2, 3 | 7 | none |
+| 6 to 7 Mar 2025 | 36.2 | 3, 4, 6, 7 | none | none |
+| 15 May 2025 | 33.8 | 4, 5, 6, 7 | none | 18, 21 May / none |
+| 26 to 28 Nov 2025 | 19.8 | 3, 4 | 5 | 2 Dec / none |
+| 31 Dec 2025 to 1 Jan 2026 | 35.2 | 2, 3, 4 | 6 | none |
+| 30 Jan to 1 Feb 2026 | 14.0 | 2, 5, 6 | none | 7 Feb / none |
+
+*Windows of second rank, with two or more clear mornings but fewer than three in the first five days or without a clear Sentinel-2 or Landsat acquisition.*
+
+The event of 1 December 2026, 12.8 mm, is the most recent in the record, and the days following it can be checked against the PlanetScope archive as they are acquired.
+
+## 5. Periods for the PlanetScope search
+
+The search over each window spans from the clear morning before the event to the seventh day after it, which brings in the reference image, the event and the decay. The area of interest is the window of Section 2.
+
+| Priority | Search period | Event | Remarks |
+|---|---|---|---|
+| 1 | 2 to 12 Dec 2025 | 3 to 5 Dec 2025, 39 mm | Largest event with a usable window, Sentinel-2 and Landsat in the window |
+| 1 | 13 to 24 Jan 2025 | 14 to 17 Jan 2025, 47 mm | Largest total of the record, Sentinel-2 and Landsat in the window |
+| 1 | 17 to 28 Dec 2025 | 19 to 21 Dec 2025, 29 mm | Sentinel-2 and Landsat on the same day |
+| 1 | 15 to 24 Aug 2025 | 16 to 17 Aug 2025, 22 mm | Summer event, five clear mornings, warm and stratified harbours |
+| 2 | 9 to 17 Oct 2026 | 10 Oct 2026, 20 mm | Single heavy day, five clear mornings |
+| 2 | 28 Mar to 10 Apr 2026 | 30 Mar to 3 Apr 2026, 18 mm | Seven clear mornings in a row, small daily rain, contrast possibly weak |
+| 3 | 13 to 22 May 2025 | 15 May 2025, 34 mm | First clear morning on day 4 |
+| 3 | 4 to 14 Mar 2025 | 6 to 7 Mar 2025, 36 mm | First clear morning on day 3, no reference acquisition |
+| 3 | 17 to 26 Feb 2025 | 20 Feb 2025, 40 mm | Two clear mornings only |
+
+The four windows of first priority span both wet seasons and one summer event, and each holds at least one Sentinel-2 acquisition for the cross-calibration of PlanetScope. None of them lies within the renewal runs of 2026, which span 25 June to 15 September and 11 January to 1 March, so a comparison with the model requires a hindcast over the chosen window. The mean wind recorded at Msida stays between 2 and 3.5 m/s in all the windows, which suggests weak resuspension by the wind, the station recording some 0.55 to 0.6 of the wind over open water ([porto_stations_dataset.md](porto_stations_dataset.md)).
+
+## 6. Limits of the survey
+
+The rain gauge stands on the University campus above Msida Creek and represents the catchment of Marsamxett more closely than that of Marsa, so that an event recorded at Msida may deliver different runoff to the head of the Grand Harbour. The clear-sky criterion is evaluated at the position of the station and over a two-hour interval, not over the harbours at the time of each PlanetScope image, whose own cloud metadata settles the matter in the archive. The usable windows are those of the weather alone, and whether the runoff produces a contrast measurable above the noise of PlanetScope, after the adjacency effect of the shore and the bottom visible near the mouths, is established only by the images.
