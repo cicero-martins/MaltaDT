@@ -41,7 +41,7 @@ OUT = ROOT / "model" / "forecast"
 BEFORE, AFTER, COLD_BEFORE = 2, 2, 5
 RETRY_EVERY_S, RETRY_FOR_H = 1800, 6
 KEEP_LOCAL = 7                        # local cases kept, one per cycle
-MESH = "v03f"                         # a restart serves only a cycle on the same mesh
+MESH = "v03"                          # a restart serves only a cycle on the same mesh
 SCRIPTS = ("forecast_cycle_simit.sh", "run_fm_simit.sh", "extract_surface_map.py")
 LOG = None
 
