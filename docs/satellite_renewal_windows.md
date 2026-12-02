@@ -98,6 +98,47 @@ The search over each window spans from the clear morning before the event to the
 
 The four windows of first priority span both wet seasons and one summer event, and each holds at least one Sentinel-2 acquisition for the cross-calibration of PlanetScope. None of them lies within the renewal runs of 2026, which span 25 June to 15 September and 11 January to 1 March, so a comparison with the model requires a hindcast over the chosen window. The mean wind recorded at Msida stays between 2 and 3.5 m/s in all the windows, which suggests weak resuspension by the wind, the station recording some 0.55 to 0.6 of the wind over open water ([porto_stations_dataset.md](porto_stations_dataset.md)).
 
-## 6. Limits of the survey
+## 6. Contrast without an event in the summer of 2026
+
+The summer renewal run, 25 June to 15 September 2026, holds 9.4 mm of rain at Msida, 8.8 mm of it on 13 and 14 September, and no event. The sky over the same period is clear on 86 per cent of the mornings, with up to 19 in a row, and 33 Sentinel-2 and 8 Landsat acquisitions see the harbours clear. A series over the run would follow the renewal if the water of the harbours differed persistently from that of the open sea and if that difference varied with the exchange, for instance after the episodes of strong wind. The 33 Sentinel-2 acquisitions are used to test both conditions (`scripts/s2_harbour_contrast.py`).
+
+The surface reflectance of Sentinel-2 L2A is summarised over the Grand Harbour, Marsamxett and their inlets beyond 40 m of the shore, and over the open sea 1 to 3 km off the mouths beyond 500 m of the shore, with vessels and pontoons masked by their near-infrared reflectance. Over water the short-wave infrared band B11 reaches 0.03 to 0.11 in summer, from sun glint, and inside the harbours it exceeds its value over the open sea by 0.01 to 0.07 through the adjacency of the land, which is bright in that band, so that subtracting B11 as a glint correction lowers the harbours below the sea. The differences between visible bands, red minus blue (B04 − B02), green minus blue (B03 − B02) and red edge minus red (B05 − B04), are used instead, since glint is nearly flat across the visible spectrum and cancels in them.
+
+| Region | Green minus blue, mean | sd between acquisitions | rms between the two orbits of one day | Red minus blue, sd | rms between orbits | Correlation of green minus blue with the wind of 48 h |
+|---|---|---|---|---|---|---|
+| Grand Harbour | 7.8 | 2.9 | 3.6 | 6.9 | 12.4 | 0.07 |
+| Marsamxett | 7.4 | 2.7 | 4.7 | 5.9 | 11.0 | −0.13 |
+| Marsa | 13.9 | 3.7 | 4.1 | 9.0 | 14.5 | 0.00 |
+| French Creek | 10.9 | 3.4 | 4.4 | 7.7 | 13.5 | 0.06 |
+| Msida Creek | 11.8 | 3.4 | 5.3 | 8.1 | 11.9 | −0.04 |
+
+*Difference between the median over each region and that over the open sea, in reflectance times 1000, over 33 acquisitions. Five days hold acquisitions from both orbits, at 09:50 and 10:01 UTC. Wind is the mean at the BLUE buoy over the 48 h preceding each acquisition.*
+
+![Contrast between harbours and open sea, summer 2026](../figures/s2_harbour_contrast_summer2026.png)
+
+*Red minus blue, green minus blue and red edge minus red over the Grand Harbour, Marsamxett, Marsa and Msida Creek, less the same over the open sea, at each clear Sentinel-2 acquisition of the summer renewal run, and the wind at the BLUE buoy.*
+
+The harbours are persistently greener than the open sea, green minus blue exceeding it by 0.007 to 0.008 over the two harbours and by 0.011 to 0.014 at Marsa, French Creek and Msida Creek, the heads. The variation of that contrast between acquisitions, 0.003 to 0.004, is no larger than the difference between the two acquisitions of one day, 0.004 to 0.005, which arises from the viewing geometry and the atmosphere and not from the water, and it bears no relation to the wind of the preceding two days. In red minus blue the difference between the orbits of one day exceeds the variation over the summer. The variation over the summer therefore lies within the noise of the retrieval.
+
+| Distance from the shore (m) | Harbours, 17 Jul | Harbours, 11 Aug | Open coast outside the harbours, 17 Jul | Open coast, 11 Aug |
+|---|---|---|---|---|
+| 0 to 20 | 24.8 | 21.3 | | |
+| 20 to 40 | 15.8 | 13.1 | | |
+| 40 to 80 | 11.5 | 8.9 | 8.0 | 5.8 |
+| 80 to 150 | 8.9 | 6.2 | 8.0 | 5.8 |
+| 150 to 300 | 6.7 | 4.6 | 3.6 | 2.2 |
+| 300 to 500 | | | 2.0 | 0.8 |
+
+*Green minus blue less the open sea, times 1000, by distance from the coastline. The open coast is all water outside the harbour polygons, for which the bins of 40 to 80 and 80 to 150 m are taken together. Beyond 150 m the harbours hold few pixels, so their last bin spans 150 to 1000 m.*
+
+The contrast falls with the distance from the shore inside the harbours and along the open coast alike, and between 40 and 150 m it is of the same size in both, so that most of it is the adjacency of the land and the bottom of the shallow margins rather than a property of the harbour water. Beyond 150 m the harbours remain greener than the open coast at the same distance by some 0.002 to 0.003, which is the part attributable to the water itself and lies below the noise of a single acquisition.
+
+The summer of 2026 thus offers no contrast whose variation Sentinel-2 can follow, and PlanetScope, of lower radiometric quality, would not resolve one either. A series in the summer requires an event, and the summer event of 16 to 17 August 2025 (Section 5) is the one with a usable window.
+
+![Red minus blue over the harbours, summer 2026](../figures/s2_harbour_board_summer2026.png)
+
+*Red minus blue at each clear Sentinel-2 acquisition of the summer renewal run, over the water pixels kept by the masks before the 40 m cut. The bright margins in the creeks of the Grand Harbour are quays, docks and moored vessels classed as water.*
+
+## 7. Limits of the survey
 
 The rain gauge stands on the University campus above Msida Creek and represents the catchment of Marsamxett more closely than that of Marsa, so that an event recorded at Msida may deliver different runoff to the head of the Grand Harbour. The clear-sky criterion is evaluated at the position of the station and over a two-hour interval, not over the harbours at the time of each PlanetScope image, whose own cloud metadata settles the matter in the archive. The usable windows are those of the weather alone, and whether the runoff produces a contrast measurable above the noise of PlanetScope, after the adjacency effect of the shore and the bottom visible near the mouths, is established only by the images.
