@@ -451,7 +451,8 @@ idensform             = 2
 turbulenceAdvection   = 3
 vertAdvTypSal         = 4
 vertAdvTypTem         = 4
-""" + vert_num if three_d else ""
+""" + (f"vertAdvTypMom         = {args.vert_adv_mom}\n" if args.vert_adv_mom is not None else "") \
+        + vert_num if three_d else ""
     (d / f"{case}.mdu").write_text(f"""# Hindcast {case}, written by build_hindcast_v02.py.
 [General]
 fileVersion           = 1.09
@@ -497,7 +498,7 @@ refDate               = {REFDATE:%Y%m%d}
 tUnit                 = S
 dtUser                = 60.0
 dtMax                 = {args.dt_max:.1f}
-dtInit                = 1.0
+{f"autoTimeStep          = {args.auto_timestep}{chr(10)}" if args.auto_timestep is not None else ""}dtInit                = 1.0
 tStart                = {sec(run_start):.1f}
 tStop                 = {sec(run_stop):.1f}
 {restart}
@@ -554,6 +555,13 @@ def main(argv=None) -> int:
     ap.add_argument("--tlfsmo", type=float, default=3600.0,
                     help="smoothing time of the boundary signal at the start, s")
     ap.add_argument("--dt-max", type=float, default=30.0)
+    ap.add_argument("--auto-timestep", type=int, default=None,
+                    help="autoTimeStep of FM, unset for the default (5 in 3D: horizontal and "
+                         "vertical, inflow and outflow); 3 limits by horizontal outflow alone")
+    ap.add_argument("--vert-adv-mom", type=int, default=None,
+                    help="vertAdvTypMom of FM, unset for the default (6, explicit); 3 is upwind "
+                         "implicit, required for stability once the vertical Courant number "
+                         "no longer limits the step")
     ap.add_argument("--map-interval", type=float, default=3600.0)
     ap.add_argument("--stop-at", default="",
                     help="end the run at this time, the forcing covering --start to --stop")

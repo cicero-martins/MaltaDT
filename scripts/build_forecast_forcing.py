@@ -80,8 +80,13 @@ ATTRS = {"u10": ("10 metre U wind component", "m s**-1"), "v10": ("10 metre V wi
          "d2m": ("2 metre dewpoint temperature", "K"), "tcc": ("Total cloud cover", "(0 - 1)"),
          "ssr": ("Surface net short-wave (solar) radiation", "J m**-2"),
          "strd": ("Surface long-wave (thermal) radiation downwards", "J m**-2")}
-# working three-dimensional configuration of the hindcasts
+# working three-dimensional configuration of the hindcasts, with the time step
+# limited by the horizontal outflow alone and the vertical advection of
+# momentum implicit; over 28 to 30 November 2026 the pair raised the mean step
+# on v03 from 1.3 to 1.9 s to 13.3 s, departing from the default by at most
+# 1.6 cm in level, 5 to 7 cm/s in current and 0.13 degC at the stations
 CASE_ARGS = ["--kmx", "20", "--vertical", "sigma_stretched", "--boundary-velocity",
+             "--auto-timestep", "3", "--vert-adv-mom", "3",
              "--parallel", "1", "--no-run"]
 
 
