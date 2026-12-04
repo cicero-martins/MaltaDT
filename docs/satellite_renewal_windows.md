@@ -139,6 +139,32 @@ The summer of 2026 thus offers no contrast whose variation Sentinel-2 can follow
 
 *Red minus blue at each clear Sentinel-2 acquisition of the summer renewal run, over the water pixels kept by the masks before the 40 m cut. The bright margins in the creeks of the Grand Harbour are quays, docks and moored vessels classed as water.*
 
-## 7. Limits of the survey
+## 7. PlanetScope series of December 2025
 
-The rain gauge stands on the University campus above Msida Creek and represents the catchment of Marsamxett more closely than that of Marsa, so that an event recorded at Msida may deliver different runoff to the head of the Grand Harbour. The clear-sky criterion is evaluated at the position of the station and over a two-hour interval, not over the harbours at the time of each PlanetScope image, whose own cloud metadata settles the matter in the archive. The usable windows are those of the weather alone, and whether the runoff produces a contrast measurable above the noise of PlanetScope, after the adjacency effect of the shore and the bottom visible near the mouths, is established only by the images.
+Five PlanetScope SuperDove scenes cover the window after the event of 19 to 21 December 2025, on 17, 18, 23, 25 and 28 December between 09:51 and 10:27 UTC, as 8-band radiance clipped to the harbours with the UDM2 mask (`data/raw/planet/valeta_dez2025/`, not versioned). No PlanetScope scene was acquired on 22 December, the first day after the event, on which Sentinel-2 and Landsat 9 see the harbours clear. The radiance is converted to top-of-atmosphere reflectance by the coefficients of each scene, and within a scene the path radiance of the atmosphere is the same over the harbours and over the open sea, so that the difference between them is the contrast of the water scaled by the transmittance (`scripts/planet_harbour_contrast.py`). The regions and masks are those of Section 6, with the pixels of UDM2 not clear and the vessels excluded. The 16 December brought 8 mm at Msida, so that the scenes of 17 and 18 December follow a smaller event rather than preceding all rain.
+
+| Scene (UTC) | Rain at Msida | Wind and waves at BLUE, preceding 48 h | Grand Harbour | Marsa | Marsamxett | Harbours less open coast, 150 to 300 m |
+|---|---|---|---|---|---|---|
+| Sentinel-2, 17 Dec 10:00 | 8 mm on 16 Dec | 7 m/s from ESE to S, 0.6 to 1.2 m from E to SE | 36.1 | 49.5 | 12.5 | 17.4 |
+| PlanetScope, 17 Dec 10:18 | | | 17.1 | 32.2 | 6.6 | 10.6 |
+| PlanetScope, 18 Dec 10:16 | | 5 to 7 m/s from ESE to S, 0.7 to 1.2 m from E to SE | 17.5 | 28.6 | 5.8 | 8.5 |
+| Sentinel-2, 22 Dec 10:01 | 29 mm on 19 to 21 Dec | 2 to 4 m/s from SE to S, 0.5 to 0.9 m | 10.6 | 23.1 | 2.6 | 6.9 |
+| PlanetScope, 23 Dec 10:17 | | 2 to 6 m/s from S to SW, 0.5 m | 10.5 | 20.9 | 5.0 | 5.4 |
+| PlanetScope, 25 Dec 09:51 | | 6 to 7 m/s from SW, 0.4 to 0.5 m | 10.6 | 18.4 | 6.5 | 5.3 |
+| PlanetScope, 28 Dec 10:27 | | 10 m/s from E on 27 Dec, 1.5 to 2.1 m from E | 13.4 | 20.9 | 10.1 | 5.7 |
+
+*Green reflectance over each region less that over the open sea, times 1000, top of atmosphere for PlanetScope (band green, 565 nm) and surface for Sentinel-2 (B03, 560 nm), so that the two sensors are comparable in their ordering and not in their magnitude. The last column is the median over the harbour water between 150 and 300 m from the shore less that over the open coast at the same distance. The scene of 28 December covers a part of the open sea reference only.*
+
+![Green contrast over the harbours, December 2025](../figures/planet_harbour_green_dec2025.png)
+
+*Green top-of-atmosphere reflectance less its median over the open sea, PlanetScope, 17 to 28 December 2025. Land, cloud and vessels in grey.*
+
+In the scenes of December the harbours exceed the open coast at the same distance from the shore by 0.005 to 0.011 in the green, against 0.002 to 0.003 in the summer of 2026 (Section 6), so that the larger part of the contrast belongs to the water and not to the shore. The Sentinel-2 and PlanetScope acquisitions of 17 December, 18 minutes apart, agree in placing the largest contrast of the window on that day, and both sensors give a contrast on 22 and 23 December of a half to two thirds of it.
+
+The maps show a body of brighter water that fills the main channel of the Grand Harbour from Marsa to the mouth on 17 December and extends beyond the mouth, is held in the inner reach from Senglea to Marsa on 18 December, is confined to Marsa on 23 December and is nearly gone on 25 December, while Marsamxett stays close to the open sea throughout, apart from the marina of Msida Creek. The retreat of the brighter water towards the head of the Grand Harbour over 17 to 25 December is the pattern expected of exchange through the mouth, with the head renewed last. On 28 December the brightest water lies at the mouth and along the outer harbour, the day after easterly waves of 1.5 to 2.1 m, which suggests turbid water entering from the coast rather than released at the head.
+
+The contrast is not ordered by the rain recorded at Msida, the larger event of 19 to 21 December leaving less contrast than the 8 mm of 16 December, and it follows the sea state at least as closely, the largest contrasts coinciding with waves from east to south-east, the direction of the mouth of the Grand Harbour, and the smallest with southerly to south-westerly wind and calm sea. The brighter water would then combine runoff at the heads with sediment resuspended or carried in by easterly waves, a source distributed in time and space, and its decay would mix renewal with settling. A decay time read from the five scenes would therefore not be a renewal time, and the comparison suggested is with a model tracer released at the heads and at the mouth with settling, over a hindcast of 15 to 28 December 2025.
+
+## 8. Limits of the survey
+
+The rain gauge stands on the University campus above Msida Creek and represents the catchment of Marsamxett more closely than that of Marsa, so that an event recorded at Msida may deliver different runoff to the head of the Grand Harbour. The clear-sky criterion is evaluated at the position of the station and over a two-hour interval, not over the harbours at the time of each PlanetScope image, whose own cloud metadata settles the matter in the archive. The usable windows are those of the weather alone, and the scenes of December 2025 (Section 7) show that the contrast in the harbours follows the sea state as much as the rain.
