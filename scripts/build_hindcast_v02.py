@@ -597,6 +597,16 @@ def main(argv=None) -> int:
     args.boundary_velocity = args.boundary_velocity or args.boundary_velocity_hourly
     if bool(args.restart_from) != bool(args.restart_time):
         ap.error("--restart-from and --restart-time go together")
+    if args.restart_from and not args.waq_interval:
+        # FM numbers the flow nodes differently when waqInterval is set, and a
+        # restart file is read only under the numbering that wrote it
+        src = (Path(args.out_root) if args.out_root else OUT) / args.restart_from / "case.json"
+        if src.exists():
+            inherited = float(json.loads(src.read_text()).get("waq_interval") or 0.0)
+            if inherited:
+                args.waq_interval = inherited
+                print(f"waqInterval {inherited:.0f} s inherited from {args.restart_from}, "
+                      "whose flow node numbering the restart requires")
     CMEMS = ROOT / "data" / "raw" / f"cmems_{args.forcing}"
     ERA5 = ROOT / "data" / "raw" / f"era5_{args.forcing}"
     # the first day of the month of the start, 2025-07-01 for the cases of July 2025
