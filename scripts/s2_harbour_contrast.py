@@ -89,20 +89,35 @@ def grid():
     return (x0, y0, x1, y1), tr
 
 
+def region_masks(transform, shape, res: float):
+    """Masks of the harbours, inlets and open sea on a grid in UTM 33N.
+
+    Also returns the water mask, the distance from the coastline in metres and
+    the mask of the water outside the harbour polygons (the open coast), which
+    separates the adjacency of the shore from a property of the harbour water.
+    """
+    tr = Transformer.from_crs("EPSG:4326", UTM, always_xy=True)
+    land = gpd.read_file(ROOT / "data" / "processed" / "malta_coastline_wgs84.gpkg").to_crs(UTM)
+    water = geometry_mask(land.geometry, shape, transform)          # True off the land
+    dist = distance_transform_edt(water) * res
+    proj = lambda g: shp_transform(lambda x, y, z=None: tr.transform(x, y), g)  # noqa: E731
+    regions = {}
+    harbours = np.zeros(shape, bool)
+    for name, coords in {**HARBOURS, **INLETS}.items():
+        inside = ~geometry_mask([proj(Polygon(coords))], shape, transform)
+        if name in HARBOURS:
+            harbours |= inside
+        regions[name] = inside & water & (dist > SHORE_HARBOUR)
+    ref = ~geometry_mask([proj(box(*REFERENCE))], shape, transform)
+    regions["Open sea"] = ref & water & (dist > SHORE_REFERENCE)
+    return regions, water, dist, water & ~harbours
+
+
 def masks(bounds, tr):
     x0, y0, x1, y1 = bounds
     shape = (int((y1 - y0) / 10), int((x1 - x0) / 10))
     transform = rasterio.transform.from_origin(x0, y1, 10, 10)
-    land = gpd.read_file(ROOT / "data" / "processed" / "malta_coastline_wgs84.gpkg").to_crs(UTM)
-    water = geometry_mask(land.geometry, shape, transform)          # True off the land
-    dist = distance_transform_edt(water) * 10.0
-    proj = lambda g: shp_transform(lambda x, y, z=None: tr.transform(x, y), g)  # noqa: E731
-    regions = {}
-    for name, coords in {**HARBOURS, **INLETS}.items():
-        inside = ~geometry_mask([proj(Polygon(coords))], shape, transform)
-        regions[name] = inside & water & (dist > SHORE_HARBOUR)
-    ref = ~geometry_mask([proj(box(*REFERENCE))], shape, transform)
-    regions["Open sea"] = ref & water & (dist > SHORE_REFERENCE)
+    regions, water, _, _ = region_masks(transform, shape, 10.0)
     return regions, water, shape
 
 
