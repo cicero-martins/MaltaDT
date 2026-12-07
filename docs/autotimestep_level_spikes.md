@@ -86,14 +86,56 @@ Under `autoTimeStep = 3` with implicit vertical momentum the run stays bounded a
 
 The time step criterion of the models available locally was tallied over their MDU files. The production model of the Adelaide Receiving Environment shared by Deltares (AREM-FM, z-layers, 50 layers, maximum step 120 s) uses `autoTimeStep = 3` with explicit vertical momentum (`vertAdvTypMom = 6`) and `CFLMax = 0.7`. The Vietnam tutorial model of the EDITO course (sigma, 10 layers) uses `autoTimeStep = 1` with explicit vertical momentum. The three-dimensional test cases of the Delft3D FM Suite 2025.01 that declare the criterion use 5 in eight cases, 1 in seven, 3 in two and 4 in two, with `vertAdvTypMom = 3` in most of them and `CFLMax = 0.5` in many. The comment written by FM beside the keyword reads "1 = 2D (hor. out), 3 = 3D (hor. out), 5 = 3D (hor. inout + ver. inout)", so that modes 1 and 3 both limit by the horizontal outflow, by depth-averaged and layer velocities respectively.
 
-## 7. Variants under test
+## 7. Variants of the time step
 
-The ICON-2I winter case, the one with the most spikes, is repeated with three variants, each differing from it in one key:
+The ICON-2I winter case, the one with the most spikes, was repeated with three variants, each differing from it in one key. The first two bound the step below the values reached at the spikes, the third applies the depth-averaged form of the same criterion.
 
-| Case | Change |
-|---|---|
-| `..._icon2i_at3dt10_2026` | `dtMax = 10` s |
-| `..._icon2i_at3cfl05_2026` | `CFLMax = 0.5` |
-| `..._icon2i_at1_2026` | `autoTimeStep = 1` |
+| Case | Change | Snapshots with a spike | Largest departure (m) | Mean step (s) | Wall time (h) |
+|---|---|---|---|---|---|
+| `..._icon2i_at3_2026` | none | 71 of 673 | 5.4 | 20.8 | 1.85 |
+| `..._icon2i_at3cfl05_2026` | `CFLMax = 0.5` | 47 of 673 | 6.7 | 16.3 | 3.4 |
+| `..._icon2i_at3dt10_2026` | `dtMax = 10` s | 15 of 673 | 7.2 | 8.6 | 4.9 |
+| `..._icon2i_at1_2026` | `autoTimeStep = 1` | 464 of 673 | | 28.7 | 2.0 |
 
-The first two bound the step below the values reached at the spikes, the third tests the depth-averaged form of the same criterion. A variant that leaves no snapshot beyond 0.5 m over the 14 days, at a mean step well above the 1.3 to 2.5 s of the default, would replace the pair in the forecast and the hindcasts. The two pits of the sonar mosaic off Qawra are to be removed from the sampled grid independently of the outcome, since they bear also on the circulation of the north coast, while the cliff of Dwejra and the rocky bottom of Żonqor are genuine relief, which a smoothing of the bed would alter.
+The wall time of the case with `dtMax = 10` s is inflated by a placement of its ranks across both sockets of the server. A smaller step reduces the spikes at Dwejra and leaves those at Qawra in place or larger, and under `dtMax = 10` s the largest departure falls at the second pit of the sonar mosaic, 14.387 E, 35.972 N, where the case without the bound has none. The criterion on the depth-averaged velocity spikes in most snapshots. None of the variants removes the departures, which follow the bed of the cells rather than the length of the step.
+
+## 8. Bed level as the median over the area of the node
+
+Mesh v03m (`scripts/resample_mesh_bed.py --mesh v03 --out v03m`) keeps the nodes and faces of v03 and replaces the bed level of each node by the median of the 10 m grid within a square centred on the node, its side the median length of the edges meeting there. Pixels above 0 m, emerged land of the LiDAR survey, enter the median as 0 m, so that a node on the shore takes the level of the shoreline rather than of the cliff behind it. A node whose square is less than half covered by the 10 m grid keeps its EMODnet value, and the minimum depth of 0.5 m inside the harbours is applied again. The median replaces the value at 86 per cent of the nodes. Of the wet nodes, 171 change by more than 5 m and 49 by more than 10 m, the largest changes at nodes at the top of the cliffs of the south coast and of Gozo that carried land levels of +100 to +120 m and now carry −33 to −43 m. The node of Qawra moves from −79 to −17 m and that of the second pit from −124 to −20 m, the node at Dwejra from −4 to −31 m, and the nodes at Żonqor by less than 4 m. Inside the harbours the median change is 0.12 m, and the stations move by 0.0 to 0.5 m (Senglea −10.90 to −11.45 m, the head of Msida Creek −2.13 to −2.59 m).
+
+Two runs under `autoTimeStep = 3` with `vertAdvTypMom = 3` were made on v03m. The first, with ICON-2I forcing from a cold start on 1 January 2026 to 25 January, holds no snapshot beyond 0.5 m in 1153, its largest departure 0.31 m on the south coast. The second repeats the ERA5 winter case, restarted on 11 January from the state of the winter renewal run on v03 (`ren1`), so that the mesh is its only difference from the case on v03 under the same numerics and from the renewal run `ren2` under the default criterion by the mesh and the criterion. It holds one snapshot with a spike in 673, at the triangles of Żonqor whose nodes the median leaves nearly unchanged, against three on v03, at a mean step of 15.1 s and 2.5 h of wall time.
+
+| Run, 11 to 25 January 2026, ERA5 | Mesh | autoTimeStep | Snapshots with a spike | Mean step (s) |
+|---|---|---|---|---|
+| `ren2` | v03 | 5 | 0 | 1.3 to 2.5 |
+| `..._0111_0125_uv_thd_at3_2026` | v03 | 3 | 3 | 15.4 |
+| `..._0111_0125_uv_thd_rst_at3_2026` | v03m | 3 | 1 | 15.1 |
+
+The water level at the stations differs between v03 and v03m under the same criterion by 0.03 to 0.05 cm rms in the Grand Harbour and offshore and by 0.1 to 0.2 cm at the heads of Marsamxett. Both depart from `ren2` by the same 1.5 to 2.2 cm, a mean offset of 0.9 cm with the rest spread over the record. The standard deviation of the level in four period bands separates the effect of the mesh from that of the criterion.
+
+| Station | `ren2`, v03, mode 5, 12–30 min | v03, mode 3, 12–30 min | v03m, mode 3, 12–30 min | `ren2` 30–120 min | v03, mode 3, 30–120 min | v03m, mode 3, 30–120 min |
+|---|---|---|---|---|---|---|
+| BLUE buoy | 0.09 | 0.07 | 0.06 | 0.20 | 0.14 | 0.14 |
+| Senglea | 0.20 | 0.18 | 0.18 | 0.22 | 0.16 | 0.16 |
+| Head of Marsa | 0.28 | 0.25 | 0.25 | 0.22 | 0.16 | 0.16 |
+| Sliema Creek | 0.11 | 0.14 | 0.09 | 0.20 | 0.15 | 0.15 |
+| Head of Msida Creek | 0.13 | 0.21 | 0.11 | 0.20 | 0.14 | 0.14 |
+| Pietà Creek | 0.12 | 0.18 | 0.10 | 0.20 | 0.15 | 0.15 |
+
+*Standard deviation of the water level (cm) within each period band, 11 to 25 January 2026. The bands of 4 to 12 and 120 to 300 minutes differ by less than 0.02 cm between the two meshes.*
+
+In the band of 12 to 30 minutes, which holds the fundamental mode of the Grand Harbour, the two meshes give the same value in the Grand Harbour, while at the heads of Marsamxett v03 under mode 3 carries 25 to 60 per cent more than `ren2` and v03m returns to within 0.02 cm of it. The excess on v03 lies in bursts of oscillation of some 4 cm at the head of Msida Creek, the largest on 13 January, which v03m does not reproduce. In the band of 30 to 120 minutes both meshes under mode 3 carry some 30 per cent less than `ren2` at every station, offshore as in the harbours, so that this reduction belongs to the criterion and not to the bed.
+
+![Water level at four stations](figures/mesh_v03m_stations.png)
+
+*Water level at the BLUE buoy, Senglea, the head of Marsa and the head of Msida Creek, 11 to 25 January 2026, and its spectrum, for the renewal run under the default criterion and for v03 and v03m under autoTimeStep = 3. The band of the milgħuba, 0.2 to 2 cph, is shaded.*
+
+The depth-averaged current shows the same separation. Against `ren2`, v03 and v03m under mode 3 depart by a median rms of 4.2 and 4.3 cm/s over domain B and of 0.8 cm/s in the harbours, some 40 to 60 per cent of the mean speed, and their maps of departure coincide, the largest along the west coast of Gozo, off Żonqor and the south coast and on the shelf north-east of Malta. At the stations the two meshes depart from `ren2` by the same amount within 0.3 cm/s, except at the head of Msida Creek (0.44 against 0.72 cm/s), where the bed of the station has moved by 0.46 m. Temperature differs by less than 0.2 °C in every case. At the BLUE buoy the top layer of all three runs correlates with the recorded current at 0.10 to 0.11 in complex correlation and carries 23 to 27 cm/s against 7.5 cm/s recorded, a departure common to the three runs and within the period in which the buoy record of currents carries noise ([blue_buoy_dataset.md](blue_buoy_dataset.md)).
+
+![Bed change and departure of the depth-averaged current](figures/mesh_v03m_map.png)
+
+*Change of the bed level from v03 to v03m (left) and rms vector difference of the depth-averaged current from the renewal run under the default criterion, for v03 (centre) and v03m (right) under autoTimeStep = 3, over domain B (top) and the harbours (bottom), 11 to 25 January 2026.*
+
+## 9. Reading of the tests
+
+The spikes under `autoTimeStep = 3` follow the bed sampled at the nodes, not the length of the step. The median of the 10 m grid over the area of each node removes them at Qawra and Dwejra and with them the oscillation they set up at the heads of Marsamxett, and leaves the circulation and the response of the Grand Harbour as they are on v03, with a single marginal departure at the refinement transition of Żonqor. What remains between mode 3 and the default is a property of the criterion and does not depend on the mesh, namely a depth-averaged current that departs by some half of its mean speed over the shelf and a variance some 30 per cent lower in the band of 30 to 120 minutes. The band coincides with that of the milgħuba and the shelf response, and whether the default or mode 3 is closer to the recorded level is left to a comparison against the sea level records of Portomaso and Senglea before mode 3 is retained beyond the forecast.
