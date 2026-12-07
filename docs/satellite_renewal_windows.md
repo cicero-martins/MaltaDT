@@ -133,7 +133,7 @@ The harbours are persistently greener than the open sea, green minus blue exceed
 
 The contrast falls with the distance from the shore inside the harbours and along the open coast alike, and between 40 and 150 m it is of the same size in both, so that most of it is the adjacency of the land and the bottom of the shallow margins rather than a property of the harbour water. Beyond 150 m the harbours remain greener than the open coast at the same distance by some 0.002 to 0.003, which is the part attributable to the water itself and lies below the noise of a single acquisition.
 
-The summer of 2026 thus offers no contrast whose variation Sentinel-2 can follow, and PlanetScope, of lower radiometric quality, would not resolve one either. A series in the summer requires an event, and the summer event of 16 to 17 August 2025 (Section 5) is the one with a usable window.
+The summer of 2026 thus offers no contrast between harbours and open sea whose variation Sentinel-2 can follow. A series of that contrast in the summer requires an event, and the summer event of 16 to 17 August 2025 (Section 5) is the one with a usable window. Differences between regions of the harbours within one PlanetScope scene are examined over the end of the same summer in Section 8.
 
 ![Red minus blue over the harbours, summer 2026](../figures/s2_harbour_board_summer2026.png)
 
@@ -165,6 +165,32 @@ The maps show a body of brighter water that fills the main channel of the Grand 
 
 The contrast is not ordered by the rain recorded at Msida, the larger event of 19 to 21 December leaving less contrast than the 8 mm of 16 December, and it follows the sea state at least as closely, the largest contrasts coinciding with waves from east to south-east, the direction of the mouth of the Grand Harbour, and the smallest with southerly to south-westerly wind and calm sea. The brighter water would then combine runoff at the heads with sediment resuspended or carried in by easterly waves, a source distributed in time and space, and its decay would mix renewal with settling. A decay time read from the five scenes would therefore not be a renewal time, and the comparison suggested is with a model tracer released at the heads and at the mouth with settling, over a hindcast of 15 to 28 December 2025.
 
-## 8. Limits of the survey
+## 8. PlanetScope series of late summer 2026
+
+Nine PlanetScope SuperDove scenes see the harbours on 31 August and on 1, 4, 5, 6, 9, 10, 11 and 16 September 2026, between 09:47 and 10:26 UTC, from six satellites, with view angles below 5° and solar elevations of 53 to 60° (`data/raw/planet/valletta2026sep/`, not versioned). All but the last fall within the summer renewal run. No rain is recorded at Msida from 20 August to 12 September, and the significant wave height at BLUE stays between 0.2 and 0.8 m, so that the series holds neither runoff nor wave-driven resuspension of the kind found in December 2025. The processing is that of Section 7. The scene of 31 August covers the western half of the harbours only, and cloud over Kalkara and Rinella on 9 and 16 September leaves a shadow over Marsamxett on 9 September that UDM2 does not flag, so that the values of Marsamxett on that day are not retained.
+
+| Scene (UTC) | Satellite | Wind at BLUE, preceding 24 h | Grand Harbour, green | Marsa, green | Marsamxett, green | Grand Harbour, red | Marsa less Grand Harbour, green | Harbours less open coast, green minus blue, 150 to 300 m |
+|---|---|---|---|---|---|---|---|---|
+| 31 Aug 09:51 | 2563 | 4.6 m/s, WNW | 12.6 | 18.0 | 11.8 | 12.0 | 5.4 | 2.8 |
+| 1 Sep 09:50 | 255d | 6.1 m/s, NW | 11.1 | 16.6 | 9.0 | 6.4 | 5.5 | 1.3 |
+| 4 Sep 10:24 | 2530 | 4.4 m/s, N | 7.3 | 20.9 | 6.3 | 1.0 | 13.7 | 2.3 |
+| 5 Sep 09:50 | 2563 | 3.1 m/s, N | 17.2 | 28.7 | 12.3 | 11.2 | 11.5 | 3.0 |
+| 6 Sep 09:49 | 255d | 3.9 m/s, WNW | 8.5 | 8.9 | 5.1 | 1.4 | 0.5 | 3.0 |
+| 9 Sep 10:26 | 2539 | 3.0 m/s, WNW | 5.3 | 17.5 | | −3.2 | 12.2 | 4.1 |
+| 10 Sep 09:48 | 2579 | 3.4 m/s, SW | 12.5 | 25.2 | 9.6 | 9.1 | 12.7 | 3.8 |
+| 11 Sep 09:51 | 2571 | 4.4 m/s, SE | 11.6 | 19.2 | 6.5 | 4.6 | 7.6 | 3.4 |
+| 16 Sep 09:48 | 2571 | 4.1 m/s, NNE | 13.1 | 20.8 | 8.9 | 7.5 | 7.7 | 4.5 |
+
+*Top-of-atmosphere reflectance over each region less that over the open sea, times 1000, PlanetScope bands green (565 nm) and red (665 nm). Wind is the mean speed at the BLUE buoy over the 24 h preceding the scene with the direction of its vector mean, from which it blows. The last column is defined as in Section 7, for the difference green minus blue.*
+
+![Green contrast over the harbours, late summer 2026](../figures/planet_harbour_green_sep2026.png)
+
+*Green top-of-atmosphere reflectance less its median over the open sea, PlanetScope, 31 August to 16 September 2026. Land, cloud and vessels in grey.*
+
+The contrast of each band against the open sea changes between scenes by up to 0.01, and it changes in the same sense over every region and in the green, red and blue alike, the scenes of 5 and 10 September standing high over Marsamxett as over the Grand Harbour and that of 9 September standing low. A change common to the regions and flat across the visible bands is that of the sky and surface reflection over the open sea reference, and not of the water of the harbours, so that the contrast of a single band against the open sea does not form a series in this period. The difference green minus blue cancels it, and between 150 and 300 m from the shore the harbours exceed the open coast at the same distance by 0.0013 to 0.0045, rising slowly over the sixteen days, against 0.002 to 0.003 from Sentinel-2 over the whole summer (Section 6) and 0.005 to 0.011 in the green alone in December 2025 (Section 7).
+
+The difference between Marsa and the Grand Harbour within one scene is free of the common change, and it varies by more than the contrast against the open sea. Marsa exceeds the Grand Harbour by 0.011 to 0.014 on 4, 5, 9 and 10 September and by 0.005 to 0.008 on 31 August, 1, 11 and 16 September, and the two are equal on 6 September, when the brighter water that fills Marsa and the inner reach on 5 September is absent from the map. The Sentinel-2 acquisition of 5 September at 09:50 UTC, one minute from the PlanetScope scene, gives Marsa 0.021 above the open sea in B03, the largest value of the head over the summer (Section 6), and agrees in placing the brightest water at Marsa. The head of the Grand Harbour is the part of the harbours renewed last, and a disappearance of its contrast within 24 h followed by its return within 72 h is shorter than the renewal times of 2.8 to 4.8 days estimated for the Grand Harbour in summer ([harbour_renewal_2026.md](harbour_renewal_2026.md)). A process acting within the harbour would account for it, a redistribution of the surface water by the wind or a change in the vertical mixing that alters the visibility of the bottom at the shallow head. The wind at BLUE does not separate the scenes, since the three of smaller difference follow westerly to north-westerly wind of 3.9 to 6.1 m/s and the scene of 9 September, of large difference, follows the same direction at 3.0 m/s. Two of the three scenes of smaller difference come from the same satellite (255d), which leaves a dependence on the sensor possible, although a difference of calibration would scale the difference between two regions of one scene and not remove it. The summer run, which spans the first eight scenes, is suggested for the test of the mechanism, through the surface current and the vertical mixing at Marsa at the time of each scene.
+
+## 9. Limits of the survey
 
 The rain gauge stands on the University campus above Msida Creek and represents the catchment of Marsamxett more closely than that of Marsa, so that an event recorded at Msida may deliver different runoff to the head of the Grand Harbour. The clear-sky criterion is evaluated at the position of the station and over a two-hour interval, not over the harbours at the time of each PlanetScope image, whose own cloud metadata settles the matter in the archive. The usable windows are those of the weather alone, and the scenes of December 2025 (Section 7) show that the contrast in the harbours follows the sea state as much as the rain.
