@@ -469,7 +469,7 @@ waterLevIni           = 0.0
 angLon                = 14.5
 
 [Numerics]
-CFLMax                = 0.7
+CFLMax                = {args.cfl_max}
 advecType             = 33
 timeStepType          = 2
 tlfSmo                = {tlfsmo:.1f}
@@ -558,6 +558,7 @@ def main(argv=None) -> int:
     ap.add_argument("--auto-timestep", type=int, default=None,
                     help="autoTimeStep of FM, unset for the default (5 in 3D: horizontal and "
                          "vertical, inflow and outflow); 3 limits by horizontal outflow alone")
+    ap.add_argument("--cfl-max", type=float, default=0.7, help="CFLMax of FM, default 0.7")
     ap.add_argument("--vert-adv-mom", type=int, default=None,
                     help="vertAdvTypMom of FM, unset for the default (6, explicit); 3 is upwind "
                          "implicit, required for stability once the vertical Courant number "
