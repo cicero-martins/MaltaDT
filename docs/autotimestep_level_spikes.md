@@ -48,19 +48,45 @@ The detail of the largest spike at each site shows the three forms.
 
 *Water level one snapshot before, at and after the largest spike at each site, and cell size with bed level (m) near it.*
 
-- **Qawra.** A checkerboard of alternating cells of ±3 to ±6 m spreads over some 600 m around a small islet and is gone 30 minutes later. The cells carry bed levels of −79 m beside −36 m, and the merged bathymetry within 130 m of the cell centre spans −7 to −146 m, a depth implausible on the shelf off Qawra and likely an artefact of the survey grids.
+- **Qawra.** A checkerboard of alternating cells of ±3 to ±6 m spreads over some 600 m around a small islet and is gone 30 minutes later. The cells carry bed levels of −79 m beside −36 m (Section 4).
 - **Żonqor.** Two triangles of a refinement transition between 120 m and 240 m cells take opposite levels of ±2 to 3 m in a single snapshot. The same site holds the larger of the two spikes of the winter renewal run under the default, ±0.8 m on 11 February 2026, so the transition is marginal under either criterion and the larger step brings it out more often.
 - **Dwejra.** A cell at the cliff of the west coast of Gozo, its bed at −60 m beside −81 m, lies 3 m below its neighbours for hours in the ICON-2I case and in one episode of the summer case with a prescribed level, while the ERA5 case under the same numerics keeps it clean.
 
-## 4. Reading
+## 4. Bed levels at the sites
 
-Under `autoTimeStep = 3` with implicit vertical momentum the run stays bounded and the harbours are free of spikes, while three coastal cells where the bed falls steeply or the mesh changes size depart by metres. Under the default the same sites are quiet or nearly so, a single departure of 0.8 m in 2353 snapshots. The difference between the ERA5 and ICON-2I winter cases, 3 against 71 snapshots, indicates that the forcing decides whether a marginal cell is crossed, which makes the comparison of the two wind fields depend on the numerics rather than the wind. The cause is not established. A step limited by the horizontal outflow alone ignores the vertical exchange, which is largest where the bed is steep, and the sites coincide with the steepest bed of the domain and with a refinement transition.
+Mesh v03 takes its bed level at the nodes, sampled bilinearly from the 10 m grid of the MEPA survey (CDI `4036_MEPA`, sonar given precedence over LiDAR, `mepa_4036_merged_10m_wgs84_mesh_sampling.tif`) and from the EMODnet DTM where that grid has no data, and FM interpolates the cell and link levels from the nodes (`bedLevType = 3`). A node therefore carries the value of the 10 m pixels around it and no average over the cell, so that a single anomalous pixel enters the mesh unchanged. The 10 m grid is itself a nearest-neighbour resample of 2 m mosaics, left unfiltered because a despiking criterion tested on it flagged the coastal cliffs rather than artefacts ([mepa_4036_dataset.md](mepa_4036_dataset.md), Section 8).
 
-## 5. Settings in reference models
+The cells that carried a spike in at least half as many snapshots as the most frequent cell of their site are compared with the grid beneath them.
+
+| Site | Cell | Node bed levels (m) | 10 m grid in the cell, min / median / max (m) | Source in the cell | EMODnet at the centre (m) | Snapshots with a spike |
+|---|---|---|---|---|---|---|
+| Qawra | 9120 | −23, −10, **−79**, −28 | −91 / −20 / −7 | sonar | −17 | 7 |
+| Qawra | 13813 | −31, −28, **−79**, −9 | −146 / −26 / −8 | sonar | −20 | 7 |
+| Qawra | 18124 | −5, −9, **−79**, +1 | −71 / −2 / +2 | sonar 56 %, LiDAR 43 % | +1 | 7 |
+| Dwejra | 10863 | −81, −72, −4, −60 | −80 / −61 / −4 | sonar | −63 | 46 |
+| Dwejra | 14707 | 0, −60, −4, +13 | −62 / −21 / −1 | sonar 69 %, LiDAR 31 % | −45 | 58 |
+| Żonqor | 1740 | −29, −30, −2 | −33 / −11 / 0 | sonar | −19 | 4 |
+| Żonqor | 2249 | −2, −30, −17 | −33 / −13 / 0 | sonar | −17 | 4 |
+
+![Bed levels at the three sites](figures/level_spikes_bathymetry.png)
+
+*The 10 m grid sampled by the mesh with the cells of v03 (white) and the recurrent spike cells (red), the source of each 10 m pixel, and a zonal profile through the spike cells comparing the 10 m grid, the EMODnet DTM and the node bed levels (red for the spike cells).*
+
+The three sites differ in the nature of the bed beneath the spike cells.
+
+- **Qawra.** The three cells with seven snapshots each share one node at −79 m, while the median of the grid in each is −2 to −26 m and EMODnet gives +1 to −20 m. The node falls on a line of isolated sonar pixels of −70 to −156 m some 300 m long, north-south across a shelf of 15 to 30 m, which rises back to the surrounding depth within one pixel on either side. A pit of that form has no counterpart in EMODnet and is taken as an artefact of the sonar mosaic. Over the whole mesh, two wet nodes depart from the median of the grid within 90 m by more than 40 m, this one and a second 1.8 km to the west (14.387 E, 35.972 N, −124 m against a median of −64 m), where no spike has been recorded.
+- **Dwejra.** The two cells straddle the cliff of the west coast of Gozo, the nodes spanning +13 to −81 m over 120 m, and EMODnet shows the same descent at coarser scale. The bed is genuine, and one cell holds a node on land and a wet node 60 m deep.
+- **Żonqor.** The two triangles of the refinement transition lie on a rocky bottom whose grid ranges from 0 to −33 m within each, the nodes taking −2 and −30 m, and EMODnet gives a smoothed −17 to −19 m. The relief is consistent across neighbouring pixels and is taken as genuine.
+
+## 5. Reading
+
+Under `autoTimeStep = 3` with implicit vertical momentum the run stays bounded and the harbours are free of spikes, while a few coastal cells depart by metres. Under the default the same sites are quiet or nearly so, a single departure of 0.8 m in 2353 snapshots. The spike cells share one property, nodes that differ by 30 to 90 m within a cell of 120 m, which arises from an artefact of the survey at Qawra and from genuine relief at Dwejra and Żonqor. A step limited by the horizontal outflow alone ignores the vertical exchange, which is largest where the bed is steep, and the larger step lets these cells cross a limit that the default keeps them below. The difference between the ERA5 and ICON-2I winter cases, 3 against 71 snapshots, indicates that the forcing decides whether a marginal cell is crossed, which makes the comparison of the two wind fields depend on the numerics rather than the wind.
+
+## 6. Settings in reference models
 
 The time step criterion of the models available locally was tallied over their MDU files. The production model of the Adelaide Receiving Environment shared by Deltares (AREM-FM, z-layers, 50 layers, maximum step 120 s) uses `autoTimeStep = 3` with explicit vertical momentum (`vertAdvTypMom = 6`) and `CFLMax = 0.7`. The Vietnam tutorial model of the EDITO course (sigma, 10 layers) uses `autoTimeStep = 1` with explicit vertical momentum. The three-dimensional test cases of the Delft3D FM Suite 2025.01 that declare the criterion use 5 in eight cases, 1 in seven, 3 in two and 4 in two, with `vertAdvTypMom = 3` in most of them and `CFLMax = 0.5` in many. The comment written by FM beside the keyword reads "1 = 2D (hor. out), 3 = 3D (hor. out), 5 = 3D (hor. inout + ver. inout)", so that modes 1 and 3 both limit by the horizontal outflow, by depth-averaged and layer velocities respectively.
 
-## 6. Variants under test
+## 7. Variants under test
 
 The ICON-2I winter case, the one with the most spikes, is repeated with three variants, each differing from it in one key:
 
@@ -70,4 +96,4 @@ The ICON-2I winter case, the one with the most spikes, is repeated with three va
 | `..._icon2i_at3cfl05_2026` | `CFLMax = 0.5` |
 | `..._icon2i_at1_2026` | `autoTimeStep = 1` |
 
-The first two bound the step below the values reached at the spikes, the third tests the depth-averaged form of the same criterion. A variant that leaves no snapshot beyond 0.5 m over the 14 days, at a mean step well above the 1.3 to 2.5 s of the default, would replace the pair in the forecast and the hindcasts. The bed levels at Qawra are to be examined independently of the outcome, since a hole of a hundred metres on the shelf bears also on the circulation of the north coast.
+The first two bound the step below the values reached at the spikes, the third tests the depth-averaged form of the same criterion. A variant that leaves no snapshot beyond 0.5 m over the 14 days, at a mean step well above the 1.3 to 2.5 s of the default, would replace the pair in the forecast and the hindcasts. The two pits of the sonar mosaic off Qawra are to be removed from the sampled grid independently of the outcome, since they bear also on the circulation of the north coast, while the cliff of Dwejra and the rocky bottom of Żonqor are genuine relief, which a smoothing of the bed would alter.
