@@ -57,6 +57,8 @@ The cost of a stationary SWAN computation scales with the wet cells times the sp
 
 In the first coupled run (T1, Section 5), 48 hours of summer conditions on v03f with the outer and coastal grids and twelve SWAN threads, DIMR assigns 3212 s to the flow and 1661 s to the wave component, some 830 s of waves per model day and 34 per cent of the execution, four times the estimate without the harbour grid. The wave component includes the interpolation of the fields between the flow partitions and the SWAN grids, and whether the interpolation weights are computed once or at every exchange is not yet established. A coupling interval of 1800 s would divide the wave cost by three, and its effect on the waves at BLUE is a question for T2.
 
+Over the seven days of T2 on v03m the wave component costs 5746 s under the default time-step criterion and 5436 s under mode 3 (`autoTimeStep = 3` with `vertAdvTypMom = 3`, [autotimestep_level_spikes.md](autotimestep_level_spikes.md)), some 800 s per model day as in T1, while the flow costs 22 101 s and 6227 s. The coupled week takes 7.7 h of wall time under the default criterion, the wave component being 21 per cent of it, and 3.2 h under mode 3, where the waves reach 47 per cent. Under mode 3 the coupled configuration costs some 28 minutes of execution per model day, so the wave component becomes the larger part of any further saving, and the coupling interval of 1800 s would bring the day to some 19 minutes.
+
 ## 5. Tests
 
 | Test | Window | Grids | Measure |
@@ -77,6 +79,25 @@ T1 (case `v03f_3d20s_0725_0727_swan_t1`, water-level boundary of Section 6, 12 p
 
 The window holds one event, a north-westerly sea raised by a wind of 10 to 12 m/s at the buoy from the afternoon of 26 July. Over its last six hours the buoy records a mean significant height of 1.80 m, the coupled model 2.05 m and CMEMS 1.21 m, the model rising about one hour ahead of the buoy and arriving from 315 to 320°, against 320 to 333° at the buoy. In the calm before the event the model exceeds the buoy by 0.1 to 0.2 m. Two days with a single event are not a skill assessment, which is left to T2, and the comparison suggests only that the coupled waves at BLUE are of the right size and direction under a local wind sea. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
 
+T2 was run on v03m, the mesh of the daily forecast, as two cases differing in the time-step criterion alone, `v03m_3d20s_0725_0801_swan_t2` (default) and `v03m_3d20s_0725_0801_swan_t2_at3` (mode 3), both cold-started on 25 July 2025 with the configuration of T1. The hourly map of the coastal grid is read at the node nearest the buoy, 107 m deep, and compared with the buoy averaged over the hour centred on each map time and with CMEMS at the same point (`swan_skill_blue.py`), the first six hours being excluded.
+
+| 25 July 06:00 to 31 July 23:00 2025, 162 hours | Hs bias (m) | Hs RMSE (m) | Hs R | Tp bias (s) | Direction bias (°) | Direction RMSE (°) |
+|---|---|---|---|---|---|---|
+| Coupled, default criterion | +0.36 | 0.44 | 0.95 | −0.77 | −32 | 65 |
+| Coupled, mode 3 | +0.34 | 0.42 | 0.95 | −0.74 | −30 | 63 |
+| CMEMS | −0.12 | 0.22 | 0.94 | −0.78 | −20 | 63 |
+| Hours with Hs ≥ 1 m at the buoy, 86 hours | | | | | | |
+| Coupled, default criterion | +0.50 | 0.55 | 0.47 | +0.36 | −24 | 37 |
+| CMEMS | −0.11 | 0.27 | 0.39 | +0.23 | −11 | 30 |
+
+![Significant wave height, peak period and peak direction at BLUE, 25 to 31 July 2025, for the buoy, CMEMS and the two coupled cases on v03m](figures/swan_skill_blue.png)
+
+*Significant wave height (top), peak period (middle) and peak direction (bottom) at BLUE. The buoy is averaged over the hour centred on each map time, the direction as a vector mean. The model peak direction is quantised by the 10° directional bins.*
+
+Over the 43 hours shared with T1 the default case gives a bias of +0.15 m, an RMSE of 0.24 m and R 0.96 against the buoy, the values of T1 on v03f, so the mesh of the flow does not alter the waves at BLUE. The two time-step criteria differ by 0.02 m in bias and by at most 0.1 m at any hour, the wave field depending on the flow through the level and the current alone. The overestimate found in T1 persists through the week. The north-westerly sea that sets in on the afternoon of 26 July and lasts to 30 July holds 1.2 to 1.7 m at the buoy from 27 July and 1.9 to 2.3 m in the model, a median ratio of 1.36 over the hours above 1 m, while CMEMS stays at 0.95 of the buoy. The peak period of the wind sea is reproduced within 0.4 s, and the model sea arrives from 315 to 320°, against 330 to 350° at the buoy, a rotation towards the west of some 20°. Under the calm of 25 July the buoy records a swell of 8 to 15 s that neither the model nor CMEMS holds, and after 30 July the buoy peak direction scatters between north and north-east while both models remain north-westerly, which accounts for most of the direction RMSE over the whole window.
+
+The comparison suggests that the coupled waves at BLUE follow the timing of the local wind sea and overestimate its height by about a third. The wind of the coupled runs and of the uncoupled hindcast is ERA5, which matches the anemometer of BLUE within some 10 per cent ([porto_stations_dataset.md](porto_stations_dataset.md)), and in a fetch-limited sea, where the height grows in proportion to the wind speed, an error of that size would account for some 10 per cent of the height, about a third of the overestimate. The wind at the buoy over the week itself has not been compared. The default source terms of SWAN (`GEN3` with the whitecapping of Komen) and the directional spreading at the boundary are the settings that remain to be tested against the week, before T3 places the grids under the storm.
+
 ## 6. Open boundary under the coupling
 
 FM 2026.01 (kernel 1.2.184) stops at the initialisation of a coupled run whose open boundary is of the Riemann type. The fault lies in `setwavmubnd`, which sets the wave-induced mass flux at the open boundaries, and is raised by `waveModelNr = 3` alone, without the SWAN component, on 1 and on 12 partitions, with or without thin dams and with uniform or stretched layers. With 4 partitions and no thin dams the initialisation once passed, so the routine appears to read outside its arrays rather than to reject the boundary type. With the CMEMS height prescribed as the water level (`build_hindcast_v02.py --water-level-boundary`, the whole height rather than the half used as the Riemann signal) the coupled case initialises and runs.
@@ -86,5 +107,6 @@ The coupled runs therefore use a water-level boundary until the fault is resolve
 ## 7. Open items
 
 - The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
+- The overestimate of the wind sea at BLUE by about a third in T2, against the whitecapping formulation and the wind growth of SWAN.
 - The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
 - The coefficients of the breakwater obstacles. Transmission depends on the type of structure and on the crest level above the water, from which the `DAM` option of SWAN computes it by the formulation of Goda, and reflection is high on a vertical wall and some 0.3 to 0.5 on a rubble mound. Neither the type nor the crest level of the two breakwaters is established. The cross-sections are expected in the work of Mazas and Farrugia on the Grand Harbour or from the group and Infrastructure Malta, and in their absence an emerged breakwater is entered with a transmission near zero as a working value.
