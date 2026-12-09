@@ -138,7 +138,12 @@ fi
 LEFT="$(case_pids)"
 if [[ -n "$LEFT" ]]; then
     echo "ending ranks left behind: $(echo $LEFT)"
-    kill $LEFT 2> /dev/null; sleep 5; kill -9 $(case_pids) 2> /dev/null || true
+    # A rank listed above may exit before the signal reaches it, and kill then
+    # fails, which under set -e would end the launcher before its last line.
+    kill $LEFT 2> /dev/null || true
+    sleep 5
+    LEFT="$(case_pids)"
+    [[ -n "$LEFT" ]] && { kill -9 $LEFT 2> /dev/null || true; }
 fi
 echo "end $(date -Is)"
 DIA="output/${MDU%.mdu}_0000.dia"
