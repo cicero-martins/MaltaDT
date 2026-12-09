@@ -136,6 +136,59 @@ The depth-averaged current shows the same separation. Against `ren2`, v03 and v0
 
 *Change of the bed level from v03 to v03m (left) and rms vector difference of the depth-averaged current from the renewal run under the default criterion, for v03 (centre) and v03m (right) under autoTimeStep = 3, over domain B (top) and the harbours (bottom), 11 to 25 January 2026.*
 
-## 9. Reading of the tests
+## 9. Sea level at Portomaso
 
-The spikes under `autoTimeStep = 3` follow the bed sampled at the nodes, not the length of the step. The median of the 10 m grid over the area of each node removes them at Qawra and Dwejra and with them the oscillation they set up at the heads of Marsamxett, and leaves the circulation and the response of the Grand Harbour as they are on v03, with a single marginal departure at the refinement transition of Żonqor. What remains between mode 3 and the default is a property of the criterion and does not depend on the mesh, namely a depth-averaged current that departs by some half of its mean speed over the shelf and a variance some 30 per cent lower in the band of 30 to 120 minutes. The band coincides with that of the milgħuba and the shelf response, and whether the default or mode 3 is closer to the recorded level is left to a comparison against the sea level records of Portomaso and Senglea before mode 3 is retained beyond the forecast.
+The PORTO station at Portomaso, St Julian's (14.493 E, 35.922 N), records the level every 10 s and covers 11 to 25 January 2026 with 4.2 per cent of the minutes missing, the longest gap 213 minutes. Senglea has been offline since December 2024 ([senglea_spectrum.md](senglea_spectrum.md)) and does not enter. The record was averaged to one minute after removing departures beyond 0.15 m from a five-minute running median, and compared with the model level at the stations nearest to it on the same stretch of coast, the mouths of Marsamxett and of the Grand Harbour, the station 4 km offshore and the BLUE buoy, 3 to 5 km away (`scripts/portomaso_band_skill.py`).
+
+| Band (min) | Portomaso | `ren2`, v03, mode 5 | v03, mode 3 | v03m, mode 3 | Correlation, all runs |
+|---|---|---|---|---|---|
+| 4–12 | 0.56 | 0.06 | 0.05 | 0.05 | 0.00 |
+| 12–30 | 0.55 | 0.10 | 0.09 | 0.08 | 0.01 to 0.02 |
+| 30–120 | 0.76 | 0.21 | 0.15 | 0.15 | −0.05 to −0.04 |
+| 120–300 | 0.47 | 0.31 | 0.32 | 0.32 | 0.07 to 0.11 |
+
+*Standard deviation of the water level (cm) within each period band at Portomaso and at the mouth of Marsamxett in the three runs of Section 8, and the range of the correlation of the band-passed model level at the four stations with the band-passed record, 11 to 25 January 2026.*
+
+![Water level at Portomaso and in the runs](figures/portomaso_band_skill.png)
+
+*Water level in the band of 30 to 120 minutes at Portomaso and at the mouth of Marsamxett in the three runs, 12 to 25 January 2026 (top) and 19 to 21 January (centre), and the spectrum of the unfiltered level (bottom), with the band of 30 to 120 minutes shaded.*
+
+The spectra of the record and of the runs coincide at periods longer than some 5 hours, where the tide and the response to the synoptic pressure lie. At shorter periods the record carries 5 to 10 times the standard deviation of the runs, 25 to 100 times the variance, and none of the runs correlates with it in any band below 2 hours. The largest recorded oscillations, up to 7 cm in the band of 30 to 120 minutes on 19 and 20 January, have no counterpart in the model. The forcing of the runs, ERA5 at hourly and 0.25° resolution, holds no pressure disturbance at the scale of the milgħuba, so the energy of the model in these bands is a free response of the shelf rather than a forced one, and the 30 per cent separating mode 3 from the default lies within a signal that is a fifth to a quarter of the recorded one. The record does not distinguish the two criteria, and a test of the band would require forcing that resolves the disturbances, such as the one-minute pressure of the PORTO stations.
+
+## 10. Surface current against the HF radar
+
+The surface current of the top layer was compared with the CALYPSO HF radar ([hfr_calypso_validation.md](hfr_calypso_validation.md)) in two windows (`scripts/hfr_skill_cases.py`), the totals of the network with flag 1 over domain B and the radial velocities of Ta' Barkat (BARK), 2 km east of the mouth of the Grand Harbour, over the same hours. The corridor is the set of radar cells within 5 km of the drifter tracks of July 2026, where the radials of BARK match the drifters at a correlation of 0.93. Vector agreement is given as the modulus of the complex correlation |ρ| and the rms of the vector difference, the radials as their correlation r and the ratio of standard deviations.
+
+The first window is 11 to 25 January 2026, with the three runs of Section 8.
+
+| Run, January 2026 | Totals, domain B: rms (m/s), \|ρ\| | Totals, corridor mean: rms, \|ρ\| | Radials BARK, domain B: r, std ratio |
+|---|---|---|---|
+| `ren2`, v03, mode 5 | 0.389, 0.15 | 0.254, 0.29 | −0.17, 0.39 |
+| v03, mode 3 | 0.435, 0.07 | 0.245, 0.34 | −0.12, 0.42 |
+| v03m, mode 3 | 0.435, 0.07 | 0.245, 0.35 | −0.13, 0.41 |
+
+Cell by cell, over the 293 cells with good totals in at least half of the hours, the median complex correlation of `ren2` and of v03m under mode 3 is 0.46 and 0.45 west of Malta and Gozo, 0.29 and 0.29 on the shelf north-east of Malta and 0.18 and 0.17 to the east and south-east, and the median rms difference is 4 to 11 per cent larger under mode 3. The radials of BARK hold 5550 good values in the window against 41 649 in July, and neither run correlates with them. In winter the radar ranks the two criteria within the spread of its own agreement with the model, and v03 and v03m under the same criterion are indistinguishable.
+
+![Surface current against the HF radar, January 2026](figures/hfr_skill_cases.png)
+
+*Surface current averaged over the radar cells of the corridor, eastward and northward components of the totals (top two), and the radial velocity of BARK averaged over the bins of the corridor (bottom), 11 to 25 January 2026, for the HF radar and the three runs.*
+
+The second window is 2 to 9 July 2026, which holds the drifter release and the departure of the southward current described in [hfr_calypso_validation.md](hfr_calypso_validation.md). The run under mode 3 (`v03_3d20s_0625_0709_uv_thd_at3_2026`) is restarted on 25 June from the summer renewal run, and it is compared with the continuation of that run under the default criterion (`v03_3d20s_0615_0915_uv_thd_ren2_2026`), so that the two share the state of 25 June and differ in the criterion alone.
+
+| Run, July 2026 | Radials BARK, corridor: r, std ratio, rms (m/s) | Radials BARK, domain B: r, std ratio | Totals, corridor: mean northward (m/s) | Totals, corridor mean: rms, \|ρ\| |
+|---|---|---|---|---|
+| HF radar | | | −0.217 | |
+| `ren2`, mode 5 | 0.77, 0.88, 0.129 | 0.63, 0.85 | −0.233 | 0.235, 0.22 |
+| v03, mode 3 | 0.66, 0.70, 0.144 | 0.57, 0.69 | −0.152 | 0.221, 0.39 |
+
+Under the default criterion the radials of BARK along the corridor are followed in phase and amplitude closer than under mode 3, and the mean northward component of the totals over the corridor, −0.217 m/s recorded, is −0.233 m/s under the default and −0.152 m/s under mode 3. Mode 3 weakens the southward current on the shelf east of Malta by some 0.08 m/s, the current whose deficit sets the drifter skill of July. The vector correlation of the mean over the corridor favours mode 3, 0.39 against 0.22, on hourly totals whose eastward component departs from both runs by 0.15 m/s in the mean.
+
+![Surface current against the HF radar, July 2026](figures/hfr_skill_cases_jul26.png)
+
+*Surface current averaged over the radar cells of the corridor, eastward and northward components of the totals (top two), and the radial velocity of BARK averaged over the bins of the corridor, positive away from the antenna (bottom), 2 to 9 July 2026, for the HF radar and the two runs of the same initial state under the default criterion and under autoTimeStep = 3.*
+
+## 11. Reading of the tests
+
+The spikes under `autoTimeStep = 3` follow the bed sampled at the nodes, not the length of the step. The median of the 10 m grid over the area of each node removes them at Qawra and Dwejra and with them the oscillation they set up at the heads of Marsamxett, and leaves the circulation and the response of the Grand Harbour as they are on v03, with a single marginal departure at the refinement transition of Żonqor. What remains between mode 3 and the default is a property of the criterion and does not depend on the mesh, namely a depth-averaged current that departs by some half of its mean speed over the shelf and a variance some 30 per cent lower in the band of 30 to 120 minutes.
+
+The level at Portomaso does not separate the two criteria, since under ERA5 forcing both runs hold a fifth to a quarter of the recorded energy below 2 hours and no correlation with it. The HF radar separates them in summer, when the radials of BARK, the observation that best matches the drifters, favour the default in correlation and amplitude, and mode 3 weakens the southward current on the shelf east of Malta, already short in the model in July. In winter the radar does not rank them. The default is retained for the hindcasts, the renewal runs and the drifter comparisons. On v03m, mode 3 runs the forecast without spikes at a sixth of the wall time, with the summer current on the shelf weaker than under the default as a recorded limitation of the forecast product.
