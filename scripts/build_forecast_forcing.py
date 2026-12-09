@@ -8,7 +8,11 @@ the time step to about 1.2 s (docs/harbour_renewal_particles.md, item 7). On
 v03f, with 15 m cells over both basins, the cycle of 2 December 2026 fell from
 2.5 s to 0.8 s over three days under north-westerly wind, with vertical
 velocities up to 1.1 m/s at the edge of the fine zone off the Grand Harbour
-mouth, and v03 remains the forecast mesh. The case is written
+mouth, so that the forecast stays on the cells of v03. From the cycle of
+9 December 2026 it runs on v03m, the same cells with the bed level of each
+node as the median of the 10 m grid over its area, which removes the water
+level spikes of autoTimeStep = 3 at the coastal cliffs and the sonar pits off
+Qawra (docs/autotimestep_level_spikes.md, Section 8). The case is written
 by build_hindcast_v02.py over forcing directories that keep the layout of the
 hindcasts:
 

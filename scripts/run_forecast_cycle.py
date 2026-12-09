@@ -4,8 +4,11 @@ The cycle of date D (UTC) runs from D - 2 days to D + 2 days, restarted from
 the latest earlier cycle whose run ended ok and wrote a restart at D - 2 days.
 With no such cycle the run starts cold on D - 5 days, so that the first four
 days are spin-up, the length after which the hindcasts of 2026 agree with the
-HF radar (docs/hfr_calypso_validation.md). Only cycles on the same mesh (MESH)
-are restart candidates, so a change of mesh starts the chain cold. The forcing and the case are built
+HF radar (docs/hfr_calypso_validation.md). Only cycles on a mesh of the same
+nodes and faces as MESH (RESTART_MESHES) are restart candidates, so a change to
+a mesh of other topology starts the chain cold. v03m differs from v03 in the
+bed level alone, and a restart written on v03 starts a run on v03m with the
+bed of v03m (docs/autotimestep_level_spikes.md, Section 8). The forcing and the case are built
 here by build_forecast_forcing.py, the case is copied to simit with the
 scripts it needs, and forecast_cycle_simit.sh is launched there in the
 background; the machine here does not wait for the run.
@@ -41,7 +44,8 @@ OUT = ROOT / "model" / "forecast"
 BEFORE, AFTER, COLD_BEFORE = 2, 2, 5
 RETRY_EVERY_S, RETRY_FOR_H = 1800, 6
 KEEP_LOCAL = 7                        # local cases kept, one per cycle
-MESH = "v03"                          # a restart serves only a cycle on the same mesh
+MESH = "v03m"                         # bed level as the median over the area of each node
+RESTART_MESHES = ("v03m", "v03")      # meshes of the same nodes and faces, whose restarts serve MESH
 SCRIPTS = ("forecast_cycle_simit.sh", "run_fm_simit.sh", "extract_surface_map.py")
 LOG = None
 
@@ -66,10 +70,11 @@ def case_name(start, stop, cycle):
 
 
 def earlier_cycle(start):
-    """Case and zos offset of the latest earlier cycle on MESH that wrote a restart at `start`."""
+    """Case and zos offset of the latest earlier cycle on RESTART_MESHES that wrote a restart at `start`."""
     s8 = f"{start:%Y%m%d}"
+    dirs = " ".join(f"{FC}/{m}_3d20s_*_fc2*" for m in RESTART_MESHES)
     # newest cycle first, by the date after _fc
-    out = ssh(f"for c in $(ls -1d {FC}/{MESH}_*_fc2* 2>/dev/null | awk -F_fc '{{print $NF, $0}}' "
+    out = ssh(f"for c in $(ls -1d {dirs} 2>/dev/null | awk -F_fc '{{print $NF, $0}}' "
               f"| sort -r | cut -d' ' -f2); do "
               f'[ "$(cat $c/STATUS 2>/dev/null)" = ok ] && '
               f"ls $c/output/$(basename $c)_0000_{s8}_000000_rst.nc >/dev/null 2>&1 "
