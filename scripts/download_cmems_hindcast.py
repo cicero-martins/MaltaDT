@@ -10,7 +10,10 @@ the two products follow the StagnoneDT hindcasts of July 2025. With
 --surface-hourly the hourly surface currents of the analysis-forecast product
 are added, the reference field against which the drifter tracks are scored,
 and with --waves-hourly the hourly surface Stokes drift and the bulk wave
-parameters of the Mediterranean wave analysis-forecast product.
+parameters of the Mediterranean wave analysis-forecast product. With
+--temperature-hourly the hourly temperature of the surface level of the
+analysis-forecast product is added, the reference for the temperature sensors
+of the drifters, and --hourly-only leaves out the daily fields.
 
 Credentials are read from the .env of the StagnoneDT repository and are not
 printed. Each variable is written to its own file, cmems_<var>_<start>_<end>.nc,
@@ -65,6 +68,8 @@ CURRENTS_HOURLY = ("cmems_mod_med_phy-cur_anfc_4.2km-3D_PT1H-m", ("uo", "vo"), "
 # hourly surface Stokes drift and bulk wave parameters (MEDSEA_ANALYSISFORECAST_WAV_006_017)
 WAVES_HOURLY = ("cmems_mod_med_wav_anfc_4.2km_PT1H-i",
                 ("VSDX", "VSDY", "VHM0", "VTPK", "VMDR"), "cmems-waves-1h")
+# hourly temperature of the surface level
+TEMPERATURE_HOURLY = ("cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m", ("thetao",), "cmems-sst-1h")
 
 
 def load_env(path: Path) -> None:
@@ -91,6 +96,9 @@ def main() -> int:
                     help="add the hourly currents over the column of the analysis-forecast product")
     ap.add_argument("--waves-hourly", action="store_true",
                     help="add the hourly Stokes drift and wave parameters of the wave product")
+    ap.add_argument("--temperature-hourly", action="store_true",
+                    help="add the hourly surface temperature of the analysis-forecast product")
+    ap.add_argument("--hourly-only", action="store_true", help="leave out the daily fields")
     args = ap.parse_args()
 
     load_env(ENV)
@@ -102,7 +110,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     lon0, lat0, lon1, lat1 = args.box
     requests = [(dataset, [var], f"cmems_{var}_{args.start}_{args.end}.nc")
-                for dataset, var in DATASETS[args.product]]
+                for dataset, var in DATASETS[args.product]] if not args.hourly_only else []
     if args.surface_hourly:
         dataset, variables, prefix = SURFACE_HOURLY
         requests.append((dataset, list(variables), f"{prefix}_{args.start}_{args.end}.nc"))
@@ -111,6 +119,9 @@ def main() -> int:
         requests.append((dataset, list(variables), f"{prefix}_{args.start}_{args.end}.nc"))
     if args.waves_hourly:
         dataset, variables, prefix = WAVES_HOURLY
+        requests.append((dataset, list(variables), f"{prefix}_{args.start}_{args.end}.nc"))
+    if args.temperature_hourly:
+        dataset, variables, prefix = TEMPERATURE_HOURLY
         requests.append((dataset, list(variables), f"{prefix}_{args.start}_{args.end}.nc"))
     for dataset, variables, name in requests:
         if (out / name).exists():
