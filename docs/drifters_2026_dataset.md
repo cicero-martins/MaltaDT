@@ -98,7 +98,9 @@ OpenDrift advects one particle from each release, at an observed fix every 6 hou
 |---|---|---|---|---|---|---|---|
 | May, 2 segments | model | 0.61 | **0.64** | 0.50 | 0.18 | 3.6 | 0.49 |
 | | CMEMS | 0.43 | **0.67** | 0.37 | 0.00 | 2.6 | 0.60 |
-| July, 12 segments | model | 0.28 | **0.31** | 0.31 | 0.30 | 15.2 | 0.55 |
+| July, 12 segments | model, short run from 3 July | 0.28 | **0.31** | 0.31 | 0.30 | 15.2 | 0.55 |
+| | model, summer run from 15 June | 0.46 | **0.47** | 0.44 | 0.38 | 5.1 | 0.86 |
+| | model, z-sigma run from 15 June | 0.36 | **0.33** | 0.28 | 0.23 | 12.9 | 0.69 |
 | | CMEMS | 0.55 | **0.56** | 0.51 | 0.42 | 6.4 | 0.85 |
 
 *Mean Liu-Weisberg skill over the segments of each deployment, with the separation at 24 hours and the ratio of the simulated to the observed path length, both as means over the segments at a windage of 1 per cent. The observed tracks cover 13.3 km in 24 hours in May and 26.9 km in July, in the mean.*
@@ -114,6 +116,8 @@ In May the two fields score alike at 1 per cent, 0.64 for the model and 0.67 for
 *As for May, for units 9 and 11 from 6 to 8 July.*
 
 In July the model scores 0.31 at 1 per cent and CMEMS 0.56, the model falling below CMEMS in 10 of the 12 segments and equal to it, at zero, in one, and the separation after 24 hours is 15 km for the model against 6 km for CMEMS. The windage changes the skill of the model by 0.03 at most, so that the departure lies in the current and not in the treatment of the wind.
+
+Two runs started on 15 June bear on the length of the spin-up. The summer renewal run, on the stretched sigma layers of the working configuration ([harbour_renewal_2026.md](harbour_renewal_2026.md)), is three weeks into its course at the July deployment and scores 0.47 at 1 per cent, with a separation of 5.1 km after 24 hours, close to CMEMS. The run of the same start on z-sigma layers (Section 6) scores 0.33 with 12.9 km, close to the short run. Both carry a mean northward velocity of −0.17 to −0.18 m/s along the tracks, against −0.24 m/s observed and −0.19 m/s in CMEMS, and differ in the path of the particles rather than in the mean drift, the z-sigma run covering 0.69 of the observed path against 0.86. The longer spin-up therefore suggests an account of part of the July departure on stretched sigma layers, an improvement that a run of the same length on z-sigma layers does not share.
 
 ### Velocity along the tracks
 
@@ -177,7 +181,7 @@ The shelf current of CMEMS enters the model through the sea level, by the weakly
 
 ## 6. Temperature of the sensors
 
-The temperature recorded by the units is compared with the model and with CMEMS by `scripts/drifter_temperature_2026.py`. Units 9 and 11 enter fix by fix over their drifting parts inside domain B, 106 fixes on 20 and 21 May and 227 from 6 to 8 July, and unit 12 enters as an hourly series at its mooring, 36.006 N, 14.431 E, in 50 m of water, from 21 July to 31 October. The model temperature is read from the partitioned maps of three runs by `extract_profiles_map.py`, namely the short runs of the deployments, started cold from the CMEMS fields on 17 May and on 3 July, and the summer renewal run, started on 15 June and continued from its restart of 25 June ([harbour_renewal_2026.md](harbour_renewal_2026.md)), which covers the July deployment and unit 12 up to 15 September. The top layer, whose centre lies some 0.25 m below the surface at the mooring, is taken together with the temperature interpolated to 1, 2, 5 and 10 m, since the depth of the sensor is not established. The CMEMS reference is the hourly mean of the surface level, at about 1 m, of the Mediterranean analysis-forecast product (`cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m`, downloaded by `download_cmems_hindcast.py --temperature-hourly`), interpolated to the fixes. Along the May track the product is masked near the coast and covers 26 of the fixes.
+The temperature recorded by the units is compared with the model and with CMEMS by `scripts/drifter_temperature_2026.py`. Units 9 and 11 enter fix by fix over their drifting parts inside domain B, 106 fixes on 20 and 21 May and 227 from 6 to 8 July, and unit 12 enters as an hourly series at its mooring, 36.006 N, 14.431 E, in 50 m of water, from 21 July to 31 October. The model temperature is read from the partitioned maps of four runs by `extract_profiles_map.py`, namely the short runs of the deployments, started cold from the CMEMS fields on 17 May and on 3 July, the summer renewal run, started on 15 June and continued from its restart of 25 June ([harbour_renewal_2026.md](harbour_renewal_2026.md)), which covers the July deployment and unit 12 up to 15 September, and a run of 15 June to 11 July on z-sigma layers, described at the end of this section. The top layer, whose centre lies some 0.25 m below the surface at the mooring, is taken together with the temperature interpolated to 1, 2, 5 and 10 m, since the depth of the sensor is not established. The CMEMS reference is the hourly mean of the surface level, at about 1 m, of the Mediterranean analysis-forecast product (`cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m`, downloaded by `download_cmems_hindcast.py --temperature-hourly`), interpolated to the fixes. Along the May track the product is masked near the coast and covers 26 of the fixes.
 
 | Window | Source | Level | Fixes or hours | Bias (°C) | RMSE (°C) | R |
 |---|---|---|---|---|---|---|
@@ -186,6 +190,7 @@ The temperature recorded by the units is compared with the model and with CMEMS 
 | 6–8 July, units 9 and 11 | CMEMS | surface level | 227 | +0.57 | 1.01 | 0.41 |
 | | short run, from 3 July | top layer | 227 | −0.94 | 1.36 | −0.12 |
 | | summer run, from 15 June | top layer | 227 | −4.28 | 4.75 | −0.20 |
+| | z-sigma run, from 15 June | top layer | 227 | −1.46 | 1.99 | −0.30 |
 | 21 July–15 September, unit 12, hourly | CMEMS | surface level | 1336 | +0.70 | 0.81 | 0.91 |
 | | summer run, from 15 June | top layer | 1336 | −4.24 | 4.28 | 0.72 |
 | | summer run, from 15 June | 5 m | 1336 | −4.95 | 4.99 | 0.67 |
@@ -199,7 +204,22 @@ The temperature recorded by the units is compared with the model and with CMEMS 
 
 The record of unit 12 follows CMEMS closely over its three months, at a correlation of 0.99 over the whole record and 0.91 within the period of the model, with CMEMS warmer by 0.6 to 0.7 °C. The mean daily cycle of the sensor has a range of 0.70 °C with its maximum at 13 to 14 UTC, against 0.71 °C at 15 UTC in CMEMS and 0.43 °C at 15 UTC in the top layer of the model, and on 6 July, under a wind of 1 to 2 m/s, units 9 and 11 warmed to 28 to 30 °C against 26 to 27 °C in CMEMS and 25 °C in the short run. The sensors therefore suggest a measurement within the uppermost decimetres, where the diurnal warming under calm conditions exceeds that of a layer of 1 m, and the model is colder at every depth tested, so the depth of the sensor does not account for the departure of the model.
 
-The short runs depart from the sensors by −0.2 °C in May and −0.9 °C in July, of the order of the cold bias of 1.4 °C of the top layer against the BLUE buoy in the hindcast of 2025. The summer run is colder by 4.2 to 4.3 °C at the drifting units and at the mooring alike. At the BLUE station of the run its top layer falls from 24.2 °C on 25 June to 21.2 °C on 10 July and then rises to 25.6 °C by mid-September, while its bottom layer warms from 16.3 to 19.0 °C, so the departure forms within the first three weeks after the restart and the heat of the surface is carried down the column. The summer run and the short run of July share the numerics, the boundary forcing and the ERA5 surface forcing, whose units were verified, and differ in the length of the run and in its initial state, so the departure is attributed to the accumulation over weeks of a deficit in the surface heat budget or an excess of vertical mixing that the short runs also carry. Its cause is left open. The temperature of the renewal runs, and the stratification that bears on the exchange across the mouths in summer, carry this departure.
+The short runs depart from the sensors by −0.2 °C in May and −0.9 °C in July, of the order of the cold bias of 1.4 °C of the top layer against the BLUE buoy in the hindcast of 2025. The summer run is colder by 4.2 to 4.3 °C at the drifting units and at the mooring alike. At the BLUE station of the run its top layer falls from 24.2 °C on 25 June to 21.2 °C on 10 July and then rises to 25.6 °C by mid-September, while its bottom layer warms from 16.3 to 19.0 °C, so the departure forms within the first three weeks after the restart and the heat of the surface is carried down the column. The summer run and the short run of July share the numerics, the boundary forcing and the ERA5 surface forcing, whose units were verified, and differ in the length of the run and in its initial state, so the departure is attributed to the accumulation over weeks of a deficit in the surface heat budget or an excess of vertical mixing that the short runs also carry. The temperature of the renewal runs, and the stratification that bears on the exchange across the mouths in summer, carry this departure.
+
+A run of 15 June to 11 July 2026 tests the vertical discretisation as a source of the departure. It repeats the start, the forcing and the physical settings of the summer run on z-sigma layers (`build_hindcast_v02.py --vertical zsigma`, layerType 2 of FM), five sigma layers following the surface above z-layers 1 m thick down to −10 m and thickening by a factor of 1.2 below, so that the layers beneath the surface stay level over the slopes of the plateau. On these layers the time step fell to 0.2 s on 19 June over a shoal off Żonqor Point, on the south-east coast of Malta, where a transition triangle of the mesh spans 15 m of bed between nodes some 120 m apart. Within 1.5 km of 14.586 E, 35.855 N the bed levels of the run were limited to a ratio |h1 − h2| / (h1 + h2) of 0.3 along each edge, the measure of Beckmann and Haidvogel (1993) for the error of the pressure gradient on layers that follow the bed, by `scripts/limit_bed_slope.py`, which moved 115 nodes by up to 14 m, and the run then completed at a mean step of 9.9 s.
+
+| Day | Summer run, stretched sigma (°C) | z-sigma run (°C) |
+|---|---|---|
+| 16 June | −2.05 | −1.09 |
+| 22 June | −4.31 | −1.92 |
+| 30 June | −5.94 | −1.68 |
+| 3 July | −3.53 | +0.22 |
+| 7 July | −4.97 | −1.00 |
+| 10 July | −4.00 | −0.74 |
+
+*Daily mean of the top layer minus the CMEMS surface level on the same day, median over the output stations of each run. The summer run is joined across its restart of 25 June.*
+
+On z-sigma layers the top layer stays 1 to 2 °C below CMEMS over the whole run, with no accumulation, while on stretched sigma layers the departure grows to 6 °C by 30 June. At the BLUE station it lies between −1.1 and −2.4 °C against −6.5 °C at most, and at the drifting units of July the bias is −1.5 °C against −4.3 °C, of the order of the short run. At BLUE on 8 July at 12 UTC the z-sigma run holds 24.4 °C nearly uniform over the upper 12 m, against 20.8 °C at the surface of the summer run and, in CMEMS, 26.3 °C at 1 m falling to 20.1 °C at 23 m. The comparison suggests that the stretched sigma layers over the slopes account for the larger part of the accumulated cooling, and that the remaining departure of 1 to 2 °C, with an upper layer mixed deeper than in CMEMS, lies in the vertical mixing or in the surface fluxes. The currents of the same run score below those of the summer run at the drifters (Section 5), so that the discretisation which retains the heat of the surface does not reproduce the shelf current of July.
 
 ## 7. Matters for the group
 
@@ -208,6 +228,8 @@ The short runs depart from the sensors by −0.2 °C in May and −0.9 °C in Ju
 3. Whether further deployments are planned, in particular inside the harbours, where the circulation of the model remains untested.
 
 ## References
+
+Beckmann, A. and Haidvogel, D. B. (1993). Numerical simulation of flow around a tall isolated seamount. Part I: Problem formulation and model accuracy. Journal of Physical Oceanography 23, 1736–1753.
 
 Ernst, L. (ed.) (2026). University of Malta tracks marine debris with Satlink drifters. Environment Coastal and Offshore (ECO) Magazine, 24 September 2026. https://ecomagazine.com/news/research/university-of-malta-tracks-marine-debris-with-satlink-drifters/
 
