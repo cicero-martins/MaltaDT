@@ -5,7 +5,9 @@ nearest is found among the faces owned by each partition, and the profile of
 the current components, salinity and temperature over the layers is read at
 the map time nearest to the time of the point, together with the water level,
 the water depth and the wind at that face. The layer interfaces are kept as
-sigma, so that the depth of a layer follows from the level and the depth.
+sigma, so that the depth of a layer follows from the level and the depth. A run
+on z-sigma layers (layerType 2) writes no sigma coordinate, and the elevation
+of the layer centres (mesh2d_flowelem_zcc) is read in its place.
 
 The script needs xarray and netCDF4 alone, so that it runs on simit-server,
 where the map files stay, and only the profiles are transferred.
@@ -31,7 +33,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-PROFILES = ("mesh2d_ucx", "mesh2d_ucy", "mesh2d_sa1", "mesh2d_tem1")
+PROFILES = ("mesh2d_ucx", "mesh2d_ucy", "mesh2d_sa1", "mesh2d_tem1", "mesh2d_flowelem_zcc")
 SCALARS = ("mesh2d_s1", "mesh2d_waterdepth", "mesh2d_windx", "mesh2d_windy")
 TURBULENCE = ("mesh2d_vicwws",)                    # at the layer interfaces
 
@@ -102,10 +104,11 @@ def main(argv=None) -> int:
                 out.setdefault(key, np.full(n, np.nan))[idx] = sub[v].values[inv]
             if not series:
                 out.setdefault("map_time", np.full(n, np.datetime64("NaT"), "datetime64[ns]"))[idx] = times.values[ti]
-            sigma = ds["mesh2d_layer_sigma"].values
-            interfaces = ds["mesh2d_interface_sigma"].values
+            sigma = ds["mesh2d_layer_sigma"].values if "mesh2d_layer_sigma" in ds else None
+            interfaces = ds["mesh2d_interface_sigma"].values if "mesh2d_interface_sigma" in ds else None
         print(f"  {f.name}: {idx.size} points on {faces.size} faces", flush=True)
 
+    vertical = {} if sigma is None else dict(layer_sigma=("layer", sigma), interface_sigma=("interface", interfaces))
     lead = ("time",) if series else ()
     dims = {1: ("point",), 2: ("point", "layer")}
     fixed = ("face_x", "face_y", "bl", "map_time")
@@ -114,15 +117,14 @@ def main(argv=None) -> int:
              else lead + (("point", "interface") if k in TURBULENCE else dims[v.ndim - len(lead)]), v)
          for k, v in out.items()},
         coords=dict(time=("time", times.values[steps]) if series else ("point", pts.time.values),
-                    lon=("point", pts.lon.values), lat=("point", pts.lat.values),
-                    layer_sigma=("layer", sigma), interface_sigma=("interface", interfaces)))
+                    lon=("point", pts.lon.values), lat=("point", pts.lat.values), **vertical))
     for c in pts.columns:
         if c not in ("time", "lon", "lat"):
             res[c] = ("point", pts[c].values)
     res.attrs["source"] = f"partitioned map of {args.case.name}, extract_profiles_map.py"
     path = args.out or args.case / "output" / f"{args.case.name}_profiles.nc"
     res.to_netcdf(path)
-    print(f"{n} points, {sigma.size} layers" + (f", {steps.size} times" if series else "") + f", written to {path}")
+    print(f"{n} points, {out['mesh2d_tem1'].shape[-1]} layers" + (f", {steps.size} times" if series else "") + f", written to {path}")
     return 0
 
 
