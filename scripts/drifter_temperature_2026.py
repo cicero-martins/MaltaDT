@@ -19,8 +19,10 @@ averaged by hour of the day in UTC).
 
     python drifter_temperature_2026.py --profiles <dir>
 
-<dir> holds prof_may_short.nc, prof_jul_short.nc, prof_jul_ren2.nc and
-prof_u12_ren2.nc. Output: data/processed/drifter_temperature_2026.csv,
+<dir> holds prof_may_short.nc, prof_jul_short.nc, prof_jul_ren2.nc,
+prof_jul_zs.nc and prof_u12_ren2.nc. The last July run is that of 15 June to
+11 July on z-sigma layers, whose profiles carry the elevation of the layer
+centres in place of sigma, with the layers below the bed left empty. Output: data/processed/drifter_temperature_2026.csv,
 figures/drifter_temperature_2026.png.
 """
 from __future__ import annotations
@@ -42,22 +44,27 @@ FIGURE = ROOT / "figures/drifter_temperature_2026.png"
 DEPTHS = (1.0, 2.0, 5.0, 10.0)
 RUNS = {"may": {"short run, cold start 17 May": "prof_may_short.nc"},
         "jul": {"short run, cold start 3 July": "prof_jul_short.nc",
-                "summer run, from 15 June": "prof_jul_ren2.nc"}}
+                "summer run, from 15 June": "prof_jul_ren2.nc",
+                "z-sigma run, from 15 June": "prof_jul_zs.nc"}}
 U12_RUN = ("summer run, from 15 June", "prof_u12_ren2.nc")
 
 
 def model_temperature(ds: xr.Dataset) -> dict:
     """Top layer and temperature at DEPTHS below the surface, over the leading dimensions."""
     tem = ds.mesh2d_tem1.values                    # (..., layer), layer 0 at the bed
-    sigma = ds.layer_sigma.values                  # -1 at the bed, 0 at the surface
-    h = ds.mesh2d_waterdepth.values[..., None]
-    zc = -sigma * h                                # depth of each layer centre below the surface
+    if "mesh2d_flowelem_zcc" in ds:                # z-sigma, layers below the bed empty
+        zc = ds.mesh2d_s1.values[..., None] - ds.mesh2d_flowelem_zcc.values
+    else:
+        sigma = ds.layer_sigma.values              # -1 at the bed, 0 at the surface
+        h = ds.mesh2d_waterdepth.values[..., None]
+        zc = -sigma * h                            # depth of each layer centre below the surface
     out = {"top layer": tem[..., -1]}
     for d in DEPTHS:
         # depth increases from the top layer down, so the layers are reversed for interp
         flat_t, flat_z = tem.reshape(-1, tem.shape[-1]), zc.reshape(-1, zc.shape[-1])
-        v = np.array([np.interp(d, z[::-1], t[::-1], left=np.nan, right=np.nan) if np.isfinite(t).all()
-                      else np.nan for z, t in zip(flat_z, flat_t)])
+        v = np.array([np.interp(d, z[ok][::-1], t[ok][::-1], left=np.nan, right=np.nan) if ok.sum() > 1
+                      else np.nan for z, t in zip(flat_z, flat_t)
+                      for ok in [np.isfinite(t) & np.isfinite(z)]])
         out[f"{d:g} m"] = v.reshape(tem.shape[:-1])
     out["depth of the top layer centre"] = zc[..., -1]
     return out
@@ -161,7 +168,7 @@ def main() -> int:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     col = {"sensor": "k", "CMEMS, surface level": "#eb6834", "top layer": "#2a78d6", "2 m": "#7b4fc4",
-           "summer": "#2a78d6", "short": "#27ae60"}
+           "summer": "#2a78d6", "short": "#27ae60", "z-sigma": "#c0392b"}
     fig = plt.figure(figsize=(14, 10), layout="constrained")
     gs = fig.add_gridspec(3, 3)
     ax = fig.add_subplot(gs[0, :])
@@ -182,7 +189,7 @@ def main() -> int:
             ax.plot(q.time, q.sst, mk, ms=3, color="k", label=f"unit {b} sensor")
         ax.plot(p.time, p["CMEMS, surface level"], ".", ms=3, color=col["CMEMS, surface level"], label="CMEMS")
         for lab in RUNS[dep]:
-            c = col["summer"] if lab.startswith("summer") else col["short"]
+            c = col["summer"] if lab.startswith("summer") else col["z-sigma"] if lab.startswith("z-sigma") else col["short"]
             ax.plot(p.time, p[f"{lab}: top layer"], ".", ms=3, color=c, label=f"model, {lab}, top layer")
         ax.set_ylabel("temperature (°C)"); ax.grid(alpha=0.3); ax.legend(fontsize=7, ncol=2)
         ax.set_title(title, loc="left", fontsize=10)
