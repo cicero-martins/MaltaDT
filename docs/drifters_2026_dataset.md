@@ -80,6 +80,16 @@ Each deployment is covered by its own three-dimensional run in the working confi
 
 *Wall-clock times of the two runs made side by side on the first socket, with a run of 8 cores of another project on the second, against 0.38 h per simulated day measured on the working configuration with the server otherwise idle. The map output at 30 minutes occupies 7.6 and 9.1 GB.*
 
+Three runs of the July window repeat the short run with one element of the forcing changed, the wind and pressure, the condition at the open boundary and the coupling with SWAN (Section 5).
+
+| Variant of the July run | Case | FM on simit-server, 12 cores |
+|---|---|---|
+| ICON-2I wind and pressure | `v03_3d20s_0703_0709_uv_thd_icon2i_2026` | 1.03 h |
+| prescribed level at the boundary | `v03_3d20s_0703_0709_uv_thd_wlb_2026` | 1.50 h |
+| prescribed level, coupled with SWAN | `v03_3d20s_0703_0709_uv_thd_wlb_swan_2026` | 2.83 h |
+
+*Runs made one after the other on the first socket, at mean time steps of 13.0, 9.0 and 9.4 s.*
+
 The CMEMS Mediterranean reanalysis does not extend to 2026, so the boundary fields come from the analysis and forecast product, the sea surface height at 15 minutes and the daily currents, salinity and temperature (`cmems_mod_med_phy-{cur,sal,tem}_anfc_4.2km_P1D-m`), selected in `scripts/download_cmems_hindcast.py` by `--product anfc`. The hourly surface currents of the same product (`cmems_mod_med_phy-cur_anfc_4.2km-2D_PT1H-m`) are downloaded with `--surface-hourly` as the reference field of the evaluation. ERA5 covers both windows, and the BLUE record of current, wind, waves and pressure covers both.
 
 The runs of the renewal of the harbours, in winter and in summer, are separate and longer ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 9).
@@ -179,6 +189,54 @@ The top layer of the model carries a southward current at both stations, −0.12
 
 The shelf current of CMEMS enters the model through the sea level, by the weakly reflective (Riemann) boundary, and through the daily current as an advective velocity at the boundary. The wind of ERA5 that forces the model agrees with the wind recorded at the BLUE buoy over the drifting part of each deployment, a ratio of mean speeds of 0.99 in May and 0.96 in July, a correlation of the hourly speeds of 0.63 and 0.85, and mean vectors within 0.6 m/s, before any correction of the buoy anemometer to 10 m, and CMEMS reproduces the drift under an atmospheric forcing of the same origin, so that the offshore wind does not account for the loss. Nor does the horizontal resolution of the model, since the July tracks cross cells of 480 to 1920 m, 1920 m at most fixes, over depths of 67 to 157 m, finer than the 4.2 km of CMEMS, and the top layer of 1 per cent of the column is some 1.3 m thick at the median depth of 132 m, close to the uppermost level of CMEMS near 1 m. The southward current of CMEMS east of Malta is surface-intensified, −0.22 m/s at 1 m on 3 July against −0.03 m/s as a mean over the column, so that the start of the model from rest withholds mainly a surface flow that the wind and the density field may establish within the three days of spin-up, the southward current at the two stations on 6 July showing that it does so in part. Whether the departure off the north-east coast lies in the response of the upper layers to the wind, in the forcing at the boundary, or in a spin-up longer than three days is not resolved by these two runs. The renewal of the harbours rests on the currents inside and next to the harbours rather than on the shelf flow east of Malta, which the drifters sample, so that the result bears on the renewal runs through their exchange with the shelf at the mouths.
 
+### Wind, open boundary and surface waves
+
+Three runs repeat the short run of July, from 3 to 9 July, with one element changed in each, and are scored against the same 12 segments by `drifter_skill_2026.py --case <case> --label <label>`, the particles taking the ERA5 wind for the windage in every case so that the runs differ in the current alone.
+
+1. **ICON-2I.** The 10 m wind and the sea-level pressure of ICON-2I, the limited-area configuration of the ICON model run by ItaliaMeteo at 0.025° by 0.02° (about 2.2 km) over Italy and the central Mediterranean, take the place of ERA5. The fields come from the historical forecast archive of Open-Meteo (CC BY 4.0), which joins the first hours of successive forecasts into a continuous series, and are placed on a grid over domain B by `build_icon2i_forcing.py`. That archive holds no downward longwave radiation, so the heat fluxes remain those of ERA5.
+2. **Prescribed level.** The CMEMS level is imposed in full along the open boundary (`build_hindcast_v02.py --water-level-boundary`) in place of the weakly reflective (Riemann) condition, which receives half the CMEMS height as the incoming wave. The daily CMEMS current enters as before. Such a boundary reflects outgoing long waves ([open_boundary_pulse_test.md](open_boundary_pulse_test.md)), which bears on the seiche band and not on currents over days.
+3. **Prescribed level with SWAN.** The second run coupled with SWAN every 600 s (`build_swan_case.py`), on nested grids of 1200 and 250 m with spectra from the CMEMS wave product at the outer boundary, Komen whitecapping, JONSWAP bed friction and wave forces in three dimensions, in the configuration of StagnoneDT. The coupled run does not complete in FM 2026.01 with the Riemann boundary, so the waves are tested against the run with the prescribed level and not against the short run.
+
+The wind of ICON-2I, of ICON-EU (Deutscher Wetterdienst, about 7 km) and of IFS (ECMWF, 0.25°), from the same archive, was compared with ERA5 and with the anemometers of the BLUE buoy and of the PORTO stations of Kordin and Msida over the window of each run by `compare_wind_models_2026.py` (`data/processed/wind_models_2026.csv`).
+
+| Window | Site | ERA5 | ICON-2I | ICON-EU | IFS |
+|---|---|---|---|---|---|
+| May | BLUE | 0.91 | 1.00 | 0.83 | 0.89 |
+| | Kordin | 1.00 | 0.58 | 0.58 | 0.94 |
+| | Msida | 1.64 | 0.98 | 0.94 | 1.53 |
+| | drifter tracks, against ERA5 | 1 | 0.95 | 0.75 | 0.91 |
+| July | BLUE | 0.92 | 0.79 | 0.78 | 0.88 |
+| | Kordin | 0.92 | 0.49 | 0.59 | 0.88 |
+| | Msida | 1.60 | 0.92 | 1.02 | 1.51 |
+| | drifter tracks, against ERA5 | 1 | 0.93 | 0.83 | 0.95 |
+
+*Ratio of the mean hourly wind speed of each model to the recorded one, 123 to 168 hours at each site, without correction for the height of the anemometers. Sea points take the nearest sea cell of each model. Along the drifter tracks no wind is recorded and the models are compared with ERA5.*
+
+Offshore, at BLUE, ICON-2I gives 0.79 of the recorded wind in July against 0.92 for ERA5, and along the July tracks it carries a mean eastward component 0.56 m/s weaker than ERA5. At Msida, at the head of Marsamxett, ICON-2I and ICON-EU give 0.92 to 1.02 of the recorded wind against 1.60 to 1.64 for ERA5 and IFS, the two global models resolving neither the sheltering of the inner basins nor the height of the station.
+
+| Run | Windage 0 | 1 % | 2 % | 3 % | Separation at 24 h, 1 % (km) | Simulated over observed path, 1 % | Mean eastward (m/s) | Mean northward (m/s) | Mean speed (m/s) |
+|---|---|---|---|---|---|---|---|---|---|
+| observed | | | | | | | 0.09 | −0.24 | 0.29 |
+| short run, ERA5, Riemann boundary | 0.28 | **0.31** | 0.31 | 0.30 | 15.2 | 0.55 | 0.05 | −0.06 | 0.11 |
+| ICON-2I wind and pressure | 0.14 | **0.19** | 0.23 | 0.24 | 18.3 | 0.52 | 0.03 | 0.00 | 0.10 |
+| prescribed level at the boundary | 0.40 | **0.40** | 0.37 | 0.33 | 11.0 | 0.70 | 0.08 | −0.11 | 0.17 |
+| prescribed level, coupled with SWAN | 0.34 | **0.37** | 0.36 | 0.32 | 12.3 | 0.61 | 0.06 | −0.08 | 0.14 |
+| CMEMS | 0.55 | **0.56** | 0.51 | 0.42 | 6.4 | 0.85 | 0.06 | −0.19 | 0.24 |
+
+*Mean Liu-Weisberg skill over the 12 segments of July, separation and path ratio as in the first table of this section, and velocity along the tracks over 222 fix intervals as in the second.*
+
+![Mean surface current and skill of the variants of the July run](../figures/drifter_forcing_variants_2026_jul.png)
+
+*Mean surface current from 6 July 08:21 to 8 July 17:21 UTC in CMEMS (a), the short run (b) and its three variants (c to e), with the observed tracks in red, and the mean Liu-Weisberg skill against the windage (f). Produced by `scripts/drifter_forcing_variants_2026.py`.*
+
+With the wind and pressure of ICON-2I the skill falls from 0.31 to 0.19 and the southward current along the tracks, 0.06 m/s in the short run, vanishes. The weaker offshore wind of ICON-2I is consistent with that loss, and the closer agreement of ICON-2I at Msida bears on the circulation inside the basins rather than on the shelf, so the result supports the retention of ERA5 for the offshore forcing.
+
+With the level prescribed at the boundary the skill rises from 0.31 to 0.40, the separation after 24 hours falls from 15.2 to 11.0 km and the southward current along the tracks nearly doubles, to 0.11 m/s. The mean field (d) carries a stronger south-eastward flow north and east of Malta, closer to CMEMS, while south of 35.85 N, along the southern part of the tracks, it remains weak, and the southward jet west of Malta, stronger than in CMEMS in the short run, is reduced. Under the Riemann condition the model sets the outgoing part of the level at the boundary, and with it the slope of the level along the boundary and the geostrophic flow that this slope carries, whereas a prescribed level imposes that slope from CMEMS. The result suggests that part of the shelf flow which the short run lacks enters through the level at the boundary, in the same direction as the gain of 0.01 to 0.03 m/s in the column east of Malta when the depth-mean CMEMS current was added to the Riemann value ([hfr_calypso_validation.md](hfr_calypso_validation.md)). The gain of 0.09 is smaller than the 0.16 gained by three weeks of spin-up in the summer run.
+
+The coupling with SWAN lowers the skill from 0.40 to 0.37 and the southward current from 0.11 to 0.08 m/s, and cools the top layer at the units by 0.9 °C while the water at 10 m warms by 0.3 °C (Section 6), which suggests that the wave forcing mixes the upper layer deeper and spreads the wind stress over a thicker layer. SWAN gives a mean significant height of 0.40 m and a mean period of 3.9 s east of Malta from 6 to 9 July, against 0.52 m in the CMEMS wave product. The map output of the coupled run is the generalised Lagrangian mean velocity (`EulerVelocities = 0`), which includes the Stokes drift, and the Stokes drift of FM in three dimensions is uniform over the column, the mass flux of the waves divided by the depth, some 0.001 m/s in the mean east of Malta against 0.04 m/s at the surface in CMEMS. The Lagrangian and Eulerian top-layer currents of the run therefore give the same skill within 0.001, and the surface Stokes drift that acts on the units is not represented by the coupled model, the CMEMS product remaining the reference for it.
+
+Of the elements tested on the July window, the condition on the level at the boundary moves the skill most, by 0.09, while the wind of ICON-2I lowers it by 0.12 and the waves by 0.03. None of them closes the departure from CMEMS, and the spin-up remains the largest single contribution identified.
+
 ## 6. Temperature of the sensors
 
 The temperature recorded by the units is compared with the model and with CMEMS by `scripts/drifter_temperature_2026.py`. Units 9 and 11 enter fix by fix over their drifting parts inside domain B, 106 fixes on 20 and 21 May and 227 from 6 to 8 July, and unit 12 enters as an hourly series at its mooring, 36.006 N, 14.431 E, in 50 m of water, from 21 July to 31 October. The model temperature is read from the partitioned maps of four runs by `extract_profiles_map.py`, namely the short runs of the deployments, started cold from the CMEMS fields on 17 May and on 3 July, the summer renewal run, started on 15 June and continued from its restart of 25 June ([harbour_renewal_2026.md](harbour_renewal_2026.md)), which covers the July deployment and unit 12 up to 15 September, and a run of 15 June to 11 July on z-sigma layers, described at the end of this section. The top layer, whose centre lies some 0.25 m below the surface at the mooring, is taken together with the temperature interpolated to 1, 2, 5 and 10 m, since the depth of the sensor is not established. The CMEMS reference is the hourly mean of the surface level, at about 1 m, of the Mediterranean analysis-forecast product (`cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m`, downloaded by `download_cmems_hindcast.py --temperature-hourly`), interpolated to the fixes. Along the May track the product is masked near the coast and covers 26 of the fixes.
@@ -191,6 +249,9 @@ The temperature recorded by the units is compared with the model and with CMEMS 
 | | short run, from 3 July | top layer | 227 | −0.94 | 1.36 | −0.12 |
 | | summer run, from 15 June | top layer | 227 | −4.28 | 4.75 | −0.20 |
 | | z-sigma run, from 15 June | top layer | 227 | −1.46 | 1.99 | −0.30 |
+| | short run, ICON-2I wind and pressure | top layer | 227 | −0.59 | 1.20 | −0.30 |
+| | short run, prescribed level at the boundary | top layer | 227 | −0.89 | 1.31 | +0.04 |
+| | short run, prescribed level, coupled with SWAN | top layer | 227 | −1.78 | 2.43 | −0.57 |
 | 21 July–15 September, unit 12, hourly | CMEMS | surface level | 1336 | +0.70 | 0.81 | 0.91 |
 | | summer run, from 15 June | top layer | 1336 | −4.24 | 4.28 | 0.72 |
 | | summer run, from 15 June | 5 m | 1336 | −4.95 | 4.99 | 0.67 |
@@ -221,6 +282,8 @@ A run of 15 June to 11 July 2026 tests the vertical discretisation as a source o
 
 On z-sigma layers the top layer stays 1 to 2 °C below CMEMS over the whole run, with no accumulation, while on stretched sigma layers the departure grows to 6 °C by 30 June. At the BLUE station it lies between −1.1 and −2.4 °C against −6.5 °C at most, and at the drifting units of July the bias is −1.5 °C against −4.3 °C, of the order of the short run. At BLUE on 8 July at 12 UTC the z-sigma run holds 24.4 °C nearly uniform over the upper 12 m, against 20.8 °C at the surface of the summer run and, in CMEMS, 26.3 °C at 1 m falling to 20.1 °C at 23 m. The comparison suggests that the stretched sigma layers over the slopes account for the larger part of the accumulated cooling, and that the remaining departure of 1 to 2 °C, with an upper layer mixed deeper than in CMEMS, lies in the vertical mixing or in the surface fluxes. The currents of the same run score below those of the summer run at the drifters (Section 5), so that the discretisation which retains the heat of the surface does not reproduce the shelf current of July.
 
+The three variants of the short run of July (Section 5) bear on the remaining departure of the short runs. The prescribed level at the boundary leaves the temperature at the units unchanged, −0.89 against −0.94 °C. With the wind of ICON-2I, weaker offshore than ERA5, the bias falls to −0.59 °C, and with the coupling with SWAN it grows to −1.78 °C at the top layer while at 10 m it falls from −3.02 to −2.76 °C, a redistribution of heat over the upper 10 m. Both responses are consistent with a departure of the upper layer governed in part by the vertical mixing, which a weaker wind reduces and the waves increase.
+
 ## 7. Matters for the group
 
 1. The model of the units, their draft and the depth of the temperature sensor, which set the windage to be applied and the layer of the model to which the temperature compares. If the units are OceanWave buoys, their records of wave height, period and direction along the tracks, which would give the Stokes drift where the units drift.
@@ -234,5 +297,7 @@ Beckmann, A. and Haidvogel, D. B. (1993). Numerical simulation of flow around a 
 Ernst, L. (ed.) (2026). University of Malta tracks marine debris with Satlink drifters. Environment Coastal and Offshore (ECO) Magazine, 24 September 2026. https://ecomagazine.com/news/research/university-of-malta-tracks-marine-debris-with-satlink-drifters/
 
 Liu, Y. and Weisberg, R. H. (2011). Evaluation of trajectory modeling in different dynamic regions using normalized cumulative Lagrangian separation. Journal of Geophysical Research 116, C09013.
+
+Open-Meteo (2026). Historical Forecast API. https://open-meteo.com/en/docs/historical-forecast-api
 
 Xeos by Satlink (2025). OceanWave Buoy, small wave monitoring buoy for accurate wave data. Product brochure. https://xeostech.com/sites/default/files/2025-03/OceanWave%20Brochure.pdf
