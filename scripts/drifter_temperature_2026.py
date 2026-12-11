@@ -20,9 +20,12 @@ averaged by hour of the day in UTC).
     python drifter_temperature_2026.py --profiles <dir>
 
 <dir> holds prof_may_short.nc, prof_jul_short.nc, prof_jul_ren2.nc,
-prof_jul_zs.nc and prof_u12_ren2.nc. The last July run is that of 15 June to
-11 July on z-sigma layers, whose profiles carry the elevation of the layer
-centres in place of sigma, with the layers below the bed left empty. Output: data/processed/drifter_temperature_2026.csv,
+prof_jul_zs.nc, prof_jul_icon2i.nc, prof_jul_wlb.nc, prof_jul_wlb_swan.nc and
+prof_u12_ren2.nc. The z-sigma run is that of 15 June to 11 July, whose profiles
+carry the elevation of the layer centres in place of sigma, with the layers
+below the bed left empty. The last three July runs repeat the short run with
+one element of the forcing changed and enter the table alone. Output:
+data/processed/drifter_temperature_2026.csv,
 figures/drifter_temperature_2026.png.
 """
 from __future__ import annotations
@@ -45,7 +48,14 @@ DEPTHS = (1.0, 2.0, 5.0, 10.0)
 RUNS = {"may": {"short run, cold start 17 May": "prof_may_short.nc"},
         "jul": {"short run, cold start 3 July": "prof_jul_short.nc",
                 "summer run, from 15 June": "prof_jul_ren2.nc",
-                "z-sigma run, from 15 June": "prof_jul_zs.nc"}}
+                "z-sigma run, from 15 June": "prof_jul_zs.nc",
+                "short run, ICON-2I wind and pressure": "prof_jul_icon2i.nc",
+                "short run, prescribed level at the boundary": "prof_jul_wlb.nc",
+                "short run, prescribed level, coupled with SWAN": "prof_jul_wlb_swan.nc"}}
+# Variants of the short run of July in one element of the forcing
+# (drifter_forcing_variants_2026.py), entered in the table and left out of the figure
+VARIANTS = ("short run, ICON-2I wind and pressure", "short run, prescribed level at the boundary",
+            "short run, prescribed level, coupled with SWAN")
 U12_RUN = ("summer run, from 15 June", "prof_u12_ren2.nc")
 
 
@@ -188,7 +198,7 @@ def main() -> int:
             q = p[p.buoy == b]
             ax.plot(q.time, q.sst, mk, ms=3, color="k", label=f"unit {b} sensor")
         ax.plot(p.time, p["CMEMS, surface level"], ".", ms=3, color=col["CMEMS, surface level"], label="CMEMS")
-        for lab in RUNS[dep]:
+        for lab in (r for r in RUNS[dep] if r not in VARIANTS):
             c = col["summer"] if lab.startswith("summer") else col["z-sigma"] if lab.startswith("z-sigma") else col["short"]
             ax.plot(p.time, p[f"{lab}: top layer"], ".", ms=3, color=c, label=f"model, {lab}, top layer")
         ax.set_ylabel("temperature (°C)"); ax.grid(alpha=0.3); ax.legend(fontsize=7, ncol=2)
