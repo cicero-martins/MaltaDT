@@ -237,6 +237,32 @@ The coupling with SWAN lowers the skill from 0.40 to 0.37 and the southward curr
 
 Of the elements tested on the July window, the condition on the level at the boundary moves the skill most, by 0.09, while the wind of ICON-2I lowers it by 0.12 and the waves by 0.03. None of them closes the departure from CMEMS, and the spin-up remains the largest single contribution identified.
 
+### Slope of the level across domain B
+
+The response to the condition at the boundary is examined through the slope of the level that sustains the geostrophic part of the shelf current. A current of 0.05 m/s across the 66 km of domain B corresponds to a difference of level of some 3 cm, within the agreement of 1 to 2 cm of the level of the model with CMEMS at single points, so that agreement at a point does not establish the slope. `scripts/level_slope_2026.py` averages the level over boxes along the four sides of domain B (west 14.05–14.15 E, east 14.90–15.00 E, both over 35.75–36.25 N; north 36.20–36.30 N and south 35.70–35.80 N, both over 14.10–14.95 E) and over a strip off the east coast of Malta crossed by the July units (14.60–14.70 E, 35.80–36.00 N), set against the eastern box over the same latitudes. The model faces are weighted by their area, the level is taken to the hour and filtered by a centred running mean of 25 hours, which removes the tide and the seiches of the plateau, and the difference between two boxes is converted to the geostrophic surface current normal to the line joining them. The runs start from a level uniform at zero (`waterLevIni = 0`), so that the slope inside the domain is built from the boundary.
+
+| Source | East − west, northward (m/s) | Strip off Malta − east, northward (m/s) | North − south, eastward (m/s) |
+|---|---|---|---|
+| CMEMS | −0.062 | −0.114 | +0.090 |
+| short run, Riemann boundary | −0.022 | −0.030 | +0.051 |
+| Riemann value with the depth-mean current | −0.026 | −0.039 | +0.066 |
+| hourly current at the boundary | −0.024 | −0.027 | +0.053 |
+| ICON-2I wind and pressure | −0.020 | −0.046 | +0.050 |
+| prescribed level at the boundary | −0.058 | −0.071 | +0.079 |
+| prescribed level, coupled with SWAN | −0.055 | −0.076 | +0.077 |
+| summer run, from 15 June | −0.013 | −0.009 | +0.048 |
+| z-sigma run, from 15 June | −0.023 | −0.046 | +0.086 |
+
+*Geostrophic surface current from the difference of the filtered level between boxes, mean from 6 July 08:00 to 8 July 18:00 UTC. The differences of level for CMEMS are −4.1, −2.7 and +4.4 cm. The runs with the Riemann value carrying the depth-mean current and with the hourly current at the boundary are those of [hfr_calypso_validation.md](hfr_calypso_validation.md).*
+
+![Geostrophic current from the slope of the level, July 2026](../figures/level_slope_2026_jul.png)
+
+*Geostrophic surface current from the slope of the level filtered over 25 hours, for the three pairs of boxes, in CMEMS and in the runs, from 3 to 9 July 2026. The drifting part of the deployment is shaded.*
+
+Under the Riemann condition the slope across the domain reaches some 55 per cent of that of CMEMS within the first day and then weakens, the east–west slope falling from −0.035 m/s on 6 July to −0.015 m/s on 8 July while that of CMEMS strengthens from −0.060 to −0.064 m/s, and the three variants with that condition behave alike. With the level prescribed the east–west slope holds 93 per cent of that of CMEMS, in part by construction since both boxes touch the boundary, and the slope across the interior strip holds 62 per cent, against 26 per cent under the Riemann condition. The boundary that lets outgoing long waves leave the domain therefore also lets the large-scale slope of the level relax, and the geostrophic flow carried by that slope is lost with it, which accounts for the gain in skill of the run with the level prescribed. In CMEMS the geostrophic current across the strip, −0.11 m/s, is some 60 per cent of the surface current along the tracks, −0.19 m/s, so that the remainder lies in the ageostrophic, wind-driven part of the flow.
+
+The summer run, started on 15 June, holds the weakest slope of all runs, −0.009 m/s across the strip, and the best skill at the drifters, with −0.17 to −0.18 m/s along the tracks. The gain of the longer spin-up therefore does not lie in the large-scale slope of the level, and whether it lies in the density field adjusted over weeks or in a narrower flow that the boxes do not resolve is left open.
+
 ## 6. Temperature of the sensors
 
 The temperature recorded by the units is compared with the model and with CMEMS by `scripts/drifter_temperature_2026.py`. Units 9 and 11 enter fix by fix over their drifting parts inside domain B, 106 fixes on 20 and 21 May and 227 from 6 to 8 July, and unit 12 enters as an hourly series at its mooring, 36.006 N, 14.431 E, in 50 m of water, from 21 July to 31 October. The model temperature is read from the partitioned maps of four runs by `extract_profiles_map.py`, namely the short runs of the deployments, started cold from the CMEMS fields on 17 May and on 3 July, the summer renewal run, started on 15 June and continued from its restart of 25 June ([harbour_renewal_2026.md](harbour_renewal_2026.md)), which covers the July deployment and unit 12 up to 15 September, and a run of 15 June to 11 July on z-sigma layers, described at the end of this section. The top layer, whose centre lies some 0.25 m below the surface at the mooring, is taken together with the temperature interpolated to 1, 2, 5 and 10 m, since the depth of the sensor is not established. The CMEMS reference is the hourly mean of the surface level, at about 1 m, of the Mediterranean analysis-forecast product (`cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m`, downloaded by `download_cmems_hindcast.py --temperature-hourly`), interpolated to the fixes. Along the May track the product is masked near the coast and covers 26 of the fixes.
