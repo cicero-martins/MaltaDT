@@ -25,6 +25,12 @@ cumulative length of the observed track, floored at zero.
 
 Usage:
     python drifter_skill_2026.py [--month may jul] [--stokes] [--figure]
+    python drifter_skill_2026.py --month jul --case <case> --label <label>
+
+With --case another run of the same window is scored in place of the working
+case, its readers and tracks written under outputs/drifters_2026/<label> and
+its metrics to drifter_skill_2026_<label>.csv, the reference CMEMS field being
+rebuilt there so that every variant is scored against the same segments.
 """
 
 from __future__ import annotations
@@ -373,7 +379,19 @@ def main(argv=None) -> int:
     ap.add_argument("--stokes", action="store_true",
                     help="add the CMEMS surface Stokes drift to both fields")
     ap.add_argument("--figure", action="store_true")
+    ap.add_argument("--case", default=None,
+                    help="score another run of the same window in place of the working case")
+    ap.add_argument("--label", default=None,
+                    help="with --case, write readers, tracks and metrics under this label")
     args = ap.parse_args(argv)
+    global OUT, METRICS, FIGURE
+    if args.case is not None:
+        if args.label is None or len(args.month) != 1:
+            ap.error("--case needs --label and one --month")
+        MONTHS[args.month[0]]["case"] = args.case
+        OUT = OUT / args.label
+        METRICS = METRICS.with_name(f"{METRICS.stem}_{args.label}.csv")
+        FIGURE = FIGURE.with_name(FIGURE.name.replace("{}", "{}_" + args.label))
     record = pd.read_csv(RECORD, parse_dates=["time"])
     record["deployment"] = record.deployment.fillna("")
     rows = []
