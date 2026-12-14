@@ -1,6 +1,6 @@
 # Renewal of the harbours in summer and winter 2026, tracers and particles
 
-*Tracer masses integrated by `scripts/tracer_mass_renewal.py` on simit-server and summarised by `scripts/tracer_renewal_times.py`. Currents and vertical diffusivity extracted by `scripts/extract_harbour_currents_3d.py --diffusivity`, particles run by `scripts/renewal_opendrift.py`, both on simit-server. Offline tracers of D-Water Quality built by `scripts/build_renewal_waq.py` and `scripts/build_waq_dispersion.py`, integrated by `scripts/renewal_waq_inlets.py` on simit-server and summarised by `scripts/waq_renewal_summary.py`. Figures drawn by `scripts/tracer_renewal_times.py --figure`, `scripts/figure_renewal_2026.py` and `scripts/waq_renewal_summary.py --figure`. Cases `v03_3d20s_0615_0915_uv_thd_ren2_2026` and `v03_3d20s_0101_0301_uv_thd_ren2_2026`. Model output, currents and particle files remain on simit-server and are not versioned.*
+*Tracer masses integrated by `scripts/tracer_mass_renewal.py` on simit-server and summarised by `scripts/tracer_renewal_times.py`. Currents and vertical diffusivity extracted by `scripts/extract_harbour_currents_3d.py --diffusivity`, particles run by `scripts/renewal_opendrift.py`, both on simit-server. Offline tracers of D-Water Quality built by `scripts/build_renewal_waq.py` and `scripts/build_waq_dispersion.py`, integrated by `scripts/renewal_waq_inlets.py` on simit-server and summarised by `scripts/waq_renewal_summary.py`. Figures drawn by `scripts/tracer_renewal_times.py --figure`, `scripts/figure_renewal_2026.py` and `scripts/waq_renewal_summary.py --figure`. Currents at the BLUE buoy and over domain B by `scripts/blue_currents_2026.py` and `scripts/summer_drift_map_2026.py`, each with an `--extract` step on simit-server. Cases `v03_3d20s_0615_0915_uv_thd_ren2_2026` and `v03_3d20s_0101_0301_uv_thd_ren2_2026`. Model output, currents and particle files remain on simit-server and are not versioned.*
 
 The renewal of the Grand Harbour and of Marsamxett is the principal question of the study ([research_question_and_literature.md](research_question_and_literature.md)). The two renewal runs of the working configuration, three months of summer and two of winter 2026, carry one passive tracer per harbour released after ten days of spin-up ([harbour_renewal_particles.md](harbour_renewal_particles.md), Section 9). The remaining fraction of each tracer gives the renewal time computed by D-Flow FM itself. Particles released by OpenDrift at the same instant and in the same polygons, in the currents and vertical diffusivity of the same runs, give the Lagrangian estimate, and the comparison of the two delimits the range within which the renewal time is known and the conditions under which the particle method holds.
 
@@ -8,7 +8,7 @@ The renewal of the Grand Harbour and of Marsamxett is the principal question of 
 
 **Work carried out.** The mass of the two tracers inside each harbour was integrated hourly over the partitioned map output of both runs (Sections 1 and 2). Particles were released over the first 30 days of each tracer release, with the vertical diffusivity of the k-ε model read from the map output in place of constant bounds, and with three variants that isolate the grid of the currents, the vertical velocity and the diffusivity (Sections 3 and 4). Conservative tracers released by inlet were transported offline by D-Water Quality on the hydrodynamics of both runs (Section 6), and the offline transport was compared with the FM tracers under variants of the horizontal dispersion (Section 7).
 
-**Results.** The tracers reach 1/e of their initial mass after 2.8 days in the Grand Harbour in both seasons, and after 1.5 days in summer and 1.8 days in winter in Marsamxett (Section 2). In winter about 1 per cent of the tracer of the Grand Harbour remains from the 20th to the 45th day. In summer the particles follow the tracers within 0.04 to 0.08 over the first three days and remain above them afterwards, with e-folding times of 4.8 and 2.2 days. A grid of 15 m in place of 40 m changes the particle curves by 0.02 or less (Section 3). In winter the particles stay in the harbours for weeks while the tracers leave within days, the particles gathering in bands along the shores and at the heads of the inlets, which is consistent with their advection by the horizontal velocity alone in a wind-driven three-dimensional circulation (Section 4). The summer renewal time is therefore given as a range bounded by the two methods, 2.8 to 4.8 days for the Grand Harbour and 1.5 to 2.2 days for Marsamxett, and the winter renewal time rests on the tracers alone (Section 5). By inlet, the water of Marsa remains longest in the Grand Harbour and that of Msida Creek in Marsamxett, while the water of Kalkara Creek leaves first, in both seasons (Section 6). The offline tracers renew the harbours more slowly than the FM tracers, by a factor of 0.65 to 0.85 in the time to 1/e under a constant dispersion of 1 m²/s and of 0.88 to 0.89 under the diffusivity field of FM, so that the times by inlet are likely overstated and the choice of the offline dispersion remains open (Section 7).
+**Results.** The tracers reach 1/e of their initial mass after 2.8 days in the Grand Harbour in both seasons, and after 1.5 days in summer and 1.8 days in winter in Marsamxett (Section 2). In winter about 1 per cent of the tracer of the Grand Harbour remains from the 20th to the 45th day. In summer the particles follow the tracers within 0.04 to 0.08 over the first three days and remain above them afterwards, with e-folding times of 4.8 and 2.2 days. A grid of 15 m in place of 40 m changes the particle curves by 0.02 or less (Section 3). In winter the particles stay in the harbours for weeks while the tracers leave within days, the particles gathering in bands along the shores and at the heads of the inlets, which is consistent with their advection by the horizontal velocity alone in a wind-driven three-dimensional circulation (Section 4). The summer renewal time is therefore given as a range bounded by the two methods, 2.8 to 4.8 days for the Grand Harbour and 1.5 to 2.2 days for Marsamxett, and the winter renewal time rests on the tracers alone (Section 5). By inlet, the water of Marsa remains longest in the Grand Harbour and that of Msida Creek in Marsamxett, while the water of Kalkara Creek leaves first, in both seasons (Section 6). The offline tracers renew the harbours more slowly than the FM tracers, by a factor of 0.65 to 0.85 in the time to 1/e under a constant dispersion of 1 m²/s and of 0.88 to 0.89 under the diffusivity field of FM, so that the times by inlet are likely overstated and the choice of the offline dispersion remains open (Section 7). At the BLUE buoy the summer run follows the daily fluctuations of the current and, from 21 July to 17 August, carries a north-westward mean flow against the south-eastward flow recorded, a departure that extends over the area covered by the HF radar and comes after the period of the summer release, while the winter record of the buoy does not allow a judgement (Section 8).
 
 ## 1. Release and integration of the tracers
 
@@ -173,7 +173,71 @@ The integration scheme, implicit upwind of first order (scheme 15) or flux corre
 
 The response to the horizontal dispersion is not monotonic. A constant of 1 m²/s renews the harbours more slowly than one of 0.1 m²/s, and a constant of 10 m²/s more quickly, the latter matching the time to 1/e of FM within 0.06 days with a different shape, the remaining fraction lying 0.01 to 0.02 below that of FM over the first three days and 0.04 below it after the fifth. The diffusivity field of FM, the choice consistent with the FM tracers, removes some 40 per cent of the departure in the Grand Harbour and 30 per cent in Marsamxett relative to the constant of 0.1 m²/s, and leaves the offline time to 1/e longer than that of FM by 12 to 13 per cent, a ratio of 0.89 for the Grand Harbour and 0.88 for Marsamxett. The remaining part is consistent with a difference between the advection of the tracers in FM and the scheme of D-Water Quality, or with the variation in time of the diffusivity, which a mean over six days does not represent. Neither has been tested.
 
-## 8. Matters open
+## 8. Currents at the BLUE buoy and over domain B
+
+The renewal times of Sections 2 to 7 rest on the exchange between the harbours and the sea off their mouths, and the BLUE buoy, 3.7 km off the Grand Harbour, is the only record of the current at that approach ([blue_buoy_dataset.md](blue_buoy_dataset.md)). The station `blue_buoy` of both runs was averaged hourly on each σ layer on simit-server and interpolated to fixed depths of 1 to 30 m below the surface (`blue_currents_2026.py`), since the depth of the current sensor of the buoy is not stated in the file supplied. The buoy enters as the hourly and daily mean of the retained ten-minute values of `data/processed/blue_buoy_10min.csv`, and CMEMS as its daily field at the wet cell nearest the buoy. The windows are those of the tracer legs, 25 June to 15 September and 11 January to 1 March 2026. The sea temperature of the buoy is missing throughout 2026, the sensor being out of operation, so the comparison holds the current alone.
+
+Each vector series is summarised by its complex correlation with the buoy (Kundu, 1976), whose magnitude, between 0 and 1, measures the agreement of the fluctuations of both components together, and whose phase is the mean angle by which the modelled vector is turned from the observed one, positive anticlockwise.
+
+| At the buoy | Depth (m) | Complex correlation, hourly | Complex correlation, daily | Bias u, v (m/s) | Mean speed (m/s) |
+|---|---|---|---|---|---|
+| Summer, renewal run (Riemann boundary) | 1 | 0.23 | 0.23 | −0.07, +0.10 | 0.16 |
+| Summer, renewal run | 20 | 0.05 | 0.07 | −0.09, +0.11 | 0.10 |
+| Summer, CMEMS | 1 | | 0.54 | 0.00, +0.04 | 0.08 |
+| Summer, CMEMS | 20 | | 0.17 | −0.01, +0.07 | 0.04 |
+| Summer, buoy | | | | | 0.12 |
+| Winter, renewal run | 1 | 0.06 | 0.06 | +0.04, +0.03 | 0.21 |
+| Winter, CMEMS | 1 | | 0.06 | −0.01, +0.06 | 0.11 |
+| Winter, buoy | | | | | 0.13 |
+
+*Statistics over 25 June to 15 September (summer, 1969 hours and 83 days) and 11 January to 1 March 2026 (winter, 1117 hours and 50 days). The daily statistics of the model use its daily mean.*
+
+![Current at the BLUE buoy in the summer and winter runs of 2026, with CMEMS](../figures/blue_currents_2026.png)
+
+*Eastward and northward current at the BLUE buoy over the summer (upper two panels) and winter (lower two panels) tracer legs. Buoy hourly (grey) and daily (black), model daily at 1 m (blue) and 20 m (orange), CMEMS daily at 1 m (green, dashed).*
+
+In summer both the model and CMEMS agree with the buoy best near the surface, the complex correlation of CMEMS falling from 0.54 at 1 m to 0.20 at 10 m and 0.17 at 20 m, which suggests that the current is measured within the upper few metres. The agreement of the model is lower than that of CMEMS over the whole season, and its departure is concentrated in one period.
+
+| Summer, daily means at 1 m | Buoy u, v (m/s) | Model u, v | CMEMS u, v | Complex correlation, model | Complex correlation, CMEMS |
+|---|---|---|---|---|---|
+| 25 June to 20 July | +0.04, −0.11 | +0.03, −0.05 | +0.05, −0.08 | 0.58 | 0.73 |
+| 21 July to 17 August | +0.05, −0.12 | −0.13, +0.11 | +0.03, −0.04 | 0.57 | 0.34 |
+| 18 August to 14 September | +0.02, −0.05 | −0.01, −0.03 | +0.03, −0.04 | 0.38 | 0.64 |
+
+From 21 July to 17 August the model carries a north-westward flow of some 0.2 m/s at the buoy from 1 to 20 m, against the south-eastward flow of the buoy and a weak flow in CMEMS. Its daily fluctuations still follow the buoy at 0.57, so the departure lies in the mean flow and not in the response to the wind. The tracers of both harbours fall below 1/e within 2.8 days of the release of 25 June (Section 2), inside the first period, in which the model is closest to the buoy.
+
+The run with the level prescribed at the boundary from 15 June (`v03_3d20s_0615_0711_uv_thd_wlb_2026`, [drifters_2026_dataset.md](drifters_2026_dataset.md), Section 5) ends on 11 July and covers the first period alone.
+
+| 25 June to 11 July, at 1 m | Complex correlation, hourly | Complex correlation, daily | Correlation of v, hourly | Bias u, v (m/s) | Mean speed (m/s) |
+|---|---|---|---|---|---|
+| Renewal run, Riemann boundary | 0.48 | 0.62 | 0.55 | +0.02, +0.02 | 0.14 |
+| Level prescribed from 15 June | 0.67 | 0.74 | 0.72 | +0.03, +0.01 | 0.20 |
+| CMEMS | | 0.89 | | −0.01, +0.06 | 0.09 |
+| Buoy | | | | | 0.15 |
+
+The prescribed level raises the agreement with the fluctuations at the buoy, the mean biases of both runs being small over that period, and carries a mean speed a third above the buoy, as along the July drifter tracks, where it carries −0.30 m/s against −0.24 m/s observed.
+
+In winter the model and CMEMS agree with each other at a complex correlation of 0.77 and neither agrees with the buoy, 0.07 for both. The months of the winter leg are those in which isolated current speeds of 100 to 200 cm/s remain among the retained values of the buoy ([blue_buoy_dataset.md](blue_buoy_dataset.md), Section 3), and the largest departures, on 19 to 21 January and 3 to 5 February, coincide with such values. The winter record is therefore not used to judge the model until the cause of those values is known.
+
+The surface current of the summer run was averaged over the three periods on all partitions of the map output, and set against the CMEMS field at 1 m and the totals of the CALYPSO HF radar of quality flag 1 at the points valid in half of the hours or more (`summer_drift_map_2026.py`, `download_hfr_calypso.py --window sum26`).
+
+![Mean surface current of the summer run, CMEMS and the HF radar over domain B, by period](../figures/summer_drift_map_2026.png)
+
+*Mean current of the top layer of the summer run (first column), of CMEMS at 1 m (second), their difference (third) and of the HF radar at the surface (fourth), over 25 June to 20 July, 21 July to 17 August and 18 August to 14 September 2026, the model averaged over the faces in each cell of CMEMS. Shading is the speed of the mean vector, or of the difference vector in the third column, and the star marks the BLUE buoy.*
+
+| Over the cells covered by the radar | Cells | Model u, v (m/s) | CMEMS u, v | Radar u, v |
+|---|---|---|---|---|
+| 25 June to 20 July | 82 | +0.13, −0.10 | +0.14, −0.10 | +0.04, −0.17 |
+| 21 July to 17 August | 131 | +0.12, +0.03 | +0.11, −0.07 | +0.01, −0.08 |
+| 18 August to 14 September | 88 | +0.15, −0.07 | +0.10, −0.09 | +0.03, −0.06 |
+
+*Mean of each field over the cells of CMEMS where the model, CMEMS and the radar are all valid, mostly north of Gozo and Malta and, in the second period, south-west of Malta.*
+
+Over the area covered by the radar, away from the buoy, the model loses its southward component in the second period alone, +0.03 m/s against −0.07 m/s in CMEMS and −0.08 m/s in the radar, while in the first and third periods it follows CMEMS within 0.02 to 0.05 m/s. Both the model and CMEMS carry an eastward component of 0.10 to 0.15 m/s that the radar does not show, 0.01 to 0.04 m/s, which is the direction of the shelf jet set against the drifters and the radar in July ([drifters_2026_dataset.md](drifters_2026_dataset.md), Section 5). In all three periods the top layer of the model holds a clockwise flow around the islands above 0.3 m/s on the slope west and south-west of Malta, absent from CMEMS, where the spurious currents of the slope were found in the first hindcast week ([hindcast_v03_first_week.md](hindcast_v03_first_week.md), Section 7), and is 3.7 to 4.4 °C colder than CMEMS in the mean over the domain, the cooling of the summer run under the Riemann boundary and stretched σ layers ([drifters_2026_dataset.md](drifters_2026_dataset.md), Section 6). Over the domain the southward component of the top layer falls short of CMEMS by about 0.1 m/s in all three periods, −0.02, +0.02 and +0.05 m/s against −0.12, −0.08 and −0.06 m/s, while the depth means agree within 0.02 m/s, so the missing flow lies in the upper layers.
+
+The comparison suggests that the summer run reproduces the wind-driven fluctuations of the current at the approach to the harbours and departs from the mean flow over weeks, most at the buoy from 21 July to 17 August, together with a surface layer colder than CMEMS and a spurious flow on the western slope. The renewal times of the release of 25 June fall in the period in which the run is closest to the buoy. A release in August, or an analysis of the circulation over August, would rest on a mean flow at the mouths that the buoy does not support. Whether the prescribed level, which holds the flow at the buoy closer over its first weeks and overshoots the shelf current over longer ones, would hold it in August has not been tested.
+
+## 9. Matters open
 
 1. The horizontal dispersion of the offline tracers is to be agreed with Prof. Gauci before the renewal by inlet is reported. The diffusivity field of FM is the consistent choice and requires a field for the winter run, from a short FM run that writes `mesh2d_diu`, and a repetition of both runs by inlet. The alternative is to keep the present runs and to scale the times by inlet with the ratio of their harbour, which in Marsamxett differs between the seasons (Sections 6 and 7).
 2. The cause of the remaining departure of the offline tracers from FM, of 12 to 13 per cent under the diffusivity field, and of the non-monotonic response to the dispersion has not been identified.
@@ -181,9 +245,13 @@ The response to the horizontal dispersion is not monotonic. A constant of 1 m²/
 4. The share of numerical diffusion in the renewal by FM tracers and the share of the sub-hourly exchange missing from the particles are not separated.
 5. The extent of the remainder of the Grand Harbour, which holds Rinella Creek, and the names of the regions are to be confirmed with Prof. Gauci.
 6. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
+7. The north-westward mean flow of the summer run at the BLUE buoy from 21 July to 17 August and the loss of the southward surface flow over domain B in that period are not explained, nor is it known whether a prescribed level would remove them over the length of the run (Section 8).
+8. The isolated large current speeds of the buoy over the winter leg prevent a judgement of the winter run against it until their cause is known (Section 8).
 
 ## References
 
 Okubo, A. (1971). Oceanic diffusion diagrams. Deep-Sea Research 18, 789–802.
+
+Kundu, P. K. (1976). Ekman veering observed near the ocean bottom. Journal of Physical Oceanography 6, 238–242.
 
 Visser, A. W. (1997). Using random walk models to simulate the vertical distribution of particles in a turbulent water column. Marine Ecology Progress Series 158, 275–281.
