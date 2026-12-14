@@ -20,11 +20,12 @@ averaged by hour of the day in UTC).
     python drifter_temperature_2026.py --profiles <dir>
 
 <dir> holds prof_may_short.nc, prof_jul_short.nc, prof_jul_ren2.nc,
-prof_jul_zs.nc, prof_jul_icon2i.nc, prof_jul_wlb.nc, prof_jul_wlb_swan.nc and
-prof_u12_ren2.nc. The z-sigma run is that of 15 June to 11 July, whose profiles
+prof_jul_zs.nc, prof_jul_icon2i.nc, prof_jul_wlb.nc, prof_jul_wlb_swan.nc,
+prof_jul_ini.nc, prof_jul_wlbini.nc, prof_jul_wlblong.nc and prof_u12_ren2.nc. The z-sigma run is that of 15 June to 11 July, whose profiles
 carry the elevation of the layer centres in place of sigma, with the layers
-below the bed left empty. The last three July runs repeat the short run with
-one element of the forcing changed and enter the table alone. Output:
+below the bed left empty. The last six July runs repeat the short run with
+one element of the forcing, the initial state or the length of the run changed,
+and enter the table alone. Output:
 data/processed/drifter_temperature_2026.csv,
 figures/drifter_temperature_2026.png.
 """
@@ -51,11 +52,15 @@ RUNS = {"may": {"short run, cold start 17 May": "prof_may_short.nc"},
                 "z-sigma run, from 15 June": "prof_jul_zs.nc",
                 "short run, ICON-2I wind and pressure": "prof_jul_icon2i.nc",
                 "short run, prescribed level at the boundary": "prof_jul_wlb.nc",
-                "short run, prescribed level, coupled with SWAN": "prof_jul_wlb_swan.nc"}}
+                "short run, prescribed level, coupled with SWAN": "prof_jul_wlb_swan.nc",
+                "short run, CMEMS initial state": "prof_jul_ini.nc",
+                "short run, prescribed level, CMEMS initial state": "prof_jul_wlbini.nc",
+                "prescribed level, from 15 June": "prof_jul_wlblong.nc"}}
 # Variants of the short run of July in one element of the forcing
 # (drifter_forcing_variants_2026.py), entered in the table and left out of the figure
 VARIANTS = ("short run, ICON-2I wind and pressure", "short run, prescribed level at the boundary",
-            "short run, prescribed level, coupled with SWAN")
+            "short run, prescribed level, coupled with SWAN", "short run, CMEMS initial state",
+            "short run, prescribed level, CMEMS initial state", "prescribed level, from 15 June")
 U12_RUN = ("summer run, from 15 June", "prof_u12_ren2.nc")
 
 

@@ -62,6 +62,9 @@ RUNS = {
     "prescribed level, SWAN": case("v03_3d20s_0703_0709_uv_thd_wlb_swan_2026"),
     "summer run, from 15 June": case("v03_3d20s_0615_0915_uv_thd_ren2_2026"),
     "z-sigma run, from 15 June": case("v03_3d20z_0615_0711_uv_thd_tsens_bs_2026"),
+    "Riemann, CMEMS initial state": case("v03_3d20s_0703_0709_uv_thd_ini_2026"),
+    "prescribed level, CMEMS initial state": case("v03_3d20s_0703_0709_uv_thd_wlb_ini_2026"),
+    "prescribed level, from 15 June": case("v03_3d20s_0615_0711_uv_thd_wlb_2026"),
 }
 WINDOW = slice("2026-07-06 08:00", "2026-07-08 18:00")     # drifting part of the July deployment
 
@@ -149,12 +152,17 @@ def main() -> int:
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(len(PAIRS), 1, figsize=(11, 9), sharex=True, layout="constrained")
     colours = dict(zip(series, ["k", "#2a78d6", "#5fa8e8", "#9ecae1", "#8e44ad", "#1a9e77",
-                                "#7f7f7f", "#eb6834", "#c0392b"]))
+                                "#7f7f7f", "#eb6834", "#c0392b",
+                                # initial state and length of run, dashed in the colour of their reference
+                                "#2a78d6", "#1a9e77", "#eb6834"]))
+    dashed = ("Riemann, CMEMS initial state", "prescribed level, CMEMS initial state",
+              "prescribed level, from 15 June")
     for ax, (name, *_rest) in zip(axs, PAIRS):
         key = next(c for c in series["CMEMS"].columns if c.startswith(name) and "geostrophic" in c)
         for label, s in series.items():
             s = s.loc["2026-07-03":"2026-07-09"]
-            ax.plot(s.index, s[key], color=colours[label], lw=2.2 if label == "CMEMS" else 1.2, label=label)
+            ax.plot(s.index, s[key], color=colours[label], lw=2.2 if label == "CMEMS" else 1.2,
+                    ls="--" if label in dashed else "-", label=label)
         ax.axvspan(pd.Timestamp("2026-07-06 08:00"), pd.Timestamp("2026-07-08 18:00"), color="0.9", zorder=0)
         ax.axhline(0, color="0.5", lw=0.6)
         ax.set_ylabel(key.split(": ")[1])
