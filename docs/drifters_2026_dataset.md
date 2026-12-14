@@ -306,6 +306,48 @@ With the level prescribed the same initial state raises the skill from 0.40 to 0
 
 Held over three weeks, the prescribed level builds a slope stronger than that of CMEMS, −0.078 m/s across the domain against −0.062 m/s and already −0.049 m/s on 3 July, and a southward current of 0.30 m/s along the tracks against 0.24 m/s observed and 0.19 m/s in CMEMS. The simulated path exceeds the observed one, the skill is highest without windage and falls as the windage is added, and the separation after 24 hours, 7.6 km, lies between those of the summer run and of the short runs. The summer run under the Riemann condition holds the weakest slope and a current below CMEMS, and the run with the level prescribed over the same weeks holds the strongest slope and a current above it, so that the two conditions bracket the shelf current of July over a run of weeks. The source of the excess slope, which may lie in a density field of the interior that departs from that of CMEMS while the level is imposed at the boundary, is not examined here. The prescribed level reflects outgoing long waves ([open_boundary_pulse_test.md](open_boundary_pulse_test.md)), and the working configuration keeps the Riemann condition, which the seiche band requires.
 
+### Surface current of the HF radar
+
+The hourly totals of the CALYPSO HF radar network, distributed by the European HFR Node on a grid of some 3 km and described with their quality tests in [hfr_calypso_validation.md](hfr_calypso_validation.md), give an observed surface current against which the source of the departure of CMEMS can be placed. `scripts/hfr_drifter_skill_2026.py` keeps the totals whose overall quality flag is 1 (good), interpolates them bilinearly onto the grid of 0.002° of the July readers, a grid point taking a value only where the four surrounding radar cells are valid, and fills each grid point and hour without a radar value with the hourly CMEMS surface current, so that particles leaving the coverage keep moving. The wind and the land mask are those of the CMEMS reader. The twelve segments are simulated and scored as for the other fields, and the share of the positions of each simulated segment that lies inside the valid radar field is recorded (`data/processed/drifter_skill_2026_hfr.csv`).
+
+| Band of latitude, 14.10 to 14.95 E | Radar cells and hours with a value | With a value of good quality |
+|---|---|---|
+| 36.30–36.40 N | 0.99 | 0.98 |
+| 36.20–36.30 N, northern side of domain B | 0.92 | 0.89 |
+| 36.10–36.20 N | 0.76 | 0.69 |
+| 36.00–36.10 N | 0.47 | 0.40 |
+| 35.69–36.00 N | 0.07 | 0.04 |
+
+*Coverage of the CALYPSO totals from 3 to 9 July 2026.*
+
+The radar covers the northern side of domain B and the water between Malta and Sicily, and its coverage ends near 36.0 N, so that of the 227 drifting fixes 17 per cent fall in a valid radar cell, mostly on 6 July in the northern part of the tracks, and of the positions of the simulated segments 6 per cent lie inside the valid field.
+
+| Segment | Share inside the radar | Skill, radar | Skill, CMEMS | Separation at 24 h, radar (km) | Separation at 24 h, CMEMS (km) |
+|---|---|---|---|---|---|
+| unit 11, 6 July 08:21 | 0.42 | 0.69 | 0.24 | 1.7 | 11.3 |
+| unit 11, 6 July 14:21 | 0.18 | 0.79 | 0.55 | 4.4 | 9.3 |
+| unit 9, 6 July 08:51 | 0.17 | 0.56 | 0.00 | 2.6 | 5.3 |
+| other nine segments | 0.00 to 0.01 | 0.40 to 0.83 | as the radar | 4.0 to 8.4 | as the radar |
+| mean of the twelve segments | 0.07 | 0.67 | 0.56 | 4.9 | 6.4 |
+
+*Skill and separation at a windage of 1 per cent. Outside the radar coverage both fields are the CMEMS current, so the nine segments without radar score alike.*
+
+| Source, at the 20 fixes inside the valid radar field | Mean eastward (m/s) | Mean northward (m/s) | Mean speed (m/s) |
+|---|---|---|---|
+| observed | +0.03 | −0.27 | 0.28 |
+| HF radar | −0.09 | −0.17 | 0.22 |
+| CMEMS | +0.21 | −0.12 | 0.25 |
+| short run, from rest, Riemann boundary | +0.16 | −0.08 | 0.20 |
+| CMEMS initial state, prescribed level | +0.25 | −0.10 | 0.28 |
+
+*Velocity of the units from fix to fix against each field at the midpoint of each interval, over the intervals where the radar holds a valid value.*
+
+![Surface current of the HF radar against CMEMS and the model, July 2026](../figures/hfr_drifter_skill_2026_jul.png)
+
+*Mean surface current over the drifting part of the deployment, 6 July 08:21 to 8 July 17:21 UTC, over domain B, in the radar at the grid points valid at half of the hours or more (a), in CMEMS (b), in the short run (c) and in the run from the CMEMS initial state with the level prescribed (d), with the observed tracks in red. Mean Liu-Weisberg skill against the windage (e), the radar field being filled with CMEMS outside its coverage. Segments a day apart in the radar field at a windage of 1 per cent, as in the figures of tracks above (f).*
+
+The three segments that start in the radar coverage on 6 July are those in which CMEMS scores worst, and in the radar field their separation after 24 hours falls from 5 to 11 km to 2 to 4 km. At the fixes inside the coverage the observed, radar, CMEMS and model speeds lie within 0.22 to 0.28 m/s, while the direction differs. The units and the radar move southward, and CMEMS and both runs carry a flow towards the east-south-east, 40 to 50 degrees to the east of the observed drift, which panel (b) shows as a jet along 36.1 N north-east of Gozo. The radar underestimates the southward component against the units, at the southern margin of its coverage, where only Ta' Barkat contributes from the Maltese side and the totals agree less well with the units than the radials of that station ([hfr_calypso_validation.md](hfr_calypso_validation.md), Section 6). The comparison suggests that the departure of CMEMS on the first day of the July deployment lies in the position and direction of the shelf jet north of the islands rather than in the strength of the southward flow, which a stronger vertical mixing in the model would weaken without turning it. On 7 and 8 July, south of 36.0 N, the radar holds no data and CMEMS scores 0.40 to 0.83. The northern side of domain B lies inside the coverage of the radar, at 89 per cent of cells and hours, where the radar shows a flow towards the south and south-south-east.
+
 ## 6. Temperature of the sensors
 
 The temperature recorded by the units is compared with the model and with CMEMS by `scripts/drifter_temperature_2026.py`. Units 9 and 11 enter fix by fix over their drifting parts inside domain B, 106 fixes on 20 and 21 May and 227 from 6 to 8 July, and unit 12 enters as an hourly series at its mooring, 36.006 N, 14.431 E, in 50 m of water, from 21 July to 31 October. The model temperature is read from the partitioned maps of four runs by `extract_profiles_map.py`, namely the short runs of the deployments, started cold from the CMEMS fields on 17 May and on 3 July, the summer renewal run, started on 15 June and continued from its restart of 25 June ([harbour_renewal_2026.md](harbour_renewal_2026.md)), which covers the July deployment and unit 12 up to 15 September, and a run of 15 June to 11 July on z-sigma layers, described at the end of this section, together with the variants of the short run of July and the run with the level prescribed from 15 June (Section 5). The top layer, whose centre lies some 0.25 m below the surface at the mooring, is taken together with the temperature interpolated to 1, 2, 5 and 10 m, since the depth of the sensor is not established. The CMEMS reference is the hourly mean of the surface level, at about 1 m, of the Mediterranean analysis-forecast product (`cmems_mod_med_phy-tem_anfc_4.2km-2D_PT1H-m`, downloaded by `download_cmems_hindcast.py --temperature-hourly`), interpolated to the fixes. Along the May track the product is masked near the coast and covers 26 of the fixes.
