@@ -56,6 +56,8 @@ WINDOWS = {
     "jan26": ("2026-01-10T00:00:00Z", "2026-01-25T23:00:00Z"),
     # the tracer leg of the summer renewal run
     "sum26": ("2026-06-25T00:00:00Z", "2026-09-15T00:00:00Z"),
+    # the tracer leg of the winter renewal run
+    "win26": ("2026-01-11T00:00:00Z", "2026-03-01T00:00:00Z"),
 }
 
 
@@ -84,6 +86,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--window", nargs="+", default=list(WINDOWS), choices=list(WINDOWS))
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--totals-only", action="store_true", help="skip the radials of the stations")
     args = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     for name in args.window:
@@ -92,7 +95,7 @@ def main(argv=None) -> int:
         jobs = [(request(TOTAL, TOTAL_VARS,
                          f"[({start}):1:({end})][(0.0)][({LAT[0]}):1:({LAT[1]})][({LON[0]}):1:({LON[1]})]"),
                  OUT / f"calypso_total_{name}.nc")]
-        for site in SITES:
+        for site in () if args.totals_only else SITES:
             jobs.append((request(RADIAL.format(site), RADIAL_VARS, f"[({start}):1:({end})][(0.0)][][]"),
                          OUT / f"calypso_radial_{site}_{name}.nc"))
         for link, path in jobs:
