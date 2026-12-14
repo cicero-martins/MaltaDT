@@ -1,10 +1,13 @@
 """Simulated and observed drifter tracks of July 2026 under each configuration of the model.
 
 One panel for each field, with the observed tracks of units 9 and 11 from 6 to
-8 July and the twelve segments of 24 hours released from them every 6 hours
-at a windage of 1 per cent, as scored by drifter_skill_2026.py. The mean
-Liu-Weisberg skill and separation after 24 hours of each field are written in
-its panel. Two figures are drawn,
+8 July. Of the twelve segments of 24 hours scored by drifter_skill_2026.py,
+released every 6 hours, the four that do not overlap in time are drawn, the
+first and the fifth of each unit, at a windage of 1 per cent, each in its own
+colour together with the observed track over the same 24 hours, so that the
+simulated and the observed position at the end of the day can be compared.
+The mean Liu-Weisberg skill and separation after 24 hours of each field, over
+all twelve segments, are written in its panel. Two figures are drawn,
 
     figures/drifter_tracks_forcing_2026_jul.png
         CMEMS, the short run and its variants in the wind and pressure, the
@@ -42,7 +45,8 @@ DATA = ROOT / "data" / "processed"
 COAST = DATA / "malta_coastline_wgs84.gpkg"
 WINDAGE = 0.01
 EXTENT = (14.30, 14.90, 35.68, 36.20)
-UNIT_COLOURS = {9: "#2a78d6", 11: "#eb6834"}
+# segments drawn, by unit and number, the first and the fifth of each unit being a day apart
+DRAWN = {(9, 0): "#257de0", (9, 4): "#00b894", (11, 0): "#f47230", (11, 4): "#f2a600"}
 
 # label: (title, track directory, metrics file, source in that file)
 FIELDS = {
@@ -71,19 +75,31 @@ FIGURES = {
 def panel(ax, label: str, coast, obs: pd.DataFrame, seg: pd.DataFrame, letter: str) -> None:
     title, folder, metrics, source = FIELDS[label]
     coast.plot(ax=ax, color="#d9d4c7", edgecolor="#8c8678", linewidth=0.5)
+    tracks = {}
     for buoy, g in obs.groupby("buoy"):
         g = g.sort_values("time")
-        ax.plot(g.lon, g.lat, color="k", lw=1.8, zorder=4)
+        tracks[buoy] = g
+        ax.plot(g.lon, g.lat, color="0.55", lw=1.0, zorder=3)
         ax.annotate(str(buoy), (g.lon.iloc[0], g.lat.iloc[0]), xytext=(-12, 2), textcoords="offset points",
                     fontsize=8, fontweight="bold", ha="right")
     with xr.open_dataset(folder / f"jul_{source}_w{WINDAGE:.2f}.nc") as ds:
         times = pd.to_datetime(ds.time.values)
         lon, lat = ds.lon.values, ds.lat.values
+    day = pd.Timedelta(hours=skill.SEGMENT_HOURS)
     for n, s in enumerate(seg.itertuples()):
-        m = (times >= s.t0) & (times <= s.t0 + pd.Timedelta(hours=skill.SEGMENT_HOURS)) & np.isfinite(lon[n])
-        ax.plot(np.r_[s.lon0, lon[n][m]], np.r_[s.lat0, lat[n][m]], color=UNIT_COLOURS[s.buoy], lw=1.0, alpha=0.8)
-        ax.plot(lon[n][m][-1:], lat[n][m][-1:], "o", ms=3, color=UNIT_COLOURS[s.buoy], alpha=0.8)
-    ax.scatter(seg.lon0, seg.lat0, s=10, color="k", zorder=5)
+        colour = DRAWN.get((s.buoy, s.segment))
+        if colour is None:
+            continue
+        g = tracks[s.buoy]
+        o = g[(g.time >= s.t0) & (g.time <= s.t0 + day + pd.Timedelta(minutes=15))]
+        ax.plot(o.lon, o.lat, color=colour, lw=3.0, zorder=4, solid_capstyle="round")
+        ax.plot(o.lon.iloc[-1], o.lat.iloc[-1], "o", ms=6, color=colour, mec="k", mew=0.6, zorder=6)
+        m = (times >= s.t0) & (times <= s.t0 + day) & np.isfinite(lon[n])
+        ax.plot(np.r_[s.lon0, lon[n][m]], np.r_[s.lat0, lat[n][m]], color=colour, lw=1.4, ls=(0, (4, 2)), zorder=5)
+        ax.plot(lon[n][m][-1], lat[n][m][-1], "o", ms=6, mfc="white", mec=colour, mew=1.6, zorder=6)
+        ax.plot(s.lon0, s.lat0, "o", ms=3.5, color="k", zorder=7)
+        ax.annotate(s.t0.strftime("%d Jul %H:%M"), (s.lon0, s.lat0), xytext=(5, 3), textcoords="offset points",
+                    fontsize=6.5, color="0.2", zorder=7)
     mm = pd.read_csv(metrics)
     mm = mm[(mm.month == "jul") & (mm.source == source) & np.isclose(mm.windage, WINDAGE)]
     ax.text(0.03, 0.03, f"skill {mm.lw.mean():.2f}\nseparation at 24 h {mm.sep_24h_km.mean():.1f} km",
@@ -111,12 +127,12 @@ def main() -> int:
                 panel(ax, labels[k], coast, obs, seg, "abcdefghij"[k])
             else:
                 ax.set_axis_off()
-        handles = [plt.Line2D([], [], color="k", lw=1.8, label="observed, units 9 and 11"),
-                   plt.Line2D([], [], color=UNIT_COLOURS[9], lw=1.0, marker="o", ms=3,
-                              label="simulated from unit 9, 24 h"),
-                   plt.Line2D([], [], color=UNIT_COLOURS[11], lw=1.0, marker="o", ms=3,
-                              label="simulated from unit 11, 24 h"),
-                   plt.Line2D([], [], color="k", lw=0, marker="o", ms=3, label="release")]
+        handles = [plt.Line2D([], [], color="0.55", lw=1.0, label="observed track"),
+                   plt.Line2D([], [], color="0.3", lw=3.0, marker="o", ms=6, mec="k", mew=0.6,
+                              label="observed over the 24 h of a segment, with its end"),
+                   plt.Line2D([], [], color="0.3", lw=1.4, ls=(0, (4, 2)), marker="o", ms=6, mfc="white",
+                              mew=1.6, label="simulated over the same 24 h, with its end"),
+                   plt.Line2D([], [], color="k", lw=0, marker="o", ms=3.5, label="release, UTC")]
         fig.supxlabel("Longitude (°E)", fontsize=9)
         fig.supylabel("Latitude (°N)", fontsize=9)
         fig.legend(handles=handles, loc="outside upper center", ncol=4, fontsize=8, frameon=False)

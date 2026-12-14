@@ -234,7 +234,7 @@ Offshore, at BLUE, ICON-2I gives 0.79 of the recorded wind in July against 0.92 
 
 ![Simulated and observed tracks under the variants of the forcing, July 2026](../figures/drifter_tracks_forcing_2026_jul.png)
 
-*Observed tracks of units 9 and 11 from 6 to 8 July (black) and the segments of 24 hours released from them every 6 hours at a windage of 1 per cent, in CMEMS (a), the short run (b) and its three variants (c to e), with the mean skill and separation after 24 hours of each field. Produced by `scripts/drifter_tracks_configurations_2026.py`.*
+*Observed tracks of units 9 and 11 from 6 to 8 July (grey) and the four segments that do not overlap in time, released on 6 and 7 July, at a windage of 1 per cent, in CMEMS (a), the short run (b) and its three variants (c to e). Each segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid, filled circle at its end). The skill and separation after 24 hours in each panel are the means over all twelve segments. Produced by `scripts/drifter_tracks_configurations_2026.py`.*
 
 With the wind and pressure of ICON-2I the skill falls from 0.31 to 0.19 and the southward current along the tracks, 0.06 m/s in the short run, vanishes. The weaker offshore wind of ICON-2I is consistent with that loss, and the closer agreement of ICON-2I at Msida bears on the circulation inside the basins rather than on the shelf, so the result supports the retention of ERA5 for the offshore forcing.
 
