@@ -206,9 +206,14 @@ def main(argv=None) -> int:
         if r.returncode:
             sys.exit("CMEMS download failed")
         for var in ("zos", "uo", "so", "thetao"):
-            t = pd.to_datetime(xr.open_dataset(next(cm.glob(f"cmems_{var}_*.nc"))).time.values)
+            fp = next(cm.glob(f"cmems_{var}_*.nc"))
+            with xr.open_dataset(fp) as ds:
+                t = pd.to_datetime(ds.time.values)
             print(f"cmems {var}: {t[0]} to {t[-1]}", flush=True)
             if t[0] > f0 or t[-1] < e:
+                # the download skips files already present, so a short file is
+                # removed for the retry to fetch it again
+                fp.unlink()
                 sys.exit(f"CMEMS {var} does not cover {f0} to {e}")
     if "ifs" in a.steps:
         ifs(cycle, f0, f1, met / "raw", met)
