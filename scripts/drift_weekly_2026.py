@@ -2,20 +2,24 @@
 
 In the summer run the mean surface flow at the BLUE buoy and over the area of
 the HF radar departs from CMEMS, the radar and the buoy from 21 July to
-17 August (docs/harbour_renewal_2026.md, Section 8). The weekly means here
+17 August (docs/harbour_renewal_2026.md, Section 8). The weekly medians here
 locate departures of that kind over both runs, summer and winter, and set
-them beside the wind and the temperature of the top layer.
+them beside the wind and the temperature of the top layer. Medians are used
+in place of means because the current of the buoy holds episodes of a few
+hours above 1 m/s that the HF radar does not show.
 
---extract (on simit) averages, week by week from the start of the tracer leg
-of each run, the top-layer and depth-mean velocity and the top-layer
-temperature of each face over all partitions of the map output, and writes
-outputs/drift_weekly_2026/<season>_weekly.nc.
+--extract (on simit) takes, week by week from the start of the tracer leg
+of each run, the median of the top-layer and depth-mean velocity and of the
+top-layer temperature of each face over all partitions of the map output,
+and writes outputs/drift_weekly_2026/<season>_weekly.nc.
 
-Without --extract, the model is gathered onto the CMEMS grid and compared
-week by week with CMEMS over domain B, with the totals of the CALYPSO radar
+Without --extract, the model is gathered onto the CMEMS grid (mean of the
+faces in each cell) and compared week by week with the median of the daily
+CMEMS fields over domain B, with the median of the totals of the CALYPSO radar
 of quality flag 1 over the cells valid in half of the hours of the week or
-more, and with the buoy at the station blue_buoy of the run
-(blue_currents_2026.py), together with the wind of the run at that station.
+more, and with the median of the hourly medians of the buoy at the station
+blue_buoy of the run (blue_currents_2026.py), together with the wind of the
+run at that station.
 The table goes to data/processed/drift_weekly_2026.csv and the figure to
 figures/drift_weekly_2026.png.
 """
@@ -58,19 +62,18 @@ def extract(hindcast: Path) -> None:
                     np.ones(m.sizes["mesh2d_nFaces"], bool)
                 dsig = np.diff(m["mesh2d_interface_sigma"].values)
                 times = pd.DatetimeIndex(m.time.values)
-                acc = {k: np.zeros((len(bins), own.sum())) for k in KEYS}
+                acc = {k: np.full((len(bins), own.sum()), np.nan) for k in KEYS}
                 for w, (t0, t1) in enumerate(bins):
                     idx = np.where((times >= t0) & (times < t1))[0]
-                    for i in idx:
-                        u = m["mesh2d_ucx"][i].values[own]
-                        v = m["mesh2d_ucy"][i].values[own]
-                        acc["u_top"][w] += u[:, -1]
-                        acc["v_top"][w] += v[:, -1]
-                        acc["u_dav"][w] += (u * dsig).sum(axis=1)
-                        acc["v_dav"][w] += (v * dsig).sum(axis=1)
-                        acc["t_top"][w] += m["mesh2d_tem1"][i, :, -1].values[own]
+                    if not len(idx):
+                        continue
+                    u = m["mesh2d_ucx"][idx].values[:, own]
+                    v = m["mesh2d_ucy"][idx].values[:, own]
+                    hours = dict(u_top=u[:, :, -1], v_top=v[:, :, -1],
+                                 u_dav=(u * dsig).sum(axis=2), v_dav=(v * dsig).sum(axis=2),
+                                 t_top=m["mesh2d_tem1"][idx, :, -1].values[:, own])
                     for k in KEYS:
-                        acc[k][w] /= max(len(idx), 1)
+                        acc[k][w] = np.median(hours[k], axis=0)
                 parts.append(xr.Dataset({k: (("week", "face"), a) for k, a in acc.items()} |
                                         dict(x=("face", m["mesh2d_face_x"].values[own]),
                                              y=("face", m["mesh2d_face_y"].values[own]))))
@@ -95,6 +98,9 @@ def to_grid(x, y, val, ref: xr.DataArray) -> xr.DataArray:
 def analyse() -> int:
     blue = pd.read_csv(ROOT / "data" / "processed" / "blue_buoy_10min.csv", parse_dates=["timestamp"],
                        index_col="timestamp")
+    # hourly medians of the ten-minute values, so that sustained spikes of a few samples do not enter
+    blue_h = pd.DataFrame(dict(u=blue.current_u.resample("1h").median() / 100,
+                               v=blue.current_v.resample("1h").median() / 100))
     rows = []
     for season, spec in SEASONS.items():
         mod = xr.open_dataset(OUT / f"{season}_weekly.nc")
@@ -109,7 +115,7 @@ def analyse() -> int:
                                index=st.time.values)
         for w, (t0, t1) in enumerate(weeks(spec)):
             win = slice(t0, t1 - pd.Timedelta("1s"))
-            c = {k: da.sel(time=win).mean("time") for k, da in cm.items()}
+            c = {k: da.sel(time=win).median("time") for k, da in cm.items()}
             ref = c["uo"].isel(depth=0)
             g = {k: to_grid(mod.x.values, mod.y.values, mod[k].isel(week=w).values, ref) for k in KEYS}
             box = (ref.longitude >= EXTENT[0]) & (ref.longitude <= EXTENT[1]) & \
@@ -119,12 +125,12 @@ def analyse() -> int:
             cmv_dav = (c["vo"] * wgt).sum("depth") / wgt.sum("depth")
             gw = good.sel(time=win)
             keep = gw.mean("time") >= 0.5
-            hu = hf.EWCT.sel(time=win).where(gw).mean("time").where(keep)
-            hv = hf.NSCT.sel(time=win).where(gw).mean("time").where(keep)
+            hu = hf.EWCT.sel(time=win).where(gw).median("time").where(keep)
+            hv = hf.NSCT.sel(time=win).where(gw).median("time").where(keep)
             hu = hu.interp(longitude=ref.longitude, latitude=ref.latitude)
             hv = hv.interp(longitude=ref.longitude, latitude=ref.latitude)
             cov = both & hv.notnull()
-            o = blue[win]
+            o = blue_h[win]
             s = sta[win]
             rows.append(dict(
                 season=season, week=t0.date(),
@@ -139,10 +145,10 @@ def analyse() -> int:
                 cmems_u_radar=float(c["uo"].isel(depth=0).where(cov).mean()),
                 cmems_v_radar=float(c["vo"].isel(depth=0).where(cov).mean()),
                 radar_u=float(hu.where(cov).mean()), radar_v=float(hv.where(cov).mean()),
-                blue_u=float(o.current_u.mean() / 100), blue_v=float(o.current_v.mean() / 100),
-                model_u_blue=float(s.u.mean()), model_v_blue=float(s.v.mean()),
-                wind_x=float(s.wx.mean()), wind_y=float(s.wy.mean()),
-                wind_speed=float(np.hypot(s.wx, s.wy).mean()),
+                blue_u=float(o.u.median()), blue_v=float(o.v.median()),
+                model_u_blue=float(s.u.median()), model_v_blue=float(s.v.median()),
+                wind_x=float(s.wx.median()), wind_y=float(s.wy.median()),
+                wind_speed=float(np.hypot(s.wx, s.wy).median()),
             ))
     res = pd.DataFrame(rows)
     res.to_csv(ROOT / "data" / "processed" / "drift_weekly_2026.csv", index=False)
