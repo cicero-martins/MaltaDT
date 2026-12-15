@@ -83,6 +83,37 @@ def extract(hindcast: Path) -> None:
         out.to_netcdf(OUT / f"{season}_weekly.nc")
 
 
+def days(spec) -> pd.DatetimeIndex:
+    return pd.date_range(spec["start"], spec["stop"], freq="1D", inclusive="left")
+
+
+def extract_daily(hindcast: Path) -> None:
+    """Daily median of the top-layer northward velocity of each face."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    for season, spec in SEASONS.items():
+        case = spec["case"]
+        dd = days(spec)
+        files = sorted((hindcast / case / "output").glob(f"{case}_[0-9][0-9][0-9][0-9]_map.nc"))
+        parts = []
+        for part, f in enumerate(files):
+            with xr.open_dataset(f) as m:
+                own = (m["mesh2d_flowelem_domain"].values == part) if "mesh2d_flowelem_domain" in m else \
+                    np.ones(m.sizes["mesh2d_nFaces"], bool)
+                times = pd.DatetimeIndex(m.time.values)
+                acc = np.full((len(dd), own.sum()), np.nan)
+                for k, t0 in enumerate(dd):
+                    idx = np.where((times >= t0) & (times < t0 + pd.Timedelta("1D")))[0]
+                    if len(idx):
+                        acc[k] = np.median(m["mesh2d_ucy"][idx, :, -1].values[:, own], axis=0)
+                parts.append(xr.Dataset(dict(v_top=(("day", "face"), acc),
+                                             x=("face", m["mesh2d_face_x"].values[own]),
+                                             y=("face", m["mesh2d_face_y"].values[own]))))
+                print(season, "daily", f.name, flush=True)
+        out = xr.concat(parts, dim="face")
+        out["day"] = dd
+        out.to_netcdf(OUT / f"{season}_daily.nc")
+
+
 def to_grid(x, y, val, ref: xr.DataArray) -> xr.DataArray:
     """Mean of the model faces inside each CMEMS cell."""
     lon, lat = ref.longitude.values, ref.latitude.values
@@ -95,13 +126,45 @@ def to_grid(x, y, val, ref: xr.DataArray) -> xr.DataArray:
     return xr.DataArray(np.where(n > 0, s / np.maximum(n, 1), np.nan), coords=ref.coords, dims=ref.dims)
 
 
+def daily(season, spec, cm, hf, good, blue_h, sta) -> list[dict]:
+    """Daily medians at the buoy and over the radar area, and the daily mean over the domain."""
+    mod = xr.open_dataset(OUT / f"{season}_daily.nc")
+    week_start = {d: w0 for w0, w1 in weeks(spec) for d in pd.date_range(w0, w1, freq="1D", inclusive="left")}
+    out = []
+    for k, t0 in enumerate(mod.day.values):
+        t0 = pd.Timestamp(t0)
+        win = slice(t0, t0 + pd.Timedelta("1D") - pd.Timedelta("1s"))
+        cv = cm["vo"].sel(time=win).isel(depth=0).median("time")
+        g = to_grid(mod.x.values, mod.y.values, mod.v_top.isel(day=k).values, cv)
+        box = (cv.longitude >= EXTENT[0]) & (cv.longitude <= EXTENT[1]) & \
+              (cv.latitude >= EXTENT[2]) & (cv.latitude <= EXTENT[3])
+        both = g.notnull() & cv.notnull() & box
+        gw = good.sel(time=win)
+        hv = hf.NSCT.sel(time=win).where(gw).median("time").where(gw.mean("time") >= 0.5)
+        hv = hv.interp(longitude=cv.longitude, latitude=cv.latitude)
+        cov = both & hv.notnull()
+        o, s = blue_h[win], sta[win]
+        out.append(dict(
+            # days after the last whole week stay in the daily series and enter no weekly value
+            season=season, day=t0.date(), week=week_start[t0].date() if t0 in week_start else None,
+            model_v_top=float(g.where(both).mean()), cmems_v_top=float(cv.where(both).mean()),
+            radar_cells=int(cov.sum()),
+            model_v_radar=float(g.where(cov).mean()) if cov.sum() else np.nan,
+            cmems_v_radar=float(cv.where(cov).mean()) if cov.sum() else np.nan,
+            radar_v=float(hv.where(cov).mean()) if cov.sum() else np.nan,
+            blue_v=float(o.v.median()), model_v_blue=float(s.v.median()),
+            wind_x=float(s.wx.median()), wind_y=float(s.wy.median()),
+        ))
+    return out
+
+
 def analyse() -> int:
     blue = pd.read_csv(ROOT / "data" / "processed" / "blue_buoy_10min.csv", parse_dates=["timestamp"],
                        index_col="timestamp")
     # hourly medians of the ten-minute values, so that sustained spikes of a few samples do not enter
     blue_h = pd.DataFrame(dict(u=blue.current_u.resample("1h").median() / 100,
                                v=blue.current_v.resample("1h").median() / 100))
-    rows = []
+    rows, daily_rows = [], []
     for season, spec in SEASONS.items():
         mod = xr.open_dataset(OUT / f"{season}_weekly.nc")
         cm = {k: xr.open_dataset(next((ROOT / "data" / "raw" / spec["cmems"]).glob(f"cmems_{k}_*.nc")))[k]
@@ -150,40 +213,57 @@ def analyse() -> int:
                 wind_x=float(s.wx.median()), wind_y=float(s.wy.median()),
                 wind_speed=float(np.hypot(s.wx, s.wy).median()),
             ))
+        daily_rows.extend(daily(season, spec, cm, hf, good, blue_h, sta))
+    day_res = pd.DataFrame(daily_rows)
+    day_res.to_csv(ROOT / "data" / "processed" / "drift_daily_2026.csv", index=False)
     res = pd.DataFrame(rows)
+    # spread within each week of the daily values over the domain
+    for (season, week), grp in day_res.groupby(["season", "week"]):
+        sel = (res.season == season) & (res.week == week)
+        for k in ("model_v_top", "cmems_v_top"):
+            res.loc[sel, f"{k}_q25"] = grp[k].quantile(0.25)
+            res.loc[sel, f"{k}_q75"] = grp[k].quantile(0.75)
     res.to_csv(ROOT / "data" / "processed" / "drift_weekly_2026.csv", index=False)
     pd.set_option("display.width", 250)
     show = ["season", "week", "model_v_top", "cmems_v_top", "model_v_radar", "cmems_v_radar", "radar_v",
             "model_v_blue", "blue_v", "model_t_top", "cmems_t_top", "wind_x", "wind_y", "wind_speed"]
     print(res[show].round(2).to_string(index=False))
-    figure(res)
+    figure(res, day_res)
     return 0
 
 
-def figure(res: pd.DataFrame) -> None:
+def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
+    """Daily medians with the weekly median as steps, and the domain as weekly values with their spread."""
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(4, 2, figsize=(12, 10), sharex="col", gridspec_kw=dict(width_ratios=(82, 49)))
-    for col, season in enumerate(SEASONS):
+    fig, axes = plt.subplots(4, 2, figsize=(13, 11), sharex="col", gridspec_kw=dict(width_ratios=(82, 49)))
+    blue, green = "#257de0", "#00b894"
+    for col, (season, spec) in enumerate(SEASONS.items()):
         r = res[res.season == season]
-        x = pd.to_datetime(r.week) + pd.Timedelta("3.5D")
-        panels = (
-            ("v, radar area (m/s)",
-             (("model", r.model_v_radar, "#257de0"), ("CMEMS", r.cmems_v_radar, "#00b894"),
-              ("HF radar", r.radar_v, "k"))),
-            ("v, BLUE buoy (m/s)",
-             (("model, top layer", r.model_v_blue, "#257de0"), ("buoy", r.blue_v, "k"))),
-            ("v, top layer over domain B (m/s)",
-             (("model", r.model_v_top, "#257de0"), ("CMEMS, 1 m", r.cmems_v_top, "#00b894"))),
-            ("Wind at BLUE in the run (m/s)",
-             (("eastward", r.wind_x, "#f47230"), ("northward", r.wind_y, "#7a5195"))),
-        )
-        for row, (title, lines) in enumerate(panels):
+        d = day_res[day_res.season == season]
+        xd = pd.to_datetime(d.day) + pd.Timedelta("12h")
+        edges = [w0 for w0, _ in weeks(spec)] + [weeks(spec)[-1][1]]
+        panels = {
+            0: ("v, radar area (m/s)", (("model", "model_v_radar", blue), ("CMEMS", "cmems_v_radar", green),
+                                         ("HF radar", "radar_v", "k"))),
+            1: ("v, BLUE buoy (m/s)", (("model, top layer", "model_v_blue", blue), ("buoy", "blue_v", "k"))),
+            3: ("Wind at BLUE in the run (m/s)", (("eastward", "wind_x", "#f47230"), ("northward", "wind_y", "#7a5195"))),
+        }
+        for row, (title, lines) in panels.items():
             ax = axes[row, col]
-            for label, y, color in lines:
-                ax.plot(x, y, marker="o", ms=3.5, lw=1.4, color=color, label=label)
+            for label, key, color in lines:
+                ax.plot(xd, d[key], marker="o", ms=2, lw=0.9, color=color, alpha=0.8, label=label)
+                ax.stairs(r[key].values, edges, color=color, lw=1.8, ls="--", baseline=None)
+            ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
+        ax = axes[2, col]
+        xw = pd.to_datetime(r.week) + pd.Timedelta("3.5D")
+        for label, key, color in (("model", "model_v_top", blue), ("CMEMS, 1 m", "cmems_v_top", green)):
+            ax.fill_between(xw, r[f"{key}_q25"], r[f"{key}_q75"], color=color, alpha=0.2, lw=0)
+            ax.plot(xw, r[key], marker="o", ms=3.5, lw=1.4, color=color, label=label)
+        ax.set_title(f"v, top layer over domain B (m/s), {season} 2026", fontsize=9, loc="left")
+        for row in range(4):
+            ax = axes[row, col]
             ax.axhline(0, color="0.6", lw=0.5)
             ax.grid(alpha=0.3)
-            ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
             if col == 0:
                 ax.legend(fontsize=7.5, frameon=False, loc="lower left", ncol=3)
         if season == "summer":
@@ -197,10 +277,11 @@ def figure(res: pd.DataFrame) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--extract", action="store_true")
+    p.add_argument("--extract-daily", action="store_true")
     p.add_argument("--hindcast", type=Path, default=ROOT / "model" / "hindcast")
     a = p.parse_args(argv)
-    if a.extract:
-        extract(a.hindcast)
+    if a.extract or a.extract_daily:
+        (extract_daily if a.extract_daily else extract)(a.hindcast)
         return 0
     return analyse()
 
