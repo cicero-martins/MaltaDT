@@ -87,6 +87,8 @@ def main(argv=None) -> int:
     ap.add_argument("--window", nargs="+", default=list(WINDOWS), choices=list(WINDOWS))
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--totals-only", action="store_true", help="skip the radials of the stations")
+    ap.add_argument("--sites", nargs="+", default=list(SITES), choices=list(SITES),
+                    help="stations whose radials are retrieved")
     args = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     for name in args.window:
@@ -95,7 +97,7 @@ def main(argv=None) -> int:
         jobs = [(request(TOTAL, TOTAL_VARS,
                          f"[({start}):1:({end})][(0.0)][({LAT[0]}):1:({LAT[1]})][({LON[0]}):1:({LON[1]})]"),
                  OUT / f"calypso_total_{name}.nc")]
-        for site in () if args.totals_only else SITES:
+        for site in () if args.totals_only else args.sites:
             jobs.append((request(RADIAL.format(site), RADIAL_VARS, f"[({start}):1:({end})][(0.0)][][]"),
                          OUT / f"calypso_radial_{site}_{name}.nc"))
         for link, path in jobs:
