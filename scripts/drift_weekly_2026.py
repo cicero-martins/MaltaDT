@@ -250,10 +250,10 @@ def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
         }
         for row, (title, lines) in panels.items():
             ax = axes[row, col]
-            # daily medians thin and pale behind, weekly medians as the solid step that carries the reading
+            # daily medians carry the reading, weekly medians stay behind as a thin pale step
             for label, key, color in lines:
-                ax.plot(xd, d[key], lw=0.8, color=color, alpha=0.35)
-                ax.stairs(r[key].values, edges, color=color, lw=2.2, baseline=None, label=label)
+                ax.stairs(r[key].values, edges, color=color, lw=1.0, alpha=0.4, baseline=None)
+                ax.plot(xd, d[key], lw=1.4, color=color, label=label)
             ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
         ax = axes[2, col]
         xw = pd.to_datetime(r.week) + pd.Timedelta("3.5D")
@@ -267,7 +267,7 @@ def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
             ax.grid(alpha=0.3)
             if col == 0:
                 ax.legend(fontsize=7.5, frameon=False, loc="lower left", ncol=3)
-        axes[0, col].text(0.99, 1.02, "thick, weekly median; thin, daily median", transform=axes[0, col].transAxes,
+        axes[0, col].text(0.99, 1.02, "daily (thick), weekly (pale step)", transform=axes[0, col].transAxes,
                           ha="right", va="bottom", fontsize=7.5, color="0.35")
         if season == "summer":
             for ax in axes[:, col]:
