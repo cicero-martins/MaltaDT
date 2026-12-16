@@ -296,7 +296,7 @@ The short runs start from rest, with a uniform level and the CMEMS salinity and 
 
 ![Simulated and observed tracks under the initial state, the boundary condition and the length of the run, July 2026](../figures/drifter_tracks_spinup_2026_jul.png)
 
-*As the previous figure of tracks, for CMEMS (a), the runs under the Riemann condition in the upper row, from rest (b), from the CMEMS initial state (c) and from 15 June (d), the runs with the level prescribed in the lower row, from rest (e), from the CMEMS initial state (f) and from 15 June (g), and the run on z-sigma layers from 15 June (h).*
+*As the previous figure of tracks, for CMEMS (a), the runs under the Riemann condition from rest (b), from the CMEMS initial state (c) and from 15 June (d), the runs with the level prescribed from rest (e), from the CMEMS initial state (f) and from 15 June (g), the run on z-sigma layers from 15 June (h), and the surface current of the HF radar filled with CMEMS outside its coverage (i).*
 
 Under the Riemann condition the short runs carry the particles of unit 11 eastward, away from the southward track, and those of unit 9 stop short of it off the north-east coast of Malta. The prescribed level turns the segments of both units southward, and from the CMEMS initial state their ends approach those of CMEMS (f against a). The summer run follows the direction of the tracks over a shorter path, and the run with the level prescribed from 15 June carries the particles of both units farther south in 24 hours than the units travelled, in a path 1.08 times the observed one.
 
