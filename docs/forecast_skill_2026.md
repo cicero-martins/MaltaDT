@@ -48,6 +48,24 @@ Daily means at lead D−1, in °C.
 
 In the cycle started on 25 November the top layer at unit 12 stays within 0.1 °C of CMEMS for three days and falls below it by 0.4 °C on 29 November and 0.7 °C on 1 December.
 
+### Speed and direction of the current at BLUE
+
+Speed and direction are computed from the hourly mean components of the top layer and of the buoy, the direction being that towards which the current flows, in degrees clockwise from north, which matches the direction column of the buoy (median difference 0°). The direction is compared over the hours in which both speeds exceed 0.05 m/s, below which the direction of the buoy is less reliable. The complex correlation and its veering angle follow Kundu (1976), the angle being that by which the model is turned from the observation, positive anticlockwise as in [harbour_renewal_2026.md](harbour_renewal_2026.md).
+
+| | Lead D−2 | Lead D−1 | Lead D | Lead D+1 |
+|---|---|---|---|---|
+| Mean speed, model / BLUE (m/s) | 0.14 / 0.09 | 0.14 / 0.08 | 0.15 / 0.08 | 0.15 / 0.08 |
+| Speed, r / std ratio | 0.24 / 1.9 | 0.28 / 2.2 | 0.45 / 2.3 | 0.32 / 2.4 |
+| Hours compared in direction | 189 | 193 | 180 | 162 |
+| Mean direction towards, model / BLUE | 194° / 175° | 174° / 176° | 156° / 173° | 160° / 175° |
+| Median absolute difference of direction | 30° | 25° | 35° | 29° |
+| Share of hours within 45° | 61 % | 71 % | 63 % | 74 % |
+| Complex correlation, magnitude / veering | 0.42 / −10° | 0.48 / −11° | 0.49 / +6° | 0.45 / +1° |
+
+![Speed and direction of the current at BLUE in the daily forecast](../figures/forecast_current_2026.png)
+
+*Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy (a). Direction towards which the current flows over the hours with a speed above 0.05 m/s (b). Hourly speed of the model at lead D−1 against the buoy (c). Share of hours by direction for the buoy (d) and the model at lead D−1 (e), over the hours in which both speeds exceed 0.05 m/s.*
+
 ## 3. Reading
 
 The temperature bias is −0.39 to −0.42 °C at every lead and the correlation of the current at BLUE stays between 0.36 and 0.56, so that over two days the departures are those of the state carried from cycle to cycle and of the forcing rather than a loss of skill with the forecast horizon.
@@ -56,6 +74,8 @@ The temperature at unit 12 follows the cooling of the sensor from 20.2 to 18.1 �
 
 At BLUE the mean northward current of the model, −0.075 to −0.084 m/s, is close to the −0.064 to −0.067 m/s recorded, while the mean speed of the top layer is 0.14 to 0.15 m/s against 0.08 m/s and its standard deviation two to three and a half times that of the record. The excess lies in the events of 11 to 12 and 14 to 15 December, when the top layer carries a southward current of 0.3 to 0.4 m/s against 0.1 to 0.2 m/s at the buoy. The summer runs carry the same excess at BLUE, with a standard deviation ratio of 1.4 to 2.2, and since the depth of the current measurement is unknown, a measurement some metres below the surface would account for part of it.
 
+The direction is closer than the speed. In the hours with a current, 61 to 74 per cent of the model directions lie within 45° of the buoy, the median difference is 25 to 35°, and the mean direction at leads D−1 and D+1 is within 2 to 15° of the southward flow of 173 to 176° recorded. The recorded current runs towards 135 to 200° for most of the period, and the model concentrates it towards 120 to 150°, some 20 to 40° to the left, during the events of 10 to 12 and 14 to 15 December, when it is also two to three times faster. The departures of direction beyond 90° fall on 29 November to 1 December, four to six days after the cold start, when the model flows towards the northwest and the buoy towards the south, and on 13 December, when the model reverses northward for some hours between the two events. The speed correlates with the buoy at 0.24 to 0.45 only, so the model places the southward flow at BLUE in the right direction and at the right times of the larger events while overstating its strength in them. The excess of speed under wind and the rotation to the left would both be smaller at a depth of some metres than in the top layer, 1.0 m thick in 104 m of water at the buoy, and the depth of the measurement remains the condition for reading either.
+
 The IFS wind reproduces the eastward component at a correlation of 0.95 to 0.97 and the northward one at 0.67 to 0.71, with a mean speed of 0.86 (lead D−1) to 0.94 (lead D+1) of that of the anemometer. The northward component misses part of the northerly maxima of 8 and 15 December. Over the drifter windows of 2026 the IFS wind was 0.88 to 0.94 of that recorded at BLUE, so the ratio is of the same order.
 
 ## 4. Matters open
@@ -63,3 +83,7 @@ The IFS wind reproduces the eastward component at a correlation of 0.95 to 0.97 
 1. The cooling of the model against CMEMS in the first two weeks after the cold start sets the temperature skill of the forecast. The chain of restarts carries the drift forward, so a periodic reinitialisation of temperature and salinity from CMEMS, or a relaxation towards it, would bound it at the cost of the continuity of the state. Neither has been tested.
 2. The current excess at BLUE awaits the depth of the measurement from the group.
 3. The comparison is to be repeated as the record of unit 12 and of BLUE extends, and a series of at least a month without failed cycles would separate the drift of the state from the events of wind.
+
+## References
+
+Kundu, P. K. (1976). Ekman veering observed near the ocean bottom. *Journal of Physical Oceanography*, 6(2), 238–242.

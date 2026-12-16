@@ -44,6 +44,9 @@ CMEMS_SST = ROOT / "data" / "raw" / "cmems_2026-autumn" / "cmems-sst-1h_2026-10-
 STATS = ROOT / "data" / "processed" / "forecast_skill_2026.csv"
 FIGURE = ROOT / "figures" / "forecast_skill_2026.png"
 LEADS = (-2, -1, 0, 1)
+CURRENT_STATS = ROOT / "data" / "processed" / "forecast_current_2026.csv"
+CURRENT_FIGURE = ROOT / "figures" / "forecast_current_2026.png"
+SPEED_MIN = 0.05   # m/s, below which the direction is not compared
 
 
 def extract(forecast: Path) -> None:
@@ -153,6 +156,107 @@ def analyse() -> None:
     with pd.option_context("display.width", 160):
         print(tab.round(3).to_string(index=False))
     figure(cyc, obs)
+    current_comparison(cyc, obs)
+
+
+def speed_direction(u: pd.Series, v: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """Speed and the direction towards which the current flows, degrees clockwise from north."""
+    return np.hypot(u, v), np.degrees(np.arctan2(u, v)) % 360
+
+
+def current_stats(m_u, m_v, o_u, o_v) -> dict:
+    """Speed, direction and complex correlation of the current over the hours where both exist.
+
+    The direction is compared over the hours where both speeds exceed SPEED_MIN,
+    below which the direction of the buoy is less reliable. The complex
+    correlation and its veering angle follow Kundu (1976), the angle being that
+    by which the model is turned from the observation, positive anticlockwise.
+    """
+    ok = m_u.notna() & o_u.notna()
+    m_u, m_v, o_u, o_v = m_u[ok], m_v[ok], o_u[ok], o_v[ok]
+    ms, md = speed_direction(m_u, m_v)
+    os_, od = speed_direction(o_u, o_v)
+    fast = (ms > SPEED_MIN) & (os_ > SPEED_MIN)
+    dd = ((md - od + 180) % 360 - 180)[fast]
+    w_m = (m_u - m_u.mean()) + 1j * (m_v - m_v.mean())
+    w_o = (o_u - o_u.mean()) + 1j * (o_v - o_v.mean())
+    cc = (np.conj(w_o) * w_m).sum() / np.sqrt((np.abs(w_o) ** 2).sum() * (np.abs(w_m) ** 2).sum())
+    mean_dir = lambda d: np.degrees(np.arctan2(np.sin(np.deg2rad(d)).mean(), np.cos(np.deg2rad(d)).mean())) % 360
+    return dict(n=int(ok.sum()), speed_model=ms.mean(), speed_obs=os_.mean(), speed_bias=(ms - os_).mean(),
+                speed_rmse=np.sqrt(((ms - os_) ** 2).mean()), speed_r=np.corrcoef(ms, os_)[0, 1],
+                speed_std_ratio=ms.std() / os_.std(), n_dir=int(fast.sum()),
+                dir_mean_diff=np.degrees(np.arctan2(np.sin(np.deg2rad(dd)).mean(), np.cos(np.deg2rad(dd)).mean())),
+                dir_median_abs=dd.abs().median(), dir_within_45=(dd.abs() <= 45).mean(),
+                dir_mean_model=mean_dir(md[fast]), dir_mean_obs=mean_dir(od[fast]),
+                cc_mag=np.abs(cc), cc_veer=np.degrees(np.angle(cc)))
+
+
+def current_comparison(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
+    rows = []
+    for lead in LEADS:
+        sel = cyc[cyc.lead == lead].groupby("time").mean(numeric_only=True)
+        o = obs.reindex(sel.index)
+        rows.append(dict(lead=lead, **current_stats(sel.blue_u_top, sel.blue_v_top, o.blue_u, o.blue_v)))
+    tab = pd.DataFrame(rows)
+    tab.to_csv(CURRENT_STATS, index=False)
+    with pd.option_context("display.width", 200):
+        print(tab.round(3).to_string(index=False))
+    current_figure(cyc, obs)
+
+
+def current_figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
+    colours = {-1: "#2a78d6", 1: "#c0392b"}
+    os_, od = speed_direction(obs.blue_u, obs.blue_v)
+    fig = plt.figure(figsize=(12, 9), constrained_layout=True)
+    gs = fig.add_gridspec(3, 3)
+    a = fig.add_subplot(gs[0, :])
+    b = fig.add_subplot(gs[1, :], sharex=a)
+    c = fig.add_subplot(gs[2, 0])
+    d = fig.add_subplot(gs[2, 1], projection="polar")
+    e = fig.add_subplot(gs[2, 2], projection="polar")
+    a.plot(os_.index, os_, color="k", lw=1.0, label="BLUE")
+    b.scatter(od.index[os_ > SPEED_MIN], od[os_ > SPEED_MIN], s=4, color="k", label="BLUE")
+    sel1 = cyc[cyc.lead == -1].groupby("time").mean(numeric_only=True)
+    for lead in (-1, 1):
+        sel = cyc[cyc.lead == lead].groupby("time").mean(numeric_only=True).asfreq("1h")
+        ms, md = speed_direction(sel.blue_u_top, sel.blue_v_top)
+        lab = f"model, lead D{lead:+d}"
+        a.plot(ms.index, ms, color=colours[lead], lw=1.0, label=lab)
+        b.scatter(md.index[ms > SPEED_MIN], md[ms > SPEED_MIN], s=4, color=colours[lead], label=lab)
+    a.set_ylabel("speed (m/s)")
+    a.set_title("(a) Current speed at BLUE, top layer of the model", fontsize=10, loc="left")
+    a.legend(fontsize=8, frameon=False, ncol=3, loc="upper left")
+    b.set_ylabel("towards (° from N)")
+    b.set_yticks([0, 90, 180, 270, 360])
+    b.set_title(f"(b) Direction towards which the current flows, hours with speed above {SPEED_MIN} m/s",
+                fontsize=10, loc="left")
+    b.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+    for ax in (a, b):
+        ax.grid(alpha=0.3)
+    o = obs.reindex(sel1.index)
+    ms, md = speed_direction(sel1.blue_u_top, sel1.blue_v_top)
+    s_o, d_o = speed_direction(o.blue_u, o.blue_v)
+    c.scatter(s_o, ms, s=5, color=colours[-1], alpha=0.6)
+    lim = float(np.nanmax([ms.max(), s_o.max()])) * 1.05
+    c.plot([0, lim], [0, lim], color="0.5", lw=0.8)
+    c.set_xlim(0, lim); c.set_ylim(0, lim)
+    c.set_xlabel("BLUE (m/s)"); c.set_ylabel("model, lead D-1 (m/s)")
+    c.set_title("(c) Hourly speed", fontsize=10, loc="left")
+    c.grid(alpha=0.3)
+    bins = np.deg2rad(np.arange(0, 361, 22.5))
+    for ax, (spd, dirn), title, col in ((d, (s_o, d_o), "(d) BLUE", "k"),
+                                        (e, (ms, md), "(e) model, lead D-1", colours[-1])):
+        both = (s_o > SPEED_MIN) & (ms > SPEED_MIN)
+        h, _ = np.histogram(np.deg2rad(dirn[both]), bins=bins)
+        ax.bar(bins[:-1] + np.diff(bins) / 2, h / h.sum(), width=np.diff(bins), color=col, alpha=0.7,
+               edgecolor="white")
+        ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)
+        ax.set_title(f"{title}, share of hours by direction towards", fontsize=9)
+        ax.tick_params(labelsize=7)
+    fig.savefig(CURRENT_FIGURE, dpi=150)
+    print(f"wrote {CURRENT_FIGURE}")
 
 
 def figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
