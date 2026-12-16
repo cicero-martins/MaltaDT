@@ -289,14 +289,18 @@ def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
         ax = axes[0, col]
         t = temperature_daily(season, spec)
         if season == "summer":
-            lines = (("unit 12, sensor", "u12_sensor", "k"), ("model, top layer", "u12_model", blue),
-                     ("CMEMS", "u12_cmems", green))
-            title = "Temperature at the moored unit 12 (°C)"
+            # unit 12 from 21 July, and BLUE (dashed, no observation) from the start of the leg,
+            # so that the departure already formed before the mooring is seen
+            lines = (("unit 12, sensor", "u12_sensor", "k", "-"), ("model, unit 12", "u12_model", blue, "-"),
+                     ("CMEMS, unit 12", "u12_cmems", green, "-"),
+                     ("model, BLUE", "model_blue", blue, (0, (4, 2))),
+                     ("CMEMS, BLUE", "cmems_blue", green, (0, (4, 2))))
+            title = "Temperature at the moored unit 12 and at BLUE (°C)"
         else:
-            lines = (("model, top layer", "model_blue", blue), ("CMEMS", "cmems_blue", green))
+            lines = (("model, top layer", "model_blue", blue, "-"), ("CMEMS", "cmems_blue", green, "-"))
             title = "Temperature at BLUE, no observation (°C)"
-        for label, key, color in lines:
-            ax.plot(x_day, t[key], lw=1.4, color=color, label=label)
+        for label, key, color, ls in lines:
+            ax.plot(x_day, t[key], lw=1.4, color=color, ls=ls, label=label)
         ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
 
         panels = {
