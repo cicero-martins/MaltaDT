@@ -232,21 +232,77 @@ def analyse() -> int:
     return 0
 
 
+U12_PROFILE = ROOT / "outputs" / "drifters_2026" / "prof_u12_ren2.nc"   # drifter_temperature_2026.py
+BLUE_LONLAT = (14.5388, 35.9294)
+
+
+def temperature_daily(season: str, spec) -> pd.DataFrame:
+    """Daily mean temperature of the top layer and of CMEMS at BLUE, and at the moored unit 12 in summer.
+
+    The temperature sensor of BLUE is out of operation throughout 2026, so the
+    observed temperature is that of unit 12, moored 5 km off the north coast
+    from 21 July, and the winter has no observation.
+    """
+    import drifter_temperature_2026 as dt
+    dd = days(spec)
+    out = pd.DataFrame(index=dd)
+    with xr.open_dataset(ROOT / "outputs" / "blue_currents_2026" / f"{season}_station.nc") as st:
+        out["model_blue"] = pd.Series(st.t.isel(laydim=-1).values, index=st.time.values).resample("1D").mean()
+    th = xr.open_dataset(next((ROOT / "data" / "raw" / spec["cmems"]).glob("cmems_thetao_*.nc"))).thetao
+    out["cmems_blue"] = th.isel(depth=0).sel(longitude=BLUE_LONLAT[0], latitude=BLUE_LONLAT[1],
+                                             method="nearest").to_series().resample("1D").mean()
+    if season == "summer":
+        obs = pd.read_csv(ROOT / "data" / "processed" / "drifters_2026.csv", parse_dates=["time"])
+        out["u12_sensor"] = obs[obs.deployment == "12_moored"].set_index("time").sst.resample("1D").mean()
+        with xr.open_dataset(U12_PROFILE) as ds:
+            ds = ds.isel(point=0) if "point" in ds.dims else ds
+            top = np.ravel(dt.model_temperature(ds)["top layer"])
+            out["u12_model"] = pd.Series(top, index=pd.to_datetime(ds.time.values)).resample("1D").mean()
+            lon, lat = float(ds.lon.values.ravel()[0]), float(ds.lat.values.ravel()[0])
+        hours = pd.date_range(dd[0], dd[-1] + pd.Timedelta("23h"), freq="1h")
+        cm = dt.cmems_at(dt.CMEMS["u12"], hours, np.full(hours.size, lon), np.full(hours.size, lat))
+        out["u12_cmems"] = pd.Series(cm, index=hours).resample("1D").mean()
+    return out.reindex(dd)
+
+
+def buoy_wind_daily(spec) -> pd.DataFrame:
+    """Daily median of the eastward and northward wind recorded at BLUE, from its direction of origin."""
+    b = pd.read_csv(ROOT / "data" / "processed" / "blue_buoy_10min.csv", parse_dates=["timestamp"],
+                    index_col="timestamp")
+    d = np.radians(b.wind_direction)
+    w = pd.DataFrame(dict(x=-b.wind_speed * np.sin(d), y=-b.wind_speed * np.cos(d)))
+    return w.resample("1h").median().resample("1D").median().reindex(days(spec))
+
+
 def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
-    """Daily medians with the weekly median as steps, and the domain as weekly values with their spread."""
+    """Temperature, then the current as daily medians over weekly steps, then each component of the wind."""
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(4, 2, figsize=(13, 11), sharex="col", gridspec_kw=dict(width_ratios=(82, 49)))
-    blue, green = "#257de0", "#00b894"
+    fig, axes = plt.subplots(6, 2, figsize=(13, 16), sharex="col", gridspec_kw=dict(width_ratios=(82, 49)))
+    blue, green, orange = "#257de0", "#00b894", "#f47230"
     for col, (season, spec) in enumerate(SEASONS.items()):
         r = res[res.season == season]
         d = day_res[day_res.season == season]
         xd = pd.to_datetime(d.day) + pd.Timedelta("12h")
         edges = [w0 for w0, _ in weeks(spec)] + [weeks(spec)[-1][1]]
+        x_day = days(spec) + pd.Timedelta("12h")
+
+        ax = axes[0, col]
+        t = temperature_daily(season, spec)
+        if season == "summer":
+            lines = (("unit 12, sensor", "u12_sensor", "k"), ("model, top layer", "u12_model", blue),
+                     ("CMEMS", "u12_cmems", green))
+            title = "Temperature at the moored unit 12 (°C)"
+        else:
+            lines = (("model, top layer", "model_blue", blue), ("CMEMS", "cmems_blue", green))
+            title = "Temperature at BLUE, no observation (°C)"
+        for label, key, color in lines:
+            ax.plot(x_day, t[key], lw=1.4, color=color, label=label)
+        ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
+
         panels = {
-            0: ("v, radar area (m/s)", (("model", "model_v_radar", blue), ("CMEMS", "cmems_v_radar", green),
+            1: ("v, radar area (m/s)", (("model", "model_v_radar", blue), ("CMEMS", "cmems_v_radar", green),
                                          ("HF radar", "radar_v", "k"))),
-            1: ("v, BLUE buoy (m/s)", (("model, top layer", "model_v_blue", blue), ("buoy", "blue_v", "k"))),
-            3: ("Wind at BLUE in the run (m/s)", (("eastward", "wind_x", "#f47230"), ("northward", "wind_y", "#7a5195"))),
+            2: ("v, BLUE buoy (m/s)", (("model, top layer", "model_v_blue", blue), ("buoy", "blue_v", "k"))),
         }
         for row, (title, lines) in panels.items():
             ax = axes[row, col]
@@ -255,19 +311,30 @@ def figure(res: pd.DataFrame, day_res: pd.DataFrame) -> None:
                 ax.stairs(r[key].values, edges, color=color, lw=1.0, alpha=0.4, baseline=None)
                 ax.plot(xd, d[key], lw=1.4, color=color, label=label)
             ax.set_title(f"{title}, {season} 2026", fontsize=9, loc="left")
-        ax = axes[2, col]
+        ax = axes[3, col]
         xw = pd.to_datetime(r.week) + pd.Timedelta("3.5D")
         for label, key, color in (("model", "model_v_top", blue), ("CMEMS, 1 m", "cmems_v_top", green)):
             ax.fill_between(xw, r[f"{key}_q25"], r[f"{key}_q75"], color=color, alpha=0.2, lw=0)
             ax.plot(xw, r[key], marker="o", ms=3.5, lw=1.4, color=color, label=label)
         ax.set_title(f"v, top layer over domain B (m/s), {season} 2026", fontsize=9, loc="left")
-        for row in range(4):
+
+        bw = buoy_wind_daily(spec)
+        for row, comp, name in ((4, "x", "Eastward"), (5, "y", "Northward")):
             ax = axes[row, col]
-            ax.axhline(0, color="0.6", lw=0.5)
+            ax.plot(x_day, bw[comp], lw=1.4, color="k", label="buoy anemometer")
+            ax.plot(xd, d[f"wind_{comp}"], lw=1.4, color=orange, label="ERA5, wind of the run")
+            ax.set_title(f"{name} wind at BLUE (m/s), {season} 2026", fontsize=9, loc="left")
+
+        for row in range(6):
+            ax = axes[row, col]
+            if row:
+                ax.axhline(0, color="0.6", lw=0.5)
             ax.grid(alpha=0.3)
-            if col == 0:
-                ax.legend(fontsize=7.5, frameon=False, loc="lower left", ncol=3)
-        axes[0, col].text(0.99, 1.02, "daily (thick), weekly (pale step)", transform=axes[0, col].transAxes,
+            if col == 0 or row == 0:
+                # the summer temperature starts on 21 July, leaving the upper left of its panel free
+                loc = "upper left" if (row, col) == (0, 0) else "lower left"
+                ax.legend(fontsize=7.5, frameon=False, loc=loc, ncol=3)
+        axes[1, col].text(0.99, 1.02, "daily (thick), weekly (pale step)", transform=axes[1, col].transAxes,
                           ha="right", va="bottom", fontsize=7.5, color="0.35")
         if season == "summer":
             for ax in axes[:, col]:
