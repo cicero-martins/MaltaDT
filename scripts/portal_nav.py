@@ -1,12 +1,13 @@
 """Navigation between the pages of the hindcast portal and the play button they share.
 
-The portal of a hindcast holds four pages, the map of the hindcast (index.html),
+The portal of a hindcast holds four pages, the map of the hindcast (hindcast.html),
 the map of the latest forecast cycle (forecast/index.html), the renewal of the
 harbours (renewal/index.html) and the vertical sections in three dimensions
 (sections/particles.html and sections/index.html). Each page receives, in the
 top right corner of its map or scene, a row of buttons leading to the others
 and to the portal of the long-wave scenarios, and a larger play button marked
-in the accent colour.
+in the accent colour. The index.html at the root of the portal sends the visitor
+to the forecast page, the landing page, as in the Stagnone portal.
 
 The blocks are delimited by comments, so that a page patched once is patched
 again without duplication. The builders of the pages call add_nav(), and the
@@ -25,7 +26,7 @@ from pathlib import Path
 LONGWAVE_URL = "https://minio.dive.edito.eu/oidc-cmartinsjr/malta-longwave/index.html"
 # prefix of the hindcast portal in the pages of the long-wave portal
 HINDCAST_ROOT = "https://minio.dive.edito.eu/oidc-cmartinsjr/malta-hindcast/"
-TARGETS = (("hindcast", "Hindcast", "index.html"),
+TARGETS = (("hindcast", "Hindcast", "hindcast.html"),
            ("forecast", "Forecast", "forecast/index.html"),
            ("renewal", "Renewal", "renewal/index.html"),
            ("sections", "3D sections", "sections/particles.html"),
@@ -84,8 +85,36 @@ def add_nav(html: str, current: str, prefix: str) -> str:
     return html
 
 
+LANDING = "forecast/index.html"
+# landing page of the portal; query and hash are carried over to the target
+REDIRECT = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Valletta harbours portal</title>
+<meta http-equiv="refresh" content="0; url={to}">
+<script>location.replace('{to}'+location.search+location.hash)</script>
+</head><body><p><a href="{to}">Valletta forecast</a> &middot;
+<a href="hindcast.html">Valletta hindcast</a></p></body></html>
+"""
+
+
+def write_landing(portal: Path) -> None:
+    """index.html at the root redirecting to the forecast page. A hindcast page
+    written as index.html by an earlier builder is moved to hindcast.html."""
+    index = portal / "index.html"
+    if index.exists() and 'id="map-wrap"' in index.read_text(encoding="utf-8"):
+        index.replace(portal / "hindcast.html")
+        print(f"moved the hindcast page to {portal / 'hindcast.html'}")
+    index.write_text(REDIRECT.format(to=LANDING), encoding="utf-8")
+
+
 def patch_portal(portal: Path) -> None:
-    pages = (("hindcast", portal / "index.html", ""),
+    write_landing(portal)
+    back = portal / "sections" / "particles.html"
+    if back.exists():
+        back.write_text(back.read_text(encoding="utf-8").replace(
+            '<a href="../index.html">&larr; Valletta hindcast map</a>',
+            '<a href="../hindcast.html">&larr; Valletta hindcast map</a>'), encoding="utf-8")
+    pages = (("hindcast", portal / "hindcast.html", ""),
              ("forecast", portal / "forecast" / "index.html", "../"),
              ("renewal", portal / "renewal" / "index.html", "../"),
              ("sections", portal / "sections" / "particles.html", "../"),

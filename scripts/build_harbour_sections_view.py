@@ -138,7 +138,7 @@ def adapt(template: str) -> str:
     """The Stagnone page with the names, the link back and the layers of Valletta."""
     labels = "const SECTION_LABEL = " + str(SECTION_LABEL).replace('"', "'") + ";"
     out = template.replace(STAGNONE_LABELS, labels).replace(
-        STAGNONE_BACK, '<a href="../index.html">&larr; Valletta hindcast map</a>')
+        STAGNONE_BACK, '<a href="../hindcast.html">&larr; Valletta hindcast map</a>')
     if UNIFORM_LAYERS in out:
         out = out.replace(UNIFORM_LAYERS, STRETCHED_LAYERS)
     elif "layerAt" in out:

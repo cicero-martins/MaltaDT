@@ -12,6 +12,10 @@ long-wave scenario in four respects, which are set here:
   domain B rather than the outer domain;
 - the BLUE buoy is shown among the stations, and no bar of scenarios is added.
 
+The station charts carry the water level and the surface current speed, with
+the series of comparison at the BLUE buoy (portal_stations.py). The page is
+hindcast.html, and index.html at the root of the portal leads to the forecast.
+
 Usage:
     python build_hindcast_portal.py v03_3d20_0722_0801 [--serve 8765]
 """
@@ -41,7 +45,9 @@ FINE_VELOCITY_RANGE = 0.15      # m/s, scale of the particles at harbour zoom
 # 0.2 m/s from the third step in and 0.1 m/s from the sixth. The particles advance
 # in proportion to the range, so it sets their speed as well as their colour.
 VEL_AUTO_ZOOM = [[0.0, 0.7], [1.5, 0.2], [3.0, 0.1]]
-STATION_LABELS = dict(lw.STATION_LABELS, blue_buoy="BLUE buoy")
+# the station 1 km from the BLUE buoy is left out, the buoy standing for the offshore water
+STATION_LABELS = {k: v for k, v in dict(lw.STATION_LABELS, blue_buoy="BLUE buoy").items()
+                  if k != "offshore_4km"}
 BLUE = (14.5388, 35.9294)
 # PORTO sea level station of Marsaxlokk (SLevMXlokk, one-minute mean level in cm),
 # placed on the nearest wet cell of the coarse grid, 0.2 km from the position
@@ -186,7 +192,8 @@ def configure(case_dir: Path, out_dir: Path, kind: str = "hindcast"):
     bw.OUT_DIR, bw.DATA_DIR, bw.VEL_DIR = out_dir, out_dir / "data", out_dir / "data" / "vel"
     bw.CACHE = {"coarse": out_dir / "demo_coarse.nc", "fine": out_dir / "demo_fine.nc"}
     bw.TRACER_CACHE = {"coarse": out_dir / "none", "fine": out_dir / "none"}
-    bw.HTML = out_dir / "index.html"
+    # the hindcast page is hindcast.html, index.html at the root leading to the forecast
+    bw.HTML = out_dir / ("hindcast.html" if kind == "hindcast" else "index.html")
     # buttons between the pages of the portal, and the larger play button
     bw.PAGE = add_nav(page, kind, "../" if kind == "forecast" else "")
     bw.PAGE_KIND = kind
@@ -253,6 +260,10 @@ def main(argv=None) -> int:
     bw.build()
     meta = json.loads((out_dir / "data" / "meta.json").read_text(encoding="utf-8"))
     finish(out_dir, start_index(meta["times"], args.start_hours))
+    import portal_nav
+    import portal_stations
+    portal_stations.apply(out_dir, bw.HTML.name)
+    portal_nav.write_landing(out_dir)
     print(f"page written to {bw.HTML}")
     if args.serve:
         from functools import partial
