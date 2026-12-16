@@ -96,7 +96,24 @@ T2 was run on v03m, the mesh of the daily forecast, as two cases differing in th
 
 Over the 43 hours shared with T1 the default case gives a bias of +0.15 m, an RMSE of 0.24 m and R 0.96 against the buoy, the values of T1 on v03f, so the mesh of the flow does not alter the waves at BLUE. The two time-step criteria differ by 0.02 m in bias and by at most 0.1 m at any hour, the wave field depending on the flow through the level and the current alone. The overestimate found in T1 persists through the week. The north-westerly sea that sets in on the afternoon of 26 July and lasts to 30 July holds 1.2 to 1.7 m at the buoy from 27 July and 1.9 to 2.3 m in the model, a median ratio of 1.36 over the hours above 1 m, while CMEMS stays at 0.95 of the buoy. The peak period of the wind sea is reproduced within 0.4 s, and the model sea arrives from 315 to 320°, against 330 to 350° at the buoy, a rotation towards the west of some 20°. Under the calm of 25 July the buoy records a swell of 8 to 15 s that neither the model nor CMEMS holds, and after 30 July the buoy peak direction scatters between north and north-east while both models remain north-westerly, which accounts for most of the direction RMSE over the whole window.
 
-The comparison suggests that the coupled waves at BLUE follow the timing of the local wind sea and overestimate its height by about a third. The wind of the coupled runs and of the uncoupled hindcast is ERA5, which matches the anemometer of BLUE within some 10 per cent ([porto_stations_dataset.md](porto_stations_dataset.md)), and in a fetch-limited sea, where the height grows in proportion to the wind speed, an error of that size would account for some 10 per cent of the height, about a third of the overestimate. The wind at the buoy over the week itself has not been compared. The default source terms of SWAN (`GEN3` with the whitecapping of Komen) and the directional spreading at the boundary are the settings that remain to be tested against the week, before T3 places the grids under the storm.
+The comparison suggests that the coupled waves at BLUE follow the timing of the local wind sea and overestimate its height by about a third. The wind of the coupled runs is ERA5, and over the same week it is set against the anemometer of BLUE and the PORTO stations (`compare_wind_events.py`).
+
+| 27 to 30 July 2025, 96 hours, wind from (°) and mean speed (m/s) | Observed | ERA5 | ICON-2I |
+|---|---|---|---|
+| BLUE | 297, 10.3 | 306, 10.1 | 306, 9.6 |
+| Ċirkewwa, north-west end of Malta, 0 m | 297, 9.9 | 307, 10.3 | 301, 7.7 |
+| Mġarr, Gozo, 5 m | 308, 7.0 | 307, 10.3 | 307, 7.0 |
+| Elmo, 36 m | 296, 7.6 | 306, 10.1 | 309, 6.5 |
+| Kordin, 62 m | 291, 9.1 | 307, 10.1 | 304, 4.9 |
+| Open sea north-west of Malta, 14.20 E, 36.20 N | | 305, 10.4 | 305, 10.4 |
+
+*Vector-mean direction and mean speed of the hourly wind over the north-westerly sea of 27 to 30 July 2025, at the anemometers and in the 10 m wind of ERA5 and ICON-2I. The anemometer of Qammieħ records some 3 m/s from scattered directions over the week, against 10 m/s at Ċirkewwa 2 km away, and is set aside.*
+
+![Wind over the week of T2](figures/wind_events_jul2025.png)
+
+*Hourly wind speed (left) and direction from which it blows (right) from 25 to 31 July 2025 at the BLUE buoy and the PORTO stations, observed and in ERA5 and ICON-2I, and at a point of the fetch north-west of Malta where the two models alone are compared. The shaded band marks 27 to 30 July.*
+
+ERA5 holds the speed at BLUE within 1 per cent over the four days, at a correlation of 0.84 of the hourly speeds, and at Ċirkewwa, the exposed station upwind, within 4 per cent, while over the open sea north-west of Malta ERA5 and ICON-2I agree within 1 per cent and 1°. The speed of the forcing wind therefore does not account for the overestimate. The direction departs consistently, ERA5 blowing from 305 to 307° where BLUE, Ċirkewwa and Elmo record 296 to 297° and Kordin 291°, a rotation of some 9° towards the north that Mġarr on Gozo alone does not show. At BLUE that rotation bears on the fetch. A line from the buoy towards 290 to 305° meets the north-east coast of Malta within 17 to 25 km, whereas from 310° northward it crosses open sea to Sicily, some 90 km and more, so the recorded wind of 297° blows over a fetch limited by the coast and that of ERA5 lies at the edge of the open sector. The buoy records the waves from 330 to 350°, from within the open sector, and the model from 315 to 320°. A wind turned by 9° towards the open sector would raise the height of the sea at BLUE, and that share of the overestimate is proposed as a test, T2 repeated with the ERA5 wind turned by −9° over the coastal grid. The default source terms of SWAN (`GEN3` with the whitecapping of Komen, against that of Van der Westhuysen, `WESTH`) and the directional spreading at the boundary are the settings that remain to be tested against the week, before T3 places the grids under the storm.
 
 ## 6. Open boundary under the coupling
 
@@ -107,6 +124,6 @@ The coupled runs therefore use a water-level boundary until the fault is resolve
 ## 7. Open items
 
 - The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
-- The overestimate of the wind sea at BLUE by about a third in T2, against the whitecapping formulation and the wind growth of SWAN.
+- The overestimate of the wind sea at BLUE by about a third in T2, against the direction of the ERA5 wind, turned by some 9° towards the open sector, and against the whitecapping formulation and the wind growth of SWAN.
 - The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
 - The coefficients of the breakwater obstacles. Transmission depends on the type of structure and on the crest level above the water, from which the `DAM` option of SWAN computes it by the formulation of Goda, and reflection is high on a vertical wall and some 0.3 to 0.5 on a rubble mound. Neither the type nor the crest level of the two breakwaters is established. The cross-sections are expected in the work of Mazas and Farrugia on the Grand Harbour or from the group and Infrastructure Malta, and in their absence an emerged breakwater is entered with a transmission near zero as a working value.
