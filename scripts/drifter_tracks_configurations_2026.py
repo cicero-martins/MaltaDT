@@ -71,7 +71,7 @@ FIELDS = {
 }
 FIGURES = {
     "forcing": (("cmems", "short", "icon2i", "wlb", "wlb_swan", "hfr"), 3),
-    "spinup": (("cmems", "short", "ini", "ren2", "wlb", "wlb_ini", "wlb_long", "zsigma"), 4),
+    "spinup": (("cmems", "short", "ini", "ren2", "wlb", "wlb_ini", "wlb_long", "zsigma", "hfr"), 3),
 }
 
 
