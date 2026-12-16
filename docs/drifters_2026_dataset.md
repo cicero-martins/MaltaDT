@@ -414,6 +414,34 @@ On z-sigma layers the top layer stays 1 to 2 °C below CMEMS over the whole run,
 
 *Top-layer temperature from 15 June to 11 July 2026 of the three runs of the table above against the CMEMS surface level, as the daily mean at the station of BLUE (a) and as the area-weighted mean over domain B at 00 UTC, set against the CMEMS mean over the box of the domain weighted by the cosine of latitude (b). At BLUE the three runs start within 0.1 °C of each other and 0.4 °C below CMEMS, and their mean departures over the period are −4.1 °C for the summer run, −1.9 °C with the level prescribed and −1.5 °C on z-sigma layers. Drawn by `scripts/figure_temperature_boundary_2026.py`.*
 
+The heat held by each run over domain B, and the place where the departure of the top layer forms, were taken from the partitioned maps at 00 UTC of each day (`scripts/cooling_origin_2026.py`). The layer volumes are the water depth times the sigma step on sigma layers and the difference of the interface levels on z-sigma layers, and the volume-weighted mean temperature is split at 30 m below the surface.
+
+| Volume mean over domain B (°C) | 15 June | 25 June | 11 July |
+|---|---|---|---|
+| Upper 30 m, summer run (Riemann, stretched sigma) | 20.43 | 20.45 | 20.66 |
+| Upper 30 m, prescribed level, stretched sigma | 20.43 | 20.54 | 21.25 |
+| Upper 30 m, Riemann, z-sigma | 20.49 | 21.05 | 22.36 |
+| Below 30 m, summer run | 15.55 | 15.68 | 15.98 |
+| Below 30 m, prescribed level | 15.55 | 15.43 | 15.60 |
+| Below 30 m, z-sigma | 15.55 | 15.52 | 15.56 |
+| Whole column, summer run | 16.12 | 16.23 | 16.53 |
+| Whole column, prescribed level | 16.12 | 16.03 | 16.25 |
+| Whole column, z-sigma | 16.12 | 16.15 | 16.34 |
+
+![Volume mean temperature over domain B of the three runs from 15 June 2026](../figures/cooling_origin_heat_2026.png)
+
+*Volume-weighted mean temperature over domain B of the upper 30 m (a), of the water below 30 m (b) and of the whole column (c), at 00 UTC, for the summer run, the run with the level prescribed and the run on z-sigma layers. The dotted line marks 25 June.*
+
+The summer run does not lose heat. Its whole column warms by 0.41 °C over the 26 days, against 0.13 °C with the prescribed level and 0.22 °C on z-sigma layers, while its upper 30 m warm by 0.23 °C against 0.82 and 1.87 °C and the water below 30 m warms by 0.43 °C, where the other two change by 0.05 °C or less. The cold top layer of the summer run therefore lies over a column that holds more heat than in the other runs, the heat of the surface being carried below 30 m. Over a domain some 260 m deep in the mean, the warming of the whole column corresponds to some 190 W/m² over its surface in the summer run, against 60 W/m² with the prescribed level and 110 W/m² on z-sigma layers. The difference of some 130 W/m² between the two runs on stretched sigma layers exceeds the departures of 10 to 30 W/m² of the surface fluxes found in the hindcast of 2025 ([hindcast_v03_first_week.md](hindcast_v03_first_week.md), Section 6), so the additional heat enters mostly laterally, through the open boundary, which the condition on the level governs.
+
+![Top-layer temperature of the summer run minus that of the run with the prescribed level, 18 June to 6 July 2026](../figures/cooling_origin_map_2026.png)
+
+*Top-layer temperature of the summer run minus that of the run with the level prescribed at the boundary, at 00 UTC on six days, by face of mesh v03. The title of each panel gives the median over the faces.*
+
+The departure of the top layer does not form uniformly over the domain. On 21 June it appears over the deep water south-west and west of Malta and Gozo, near the western boundary, and along the north coast of Gozo, and by 24 to 30 June it surrounds both islands over the slope and the plateau, reaching −6 °C north-west of Gozo, while the open sea to the north and east of the domain stays within 1 °C of the run with the prescribed level, or warmer. The region where it forms is that of the spurious top-layer currents over the slope south-west of Malta ([hindcast_v03_first_week.md](hindcast_v03_first_week.md), Section 7), where the stretched sigma layers hold the upper 30 m in two to five layers, the top layer being 4 m thick over 400 m of water and 12 m over 1150 m.
+
+The two diagnostics suggest that the cooling of the summer run is a downward transport of heat over the western slope, combined with a lateral gain of heat through the boundary, rather than a loss at the surface or an inflow of cold water. They are consistent with an error of the horizontal pressure gradient on stretched sigma layers over the slope, which a boundary that lets the level adjust freely does not contain, and do not establish it.
+
 The three runs agree to 0.2 °C over the first three days. From 18 June the summer run falls behind the other two, by 2.4 °C on 30 June, while the run with the prescribed level stays within 0.1 to 0.5 °C of the z-sigma run, and at the drifting units of July its bias is −1.3 °C against −1.5 °C on z-sigma layers and −4.3 °C in the summer run. The accumulated cooling therefore arises where the Riemann condition and the stretched sigma layers are combined, and neither alone produces it, the Riemann condition on z-sigma layers and the prescribed level on stretched sigma layers both remaining within 1 to 2 °C of CMEMS. The mechanism is not identified here. The remaining departure of 1 to 2 °C, with an upper layer mixed deeper than in CMEMS, suggests the vertical mixing or the surface fluxes. The z-sigma run scores below the summer run at the drifters and the run with the prescribed level carries a current above CMEMS (Section 5), so that the run which retains the heat of the surface and reproduces the shelf current of July is not yet established.
 
 The three variants of the short run of July (Section 5) bear on the remaining departure of the short runs. The prescribed level at the boundary leaves the temperature at the units unchanged, −0.89 against −0.94 °C. With the wind of ICON-2I, weaker offshore than ERA5, the bias falls to −0.59 °C, and with the coupling with SWAN it grows to −1.78 °C at the top layer while at 10 m it falls from −3.02 to −2.76 °C, a redistribution of heat over the upper 10 m. Both responses are consistent with a departure of the upper layer governed in part by the vertical mixing, which a weaker wind reduces and the waves increase. The CMEMS initial state leaves the bias at −1.03 to −1.05 °C, the temperature of the start being that of CMEMS in every short run.
