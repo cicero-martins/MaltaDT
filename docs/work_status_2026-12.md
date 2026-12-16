@@ -29,7 +29,7 @@ Tracers released in each harbour after ten days of spin-up fall to 1/e of their 
 
 ### 2.2 Shelf current against the drifters and the HF radar
 
-Two drifter deployments of 2026 test the surface current of the model. In May the model scores as CMEMS. In July, on the shelf east of Malta, the short run from rest misses most of the southward drift. The skill index of Liu and Weisberg (2011), 1 for a perfect track and 0 for no skill, was computed for each variant of the run.
+Two drifter deployments of 2026 test the surface current of the model, with units of the University of Malta similar to the OceanWave buoy of Xeos by Satlink without its wave sensor, a hull of 37 cm diameter without drogue. In May the model scores as CMEMS. In July, on the shelf east of Malta, the short run from rest misses most of the southward drift. The skill index of Liu and Weisberg (2011), 1 for a perfect track and 0 for no skill, was computed for each variant of the run.
 
 | Run, 6 to 8 July 2026, windage 1 per cent | Skill | Separation after 24 h (km) |
 |---|---|---|
@@ -42,15 +42,15 @@ Two drifter deployments of 2026 test the surface current of the model. In May th
 | CMEMS | 0.56 | 6.4 |
 | Surface current of the CALYPSO HF radar | 0.67 | 4.9 |
 
-A windage of 2 or 3 per cent lowers the skill of every source, so the tracks give no indication that the units drift faster under the wind than assumed. The Riemann boundary lets the large-scale slope of the level relax to some 26 per cent of that of CMEMS across the strip off Malta, against 62 per cent with the level prescribed, while a level prescribed over several weeks carries −0.30 m/s along the tracks against −0.24 m/s observed. The two boundary conditions therefore bracket the shelf current.
+The surface current of the radar, filled with CMEMS south of about 36.0° N where the coverage ends, reproduces the southward drift most closely. In the three segments that start inside its coverage on 6 July, the units turning south north-east of Malta, the separation after 24 hours is 2 to 4 km against 5 to 11 km in CMEMS, which carries a flow 40 to 50° to the east of the observed drift there. A windage of 2 or 3 per cent lowers the skill of every source, so the tracks give no indication that the units drift faster under the wind than assumed. The Riemann boundary lets the large-scale slope of the level relax to some 26 per cent of that of CMEMS across the strip off Malta, against 62 per cent with the level prescribed, while a level prescribed over several weeks carries −0.30 m/s along the tracks against −0.24 m/s observed. The two boundary conditions therefore bracket the shelf current.
 
 ![Simulated and observed drifter tracks of July 2026 under each configuration](../figures/drifter_tracks_forcing_2026_jul.png)
 
-*Observed tracks of July 2026 and the tracks simulated over the same day under each configuration of the run.*
+*Observed tracks of units 9 and 11 from 6 to 8 July 2026 and four segments of 24 hours simulated at a windage of 1 per cent, in CMEMS (a), the short run and its variants (b to e) and the HF radar filled with CMEMS outside its coverage (f). Each simulated segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid). Skill and separation are means over all twelve segments.*
 
 ### 2.3 Temperature and current of the summer run
 
-The temperature sensors of the drifters and the moored unit 12 confirm CMEMS within 0.6 to 0.7 °C, while the top layer of the summer run is 4.3 °C colder at the July units. The cooling arises only when the Riemann boundary and stretched σ layers are combined, since a prescribed level on the same layers and the Riemann boundary on z-σ layers both remain within 1 to 2 °C of CMEMS. Week by week it coincides with the loss of the southward surface flow over domain B and, from 23 July to 12 August, with a northward current of 0.13 to 0.21 m/s at the BLUE buoy against −0.04 to −0.13 m/s observed. In winter, with a mixed water column, the model, CMEMS and the radar agree within 0.05 m/s and the temperature within 0.2 °C. The renewal times of the summer release fall in the weeks in which the run is closest to the buoy.
+The temperature sensors of the drifters and the moored unit 12 confirm CMEMS within 0.6 to 0.7 °C, while the top layer of the summer run is 4.3 °C colder at the July units. The cooling arises only when the Riemann boundary and stretched σ layers are combined, since a prescribed level on the same layers and the Riemann boundary on z-σ layers both remain within 1 to 2 °C of CMEMS. Week by week it coincides with the loss of the southward surface flow over domain B and, from 23 July to 12 August, with a northward current of 0.13 to 0.21 m/s at the BLUE buoy against −0.04 to −0.13 m/s observed. In winter, with a mixed water column, the model, CMEMS and the radar agree within 0.05 m/s and the temperature within 0.2 °C. The current of the buoy responds weakly to the wind until early February 2026, a change that the group attributes provisionally to maintenance of the buoy, so the winter record before that date is not used to judge the model. The renewal times of the summer release fall in the weeks in which the run is closest to the buoy.
 
 ![Weekly northward current of the 2026 renewal runs against CMEMS, the HF radar and the BLUE buoy](../figures/drift_weekly_2026.png)
 
@@ -88,37 +88,30 @@ A daily cycle runs D−2 to D+2 on simit-server from the restart of the previous
 
 | Item | Content | Depends on |
 |---|---|---|
-| Renewal by inlet | Choice of the offline dispersion, a short winter run writing the FM diffusivity, repetition of the runs by inlet (Manoel Island, head of Msida Creek, French and Dockyard Creeks, Marsa) | Agreement on the dispersion and the regions |
-| Summer surface flow and cooling | A summer run with the level prescribed at the boundary or on z-σ layers, to establish whether the flow of August at BLUE and the temperature are recovered | Time on simit-server, some 30 h |
+| Renewal by inlet | Both treatments of the offline dispersion as tests, the diffusivity field of FM (with a short winter run that writes it and a repetition of the runs by inlet) and the present constant with the times scaled by the ratio of each harbour, over the regions of Manoel Island, the head of Msida Creek, French and Dockyard Creeks and Marsa | Computing time |
+| Summer surface flow and cooling | A summer run with the level prescribed at the boundary or on z-σ layers, to establish whether the flow of August at BLUE and the temperature are recovered | Computing time |
 | Geometry experiments | Breakwaters as modified in the planned projects, closure of the gap under the St Elmo bridge, the Msida pier, against renewal and the response of the basins | Geometry of the planned works |
 | Waves under storm | SWAN source terms against the week of July 2025, then storm Harry (January 2026) with the harbour grid, and the effect of the waves on the exchange across the mouths | Breakwater cross-sections, output of the wave model of the group |
 | Milgħuba events | Test of the sweep against the event of 13 June 2024 (public PORTO pressure and Portomaso level) and the earlier dated events | One-minute pressure and level on the event dates |
 | Satellite comparison | Tracer with settling released at the heads and at the mouth over 15 to 28 December 2025, against the PlanetScope series | |
-| Forecast | Evaluation of GFS beside IFS and ICON, and the form of integration into the portal of the group | Format agreed with the group |
+| Forecast | Evaluation of GFS beside IFS and ICON, and the form of integration into the portal of the group | |
 | Oil spill support | Currents in the industrial area of the Grand Harbour for spill assessment | Scenarios of interest to the group |
 
 ## 4. Requirements
 
 ### From the group
 
-1. Drifters. Model of the units, draft and depth of the temperature sensor, wave records along the tracks if the units measure waves, and the time of release on 20 May 2026.
+1. Drifters. Draft of the units and depth of the temperature sensor, and the time of release on 20 May 2026.
 2. Drifter releases inside the harbours, subject to the reply of the port authority.
-3. BLUE buoy. Depth of the current sensor, and the cause of the isolated speeds of 1 to 2 m/s in the winter record of 2026.
+3. BLUE buoy. Depth of the current sensor, confirmation that the change in the current record of early February 2026 follows maintenance of the buoy, and the cause of the isolated speeds of 1 to 2 m/s in the winter record.
 4. Output of the operational wave model of the group at BLUE and at the mouths for July 2025 and storm Harry.
 5. Type and crest level of the St Elmo and Ricasoli breakwaters, and the geometry of the planned modifications and of the Msida pier.
 6. One-minute pressure and sea level on the dated milgħuba events of 2019, 2022 and 2023.
 7. Turbidity or Secchi depth at Marsa, and the discharges at the head of the Grand Harbour, to test the feature seen in the satellite scenes there.
-8. Confirmation of the names and extent of the regions by inlet, including Rinella Creek.
-
-### Decisions
-
-1. The horizontal dispersion of the offline tracers, either the diffusivity field of FM or a constant with the times scaled by the ratio of each harbour.
-2. The open boundary by purpose, Riemann for the seiche band and a prescribed level or the CMEMS initial state for the circulation over days, or a single condition for all runs.
-3. The fields and format of the forecast for the portal of the group.
 
 ### Computation
 
-The summer test run and the renewal runs by inlet are estimated at 30 to 60 hours on 12 cores of simit-server, beside the daily forecast, and at some 400 GB of storage, within what is available.
+The hindcasts, the renewal runs and the daily forecast run on simit-server at the University of Palermo, 12 cores for each run. Access to the computing cluster of the University of Malta would allow the model to run from Malta, independently of the server in Palermo, and would make the daily forecast an operation of the group. The access, the scheduler and the availability of Delft3D FM 2026.01 on that cluster remain to be established.
 
 ## References
 
