@@ -101,7 +101,7 @@ Sentinel-2 shows no contrast that follows the exchange in the summer of 2026. In
 
 ### 2.7 Daily forecast
 
-A daily cycle runs D−2 to D+2 on simit-server from the restart of the previous day, with CMEMS at the boundary and the open-data forecast of ECMWF IFS. The forecast page of the hindcast portal on EDITO is rebuilt and published after each cycle. Over the drifter windows of 2026 the IFS wind is 0.88 to 0.94 of the wind recorded at BLUE and Kordin, as is ERA5, while ICON-2I gives about half of the wind at Kordin.
+A daily cycle runs D−2 to D+2 on simit-server from the restart of the previous day, with CMEMS at the boundary and the open-data forecast of ECMWF IFS. The forecast page of the hindcast portal on EDITO is rebuilt and published after each cycle. Over the drifter windows of 2026 the IFS wind is 0.88 to 0.94 of the wind recorded at BLUE and Kordin, as is ERA5, while ICON-2I gives about half of the wind at Kordin. From 29 November to 16 December the top layer of the forecast follows the temperature of the moored unit 12 off St Paul's Bay at a correlation of 0.88 to 0.94 with a cold bias of 0.4 °C (CMEMS +0.2 °C), its departure from CMEMS growing to 1.0 °C over the first two weeks after the cold start, and the skill changes little from lead D−2 to D+1 ([forecast_skill_2026.md](forecast_skill_2026.md)).
 
 ## 3. Planned work
 
@@ -122,7 +122,7 @@ A daily cycle runs D−2 to D+2 on simit-server from the restart of the previous
 
 1. Drifters. Draft of the units and depth of the temperature sensor, and the time of release on 20 May 2026.
 2. Drifter releases inside the harbours, subject to the reply of the port authority.
-3. BLUE buoy. Depth of the current sensor, confirmation that the change in the current record of early February 2026 follows maintenance of the buoy, and the cause of the isolated speeds of 1 to 2 m/s in the winter record.
+3. BLUE buoy. Depth of the current sensor, confirmation that the change in the current record of early February 2026 follows maintenance of the buoy, the cause of the isolated speeds of 1 to 2 m/s in the winter record, and whether the temperature and salinity sensor, constant in the record to 16 December 2026, is to return to operation. Whether the group holds a temperature record in St Paul's Bay other than that of unit 12.
 4. Output of the operational wave model of the group at BLUE and at the mouths for July 2025 and storm Harry.
 5. Type and crest level of the St Elmo and Ricasoli breakwaters, and the geometry of the planned modifications and of the Msida pier.
 6. One-minute pressure and sea level on the dated milgħuba events of 2019, 2022 and 2023.
