@@ -143,7 +143,68 @@ def main() -> int:
         fig.savefig(path, dpi=150)
         plt.close(fig)
         print("wrote", path)
+    summary(coast, obs, seg)
     return 0
+
+
+# summary figure: three runs of the model above, the given current fields and the radar coverage below
+SUMMARY_RUNS = ("short", "wlb_ini", "ren2")
+SUMMARY_FIELDS = ("cmems", "hfr")
+COVER = OUT / "hfr" / "jul_hfr_valid.nc"
+
+
+def coverage_panel(ax, coast, obs: pd.DataFrame, letter: str) -> None:
+    """Share of the hours of the drifting period in which the radar total is valid, with the tracks."""
+    t0, t1 = obs.time.min().floor("h"), obs.time.max().ceil("h")
+    with xr.open_dataset(COVER) as cv:
+        share = cv.valid.sel(time=slice(t0, t1)).mean("time")
+        lon, lat = cv.lon.values, cv.lat.values
+    share = share.where(share > 0)
+    mesh = ax.pcolormesh(lon, lat, share.values, cmap="Greens", vmin=0, vmax=1, shading="nearest", zorder=1)
+    ax.contour(lon, lat, share.fillna(0).values, levels=[0.5], colors="#1b5e20", linewidths=0.8, zorder=2)
+    coast.plot(ax=ax, color="#d9d4c7", edgecolor="#8c8678", linewidth=0.5, zorder=3)
+    for buoy, g in obs.groupby("buoy"):
+        g = g.sort_values("time")
+        ax.plot(g.lon, g.lat, color="k", lw=1.2, zorder=4)
+        ax.annotate(str(buoy), (g.lon.iloc[0], g.lat.iloc[0]), xytext=(-8, 2), textcoords="offset points",
+                    fontsize=8, fontweight="bold", ha="right")
+    lon0, lon1, lat0, lat1 = EXTENT
+    ax.plot([lon0, lon1, lon1, lon0, lon0], [lat0, lat0, lat1, lat1, lat0], color="0.3", lw=0.8, ls=":", zorder=5)
+    la0, la1 = float(lat.min()), float(lat.max())
+    ax.set(xlim=(float(lon.min()), float(lon.max())), ylim=(la0, la1),
+           aspect=1 / np.cos(np.radians((la0 + la1) / 2)))
+    ax.set_title(f"({letter}) HF radar coverage, 6 to 8 July", loc="left", fontsize=9)
+    ax.tick_params(labelsize=7)
+    cb = plt.colorbar(mesh, ax=ax, shrink=0.75, pad=0.02)
+    cb.set_label("share of hours with a valid total", fontsize=7.5)
+    cb.ax.tick_params(labelsize=7)
+
+
+def summary(coast, obs: pd.DataFrame, seg: pd.DataFrame) -> None:
+    fig = plt.figure(figsize=(12.6, 9.4), layout="constrained")
+    top, bottom = fig.subfigures(2, 1, hspace=0.03)
+    top.suptitle("Runs of the model", fontsize=10, fontweight="bold", x=0.01, ha="left")
+    bottom.set_facecolor("#eeeeee")
+    bottom.suptitle("Given current fields, advected directly without the model", fontsize=10,
+                    fontweight="bold", x=0.01, ha="left")
+    for k, ax in enumerate(top.subplots(1, 3, sharex=True, sharey=True)):
+        panel(ax, SUMMARY_RUNS[k], coast, obs, seg, "abc"[k])
+    axs = bottom.subplots(1, 3)
+    for k, label in enumerate(SUMMARY_FIELDS):
+        panel(axs[k], label, coast, obs, seg, "de"[k])
+    axs[1].sharey(axs[0])
+    coverage_panel(axs[2], coast, obs, "f")
+    handles = [plt.Line2D([], [], color="0.55", lw=1.0, label="observed track"),
+               plt.Line2D([], [], color="0.3", lw=3.0, marker="o", ms=6, mec="k", mew=0.6,
+                          label="observed over the 24 h of a segment, with its end"),
+               plt.Line2D([], [], color="0.3", lw=1.4, ls=(0, (4, 2)), marker="o", ms=6, mfc="white",
+                          mew=1.6, label="simulated over the same 24 h, with its end"),
+               plt.Line2D([], [], color="k", lw=0, marker="o", ms=3.5, label="release, UTC")]
+    fig.legend(handles=handles, loc="outside upper center", ncol=4, fontsize=8, frameon=False)
+    path = ROOT / "figures" / "drifter_tracks_summary_2026_jul.png"
+    fig.savefig(path, dpi=150, facecolor="white")
+    plt.close(fig)
+    print("wrote", path)
 
 
 if __name__ == "__main__":
