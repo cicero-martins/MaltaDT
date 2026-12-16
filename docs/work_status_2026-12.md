@@ -29,24 +29,39 @@ Tracers released in each harbour after ten days of spin-up fall to 1/e of their 
 
 ### 2.2 Shelf current against the drifters and the HF radar
 
-Two drifter deployments of 2026 test the surface current of the model, with units of the University of Malta similar to the OceanWave buoy of Xeos by Satlink without its wave sensor, a hull of 37 cm diameter without drogue. In May the model scores as CMEMS. In July, on the shelf east of Malta, the short run from rest misses most of the southward drift. The skill index of Liu and Weisberg (2011), 1 for a perfect track and 0 for no skill, was computed for each variant of the run.
+Two drifter deployments of 2026 test the surface current of the model, with units of the University of Malta similar to the OceanWave buoy of Xeos by Satlink without its wave sensor, a hull of 37 cm diameter without drogue. Particles released at the observed positions every 6 hours are advected for 24 hours by OpenDrift in each current field, and each segment is scored by the skill index of Liu and Weisberg (2011), 1 for a perfect track and 0 for no skill. The fields are of two kinds. The runs of the model compute the current, either as short runs started some three days before the release or as runs started on 15 June, three weeks before it. CMEMS and the CALYPSO HF radar enter as given current fields, the first as the reference of a regional model and the second as the observed surface current.
 
-| Run, 6 to 8 July 2026, windage 1 per cent | Skill | Separation after 24 h (km) |
-|---|---|---|
-| Short run from rest, Riemann boundary | 0.31 | 15.2 |
-| ICON-2I wind and pressure in place of ERA5 | 0.19 | 18.3 |
-| Level prescribed at the boundary | 0.40 | 11.0 |
-| Level prescribed, coupled with SWAN | 0.37 | 12.3 |
-| CMEMS initial state, level prescribed | 0.47 | 8.4 |
-| Summer run, three weeks of spin-up, Riemann boundary | 0.47 | 5.1 |
-| CMEMS | 0.56 | 6.4 |
-| Surface current of the CALYPSO HF radar | 0.67 | 4.9 |
+In May the units, released some 500 m off the north coast of Malta outside the coverage of the radar, drifted north-eastward to some 3.7 km offshore and back to the shore within 26 hours. Neither a short run started on 17 May nor CMEMS reproduces that excursion, both carrying the particles along the coast to the shore 3 to 4 km west of the point where the units grounded. The skill of 0.64 for the run and 0.67 for CMEMS, over two segments only, therefore measures a common departure from the observed track rather than an agreement with it, and the deployment does not establish the skill of either field near the coast.
 
-The surface current of the radar, filled with CMEMS south of about 36.0° N where the coverage ends, reproduces the southward drift most closely. In the three segments that start inside its coverage on 6 July, the units turning south north-east of Malta, the separation after 24 hours is 2 to 4 km against 5 to 11 km in CMEMS, which carries a flow 40 to 50° to the east of the observed drift there. A windage of 2 or 3 per cent lowers the skill of every source, so the tracks give no indication that the units drift faster under the wind than assumed. The Riemann boundary lets the large-scale slope of the level relax to some 26 per cent of that of CMEMS across the strip off Malta, against 62 per cent with the level prescribed, while a level prescribed over several weeks carries −0.30 m/s along the tracks against −0.24 m/s observed. The two boundary conditions therefore bracket the shelf current.
+![Drifter segments and skill, May 2026](../figures/drifter_skill_2026_may.png)
 
-![Simulated and observed drifter tracks of July 2026 under each configuration](../figures/drifter_tracks_forcing_2026_jul.png)
+*Observed track of units 9 and 11 on 20 and 21 May 2026 with the segments simulated in the short run and in CMEMS at a windage of 1 per cent (a), and the mean skill against the windage (b).*
 
-*Observed tracks of units 9 and 11 from 6 to 8 July 2026 and four segments of 24 hours simulated at a windage of 1 per cent, in CMEMS (a), the short run and its variants (b to e) and the HF radar filled with CMEMS outside its coverage (f). Each simulated segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid). Skill and separation are means over all twelve segments.*
+In July, on the shelf east of Malta, the short run from rest misses most of the southward drift, and the variants below change one element at a time.
+
+| Field, 6 to 8 July 2026, windage 1 per cent | Start | Skill | Separation after 24 h (km) |
+|---|---|---|---|
+| Short run from rest, Riemann boundary | 3 July | 0.31 | 15.2 |
+| ICON-2I wind and pressure in place of ERA5 | 3 July | 0.19 | 18.3 |
+| Level prescribed at the boundary | 3 July | 0.40 | 11.0 |
+| Level prescribed, coupled with SWAN | 3 July | 0.37 | 12.3 |
+| CMEMS initial state, Riemann boundary | 3 July | 0.34 | 13.5 |
+| CMEMS initial state, level prescribed | 3 July | 0.47 | 8.4 |
+| Summer run, Riemann boundary | 15 June | 0.47 | 5.1 |
+| z-σ layers, Riemann boundary | 15 June | 0.33 | 12.9 |
+| Level prescribed at the boundary | 15 June | 0.40 | 7.6 |
+| CMEMS | given field | 0.56 | 6.4 |
+| CALYPSO HF radar, gaps from CMEMS | given field | 0.67 | 4.9 |
+
+Three weeks of spin-up raise the skill of the run with the Riemann boundary from 0.31 to 0.47 and bring the separation after 24 hours below that of CMEMS. The surface current of the radar, filled with CMEMS south of about 36.0° N where the coverage ends, reproduces the southward drift most closely. In the three segments that start inside its coverage on 6 July, the units turning south north-east of Malta, the separation after 24 hours is 2 to 4 km against 5 to 11 km in CMEMS, which carries a flow 40 to 50° to the east of the observed drift there. A windage of 2 or 3 per cent lowers the skill of every source, so the tracks give no indication that the units drift faster under the wind than assumed. The Riemann boundary lets the large-scale slope of the level relax to some 26 per cent of that of CMEMS across the strip off Malta, against 62 per cent with the level prescribed, while a level prescribed over several weeks carries −0.30 m/s along the tracks against −0.24 m/s observed. The two boundary conditions therefore bracket the shelf current.
+
+![Simulated and observed drifter tracks of July 2026 under the variants of the forcing](../figures/drifter_tracks_forcing_2026_jul.png)
+
+*Variants of the forcing in the short run. Observed tracks of units 9 and 11 from 6 to 8 July 2026 and four segments of 24 hours simulated at a windage of 1 per cent, in CMEMS (a), the short run and its variants in the wind, the open boundary and the waves (b to e) and the HF radar filled with CMEMS outside its coverage (f). Each simulated segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid). Skill and separation are means over all twelve segments.*
+
+![Simulated and observed drifter tracks of July 2026 by initial state and length of run](../figures/drifter_tracks_spinup_2026_jul.png)
+
+*Initial state and length of run, with the same segments. CMEMS (a), short runs from rest and from the CMEMS initial state under the Riemann boundary and the prescribed level (b, c, e, f), runs from 15 June under the Riemann boundary on stretched σ and z-σ layers and under the prescribed level (d, g, h), and the HF radar (i).*
 
 ### 2.3 Temperature and current of the summer run
 
