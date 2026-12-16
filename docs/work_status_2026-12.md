@@ -122,7 +122,7 @@ A daily cycle runs D−2 to D+2 on simit-server from the restart of the previous
 
 1. Drifters. Draft of the units and depth of the temperature sensor, and the time of release on 20 May 2026.
 2. Drifter releases inside the harbours, subject to the reply of the port authority.
-3. BLUE buoy. Depth of the current sensor, confirmation that the change in the current record of early February 2026 follows maintenance of the buoy, the cause of the isolated speeds of 1 to 2 m/s in the winter record, and whether the temperature and salinity sensor, constant in the record to 16 December 2026, is to return to operation. Whether the group holds a temperature record in St Paul's Bay other than that of unit 12.
+3. BLUE buoy. The units and response of the current meter, which measures at the surface and holds a third of the amplitude of the HF radial over it, confirmation that the change in the current record of early February 2026 follows maintenance of the buoy, the cause of the isolated speeds of 1 to 2 m/s in the winter record, and whether the temperature and salinity sensor, constant in the record to 16 December 2026, is to return to operation. Whether the group holds a temperature record in St Paul's Bay other than that of unit 12.
 4. Output of the operational wave model of the group at BLUE and at the mouths for July 2025 and storm Harry.
 5. Type and crest level of the St Elmo and Ricasoli breakwaters, and the geometry of the planned modifications and of the Msida pier.
 6. One-minute pressure and sea level on the dated milgħuba events of 2019, 2022 and 2023.

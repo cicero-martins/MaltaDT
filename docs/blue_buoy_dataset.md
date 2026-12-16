@@ -86,7 +86,7 @@ From June to August 2025 and from July 2026 onward the retention of current, wav
 | Purpose | Usable span | Remarks |
 |---|---|---|
 | Waves, validation of SWAN | 28 April 2025 to 16 December 2026, less the failures | Storm Harry is covered |
-| Currents | the same span | single level, depth of measurement and units to be confirmed |
+| Currents | the same span | single level at the surface (A. Gauci, personal communication), units to be confirmed |
 | Sea temperature and salinity | May to mid-September 2025 | one summer. No stratification, the measurement being at one level. In 2026 the moored unit 12 off St Paul's Bay is the temperature reference ([drifters_2026_dataset.md](drifters_2026_dataset.md)) |
 | Wind and air pressure | the same span as the waves | for comparison with ERA5 and the coastal stations. Pressure at ten minutes does not resolve the jumps that force the long wave |
 | Long-wave response | none | no sea level, and all dated events precede the deployment |
@@ -97,7 +97,7 @@ A hindcast of some 40 days for validation is best placed where all variables are
 
 ## 5. Matters for the group
 
-1. **Depth of the current measurement and of the temperature and salinity**, the units of the current, and whether the buoy records a profile of which the file holds one level.
+1. **The units and the response of the current measurement**, which is at the surface, and the depth of the temperature and salinity. Over 5 to 15 December 2026 the current of the buoy holds a third of the amplitude of the HF radial of Ta' Barkat over it, with the same mean ([forecast_skill_2026.md](forecast_skill_2026.md)).
 2. **The isolated values of current between November 2025 and May 2026 and of wave height throughout**, and the steps of pressure in early 2026.
 3. **The sea level and the one-minute pressure of the PORTO network on the dates of the events**, 30 June 2022, 1 July 2023 and 13 June 2024, which this file does not contain and on which the test of the long-wave response depends.
 4. **The twelve days inside the Grand Harbour in April 2025**, whether they are a test at the quay and whether the instruments were in the water.

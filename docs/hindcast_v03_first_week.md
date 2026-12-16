@@ -12,7 +12,7 @@ The run is the first of the configuration forced by observed and analysed fields
 
 **Further work and its requirements.** The configuration is intended for the runs of circulation and renewal of the harbours, the principal question of the study, with passive tracers or water age released by inlet, and for the geometry experiments that follow them. These runs require
 
-1. the depth of the current and temperature sensors of the BLUE buoy, from the group, to settle the comparison of Sections 4 and 5;
+1. the depth of the temperature sensor and the response of the current meter of the BLUE buoy, whose current is measured at the surface (A. Gauci, personal communication), from the group, to settle the comparison of Sections 4 and 5;
 2. windows longer than one week, at about 21 hours of simit-server for 40 days, and storage beyond the home partition of the server, since map output at 30 minutes occupies some 16 GB per 10 days;
 3. an observation of the circulation inside the harbours, where the model is at present untested, through drifter releases or the HF radar surface currents near the harbour mouths;
 4. the extents of the planned breakwaters and of the new pier at Msida, for the geometry experiments.
@@ -82,7 +82,7 @@ The level follows the CMEMS height over the whole week, including the rise of th
 | Model, layer nearest 20 m, daily | +0.08, 0.08 m/s, 0.67 | 0.00, 0.07 m/s, 0.36 | −2.73, 3.39 °C, −0.39 |
 | CMEMS, 1 m, daily | +0.20, 0.22 m/s, 0.78 | −0.21, 0.23 m/s, 0.99 | −0.10, 0.24 °C, 0.99 |
 
-**Current.** The direction of the reported current agrees with its components to within 5 degrees, so the convention of the buoy is consistent. The model, the CMEMS fields and the buoy agree on the mean direction of the flow, toward 146, 143 and 156 degrees respectively, during the northwesterly wind, and differ in its strength. The top layer of the model carries 0.35 m/s on average, the CMEMS field at 1 m 0.43 m/s and the buoy 0.16 m/s. At the four offshore stations the model is slower than CMEMS, 0.27 to 0.35 m/s against 0.38 to 0.50 m/s, so the difference from the buoy is shared by both models. The buoy agrees more closely with the model near 20 m, which suggests that the current is measured below the surface layer. The depth of measurement is not stated in the file supplied, and the comparison of currents is to be read once it is known.
+**Current.** The direction of the reported current agrees with its components to within 5 degrees, so the convention of the buoy is consistent. The model, the CMEMS fields and the buoy agree on the mean direction of the flow, toward 146, 143 and 156 degrees respectively, during the northwesterly wind, and differ in its strength. The top layer of the model carries 0.35 m/s on average, the CMEMS field at 1 m 0.43 m/s and the buoy 0.16 m/s. At the four offshore stations the model is slower than CMEMS, 0.27 to 0.35 m/s against 0.38 to 0.50 m/s, so the difference from the buoy is shared by both models. The buoy agrees more closely with the model near 20 m, although its current meter measures at the surface (A. Gauci, personal communication). The same contrast, with the surface current of the buoy a third of that of the HF radial over it, recurs in December 2026 ([forecast_skill_2026.md](forecast_skill_2026.md)), so the comparison of currents is to be read once the response of the current meter is known.
 
 **Temperature.** At the station the water column is 104 m deep and each sigma layer 5.2 m thick. Over the calm days of spin-up the net surface heat flux in the model is a gain of 136 to 217 W/m², while the top layer cools from 27.5 to 26.6 °C and the buoy and CMEMS warm by some 0.9 °C, the buoy showing a diurnal warm layer reaching 29.6 °C. The northwesterly wind mixes the column on 27 July, after which the model agrees with the buoy within about 0.2 °C for two days, and then cools by about 1 °C more than the buoy.
 
@@ -151,7 +151,7 @@ The ten days of the reference case took 6.8 hours, against some 2 hours projecte
 
 ## 9. Matters open
 
-1. **Depth of the current and temperature measurements of the buoy**, on which the reading of Sections 4 and 5 depends. It is the first item of the questions in [blue_buoy_dataset.md](blue_buoy_dataset.md).
+1. **Response of the current meter and depth of the temperature sensor of the buoy**, on which the reading of Sections 4 and 5 depends, the current being measured at the surface (A. Gauci, personal communication). It is the first item of the questions in [blue_buoy_dataset.md](blue_buoy_dataset.md).
 2. **Temperature of the surface layer**, about 1.4 °C below the buoy in the working configuration and independent of the boundary velocity and of the surface fluxes. The vertical mixing of the k-ε model and the coastal upwelling remain to be separated. A departure of that size does not bear on the questions of circulation and renewal at this stage of the study, and is left open.
 3. **Spurious surface currents of Section 7**, confined to the slope southwest of Malta in the working configuration, to be diagnosed when a run reaches that area or the renewal shows an influence from it.
 4. **The z-sigma case**, set aside without a diagnosis of its oscillation.
