@@ -35,6 +35,9 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs" / "forecast_skill_2026"
 U12 = (14.4308, 36.0058)
@@ -47,6 +50,14 @@ LEADS = (-2, -1, 0, 1)
 CURRENT_STATS = ROOT / "data" / "processed" / "forecast_current_2026.csv"
 CURRENT_FIGURE = ROOT / "figures" / "forecast_current_2026.png"
 SPEED_MIN = 0.05   # m/s, below which the direction is not compared
+RADIAL_STATS = ROOT / "data" / "processed" / "forecast_radial_2026.csv"
+BLUE = (14.5388, 35.9294)
+CMEMS_CUR = ROOT / "data" / "raw" / "cmems_2026-autumn" / "cmems-surface-1h_2026-11-24_2026-12-17.nc"
+# radials of Ta' Barkat (download_hfr_calypso.py, ERDDAP subset in CSV over the bins about BLUE);
+# the bin at 6.04 km and 344 degrees lies 0.6 km from the buoy
+HFR_RADIAL = ROOT / "data" / "raw" / "hfr_calypso" / "calypso_radial_BARK_fc26_blue.csv"
+HFR_BIN = (6.04, 344.0)
+HFR_AWAY = 343.99   # geodesic azimuth at the bin pointing away from the antenna
 
 
 def extract(forecast: Path) -> None:
@@ -191,16 +202,60 @@ def current_stats(m_u, m_v, o_u, o_v) -> dict:
                 cc_mag=np.abs(cc), cc_veer=np.degrees(np.angle(cc)))
 
 
+def radar_radial() -> pd.Series:
+    """Radial velocity of Ta' Barkat in the bin over BLUE, positive away from the antenna.
+
+    The tests of hfr_skill.py apply, every radial test passed except the average
+    radial bearing test, which fails at every cell of the station, and the
+    temporal derivative test passed or not performed.
+    """
+    d = pd.read_csv(HFR_RADIAL, skiprows=[1], parse_dates=["time"])
+    d = d[(d.RNGE.round(2) == HFR_BIN[0]) & (d.BEAR == HFR_BIN[1])]
+    good = d.RDVA.notna() & d.VART_QC.isin([0, 1])
+    for test in ("OWTR_QC", "CSPD_QC", "MDFL_QC", "RDCT_QC", "POSITION_QC"):
+        good &= d[test] == 1
+    r = d[good].set_index("time").RDVA
+    r.index = r.index.tz_localize(None)
+    return r
+
+
+def cmems_current_at_blue() -> pd.DataFrame:
+    """Hourly CMEMS surface current at BLUE, the coastal cells absent from CMEMS taking the
+    nearest sea cell before the bilinear interpolation, as in hfr_skill.py."""
+    import hfr_skill
+    with xr.open_dataset(CMEMS_CUR) as c:
+        times = c.time.values
+    u, v = hfr_skill.cmems_at(CMEMS_CUR.parent.name.removeprefix("cmems_"), times,
+                              np.array([BLUE[0]]), np.array([BLUE[1]]))
+    return pd.DataFrame({"cmems_u": u[:, 0], "cmems_v": v[:, 0]}, index=pd.DatetimeIndex(times))
+
+
+def radial(u, v) -> pd.Series:
+    """Component of the current along the azimuth of the radar bin, away from the antenna."""
+    th = np.deg2rad(HFR_AWAY)
+    return u * np.sin(th) + v * np.cos(th)
+
+
 def current_comparison(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
-    rows = []
+    obs = obs.join(cmems_current_at_blue(), how="left").join(radar_radial().rename("hfr_r"), how="left")
+    rows, rad = [], []
     for lead in LEADS:
         sel = cyc[cyc.lead == lead].groupby("time").mean(numeric_only=True)
         o = obs.reindex(sel.index)
-        rows.append(dict(lead=lead, **current_stats(sel.blue_u_top, sel.blue_v_top, o.blue_u, o.blue_v)))
+        rows.append(dict(source="model", lead=lead,
+                         **current_stats(sel.blue_u_top, sel.blue_v_top, o.blue_u, o.blue_v)))
+        # CMEMS over the same hours as the model at this lead
+        rows.append(dict(source="CMEMS", lead=lead, **current_stats(o.cmems_u, o.cmems_v, o.blue_u, o.blue_v)))
+        for src, comp in (("model", radial(sel.blue_u_top, sel.blue_v_top)), ("CMEMS", radial(o.cmems_u, o.cmems_v)),
+                          ("BLUE", radial(o.blue_u, o.blue_v))):
+            rad.append(dict(source=src, lead=lead, **stats(comp, o.hfr_r)))
     tab = pd.DataFrame(rows)
     tab.to_csv(CURRENT_STATS, index=False)
-    with pd.option_context("display.width", 200):
+    rtab = pd.DataFrame(rad)
+    rtab.to_csv(RADIAL_STATS, index=False)
+    with pd.option_context("display.width", 220):
         print(tab.round(3).to_string(index=False))
+        print(rtab.round(3).to_string(index=False))
     current_figure(cyc, obs)
 
 
@@ -208,20 +263,27 @@ def current_figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
     colours = {-1: "#2a78d6", 1: "#c0392b"}
+    green = "#1baf7a"
     os_, od = speed_direction(obs.blue_u, obs.blue_v)
-    fig = plt.figure(figsize=(12, 9), constrained_layout=True)
-    gs = fig.add_gridspec(3, 3)
+    cs, cd = speed_direction(obs.cmems_u, obs.cmems_v)
+    fig = plt.figure(figsize=(13, 12), constrained_layout=True)
+    gs = fig.add_gridspec(4, 4)
     a = fig.add_subplot(gs[0, :])
     b = fig.add_subplot(gs[1, :], sharex=a)
-    c = fig.add_subplot(gs[2, 0])
-    d = fig.add_subplot(gs[2, 1], projection="polar")
-    e = fig.add_subplot(gs[2, 2], projection="polar")
+    r = fig.add_subplot(gs[2, :], sharex=a)
+    c = fig.add_subplot(gs[3, 0])
+    roses = [fig.add_subplot(gs[3, k], projection="polar") for k in (1, 2, 3)]
     a.plot(os_.index, os_, color="k", lw=1.0, label="BLUE")
+    a.plot(cs.index, cs, color=green, lw=1.2, label="CMEMS")
     # every hour is drawn, those at or below SPEED_MIN as open, faint markers
-    slow = os_ <= SPEED_MIN
-    b.scatter(od.index[~slow], od[~slow], s=5, color="k", label="BLUE")
-    b.scatter(od.index[slow], od[slow], s=5, facecolors="none", edgecolors="k", linewidths=0.4, alpha=0.35,
-              label=f"BLUE, {SPEED_MIN} m/s or less")
+    for spd, dirn, col, lab in ((os_, od, "k", "BLUE"), (cs, cd, green, "CMEMS")):
+        slow = spd <= SPEED_MIN
+        b.scatter(dirn.index[~slow], dirn[~slow], s=5, color=col, label=lab)
+        b.scatter(dirn.index[slow & spd.notna()], dirn[slow & spd.notna()], s=5, facecolors="none",
+                  edgecolors=col, linewidths=0.4, alpha=0.35)
+    r.scatter(obs.index, obs.hfr_r, s=6, color="#8e44ad", label="HF radar, Ta' Barkat radial", zorder=4)
+    r.plot(obs.index, radial(obs.blue_u, obs.blue_v), color="k", lw=1.0, label="BLUE")
+    r.plot(obs.index, radial(obs.cmems_u, obs.cmems_v), color=green, lw=1.2, label="CMEMS")
     sel1 = cyc[cyc.lead == -1].groupby("time").mean(numeric_only=True)
     for lead in (-1, 1):
         sel = cyc[cyc.lead == lead].groupby("time").mean(numeric_only=True).asfreq("1h")
@@ -232,37 +294,46 @@ def current_figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
         b.scatter(md.index[quick], md[quick], s=4, color=colours[lead], label=lab)
         b.scatter(md.index[~quick & ms.notna()], md[~quick & ms.notna()], s=4, facecolors="none",
                   edgecolors=colours[lead], linewidths=0.4, alpha=0.35)
+        r.plot(sel.index, radial(sel.blue_u_top, sel.blue_v_top), color=colours[lead], lw=1.0, label=lab)
     a.set_ylabel("speed (m/s)")
-    a.set_title("(a) Current speed at BLUE, top layer of the model", fontsize=10, loc="left")
-    a.legend(fontsize=8, frameon=False, ncol=3, loc="upper left")
+    a.set_title("(a) Current speed at BLUE, top layer of the model and surface level of CMEMS", fontsize=10, loc="left")
+    a.legend(fontsize=8, frameon=False, ncol=4, loc="upper left")
     b.set_ylabel("towards (° from N)")
     b.set_yticks([0, 90, 180, 270, 360])
     b.legend(fontsize=7, frameon=False, ncol=4, loc="upper left", markerscale=2)
     b.set_ylim(0, 380)
     b.set_title(f"(b) Direction towards which the current flows, every hour, open markers at {SPEED_MIN} m/s or less",
                 fontsize=10, loc="left")
-    b.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
-    for ax in (a, b):
+    r.axhline(0, color="0.5", lw=0.6)
+    r.set_ylabel("m/s")
+    r.legend(fontsize=7, frameon=False, ncol=5, loc="lower left")
+    r.set_title(f"(c) Component towards {HFR_AWAY:.0f}°, away from Ta' Barkat, in the radar bin 0.6 km from BLUE",
+                fontsize=10, loc="left")
+    r.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+    for ax in (a, b, r):
         ax.grid(alpha=0.3)
     o = obs.reindex(sel1.index)
     ms, md = speed_direction(sel1.blue_u_top, sel1.blue_v_top)
     s_o, d_o = speed_direction(o.blue_u, o.blue_v)
-    c.scatter(s_o, ms, s=5, color=colours[-1], alpha=0.6)
+    s_c, d_c = speed_direction(o.cmems_u, o.cmems_v)
+    c.scatter(s_o, ms, s=5, color=colours[-1], alpha=0.6, label="model, lead D-1")
+    c.scatter(s_o, s_c, s=5, color=green, alpha=0.6, label="CMEMS")
     lim = float(np.nanmax([ms.max(), s_o.max()])) * 1.05
     c.plot([0, lim], [0, lim], color="0.5", lw=0.8)
     c.set_xlim(0, lim); c.set_ylim(0, lim)
-    c.set_xlabel("BLUE (m/s)"); c.set_ylabel("model, lead D-1 (m/s)")
-    c.set_title("(c) Hourly speed", fontsize=10, loc="left")
+    c.set_xlabel("BLUE (m/s)"); c.set_ylabel("m/s")
+    c.legend(fontsize=7, frameon=False, loc="upper left")
+    c.set_title("(d) Hourly speed", fontsize=10, loc="left")
     c.grid(alpha=0.3)
     bins = np.deg2rad(np.arange(0, 361, 22.5))
-    for ax, (spd, dirn), title, col in ((d, (s_o, d_o), "(d) BLUE", "k"),
-                                        (e, (ms, md), "(e) model, lead D-1", colours[-1])):
-        both = (s_o > SPEED_MIN) & (ms > SPEED_MIN)
-        h, _ = np.histogram(np.deg2rad(dirn[both]), bins=bins)
+    both = (s_o > SPEED_MIN) & (ms > SPEED_MIN)
+    for ax, dirn, title, col in zip(roses, (d_o, md, d_c), ("(e) BLUE", "(f) model, lead D-1", "(g) CMEMS"),
+                                    ("k", colours[-1], green)):
+        h, _ = np.histogram(np.deg2rad(dirn[both & dirn.notna()]), bins=bins)
         ax.bar(bins[:-1] + np.diff(bins) / 2, h / h.sum(), width=np.diff(bins), color=col, alpha=0.7,
                edgecolor="white")
         ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)
-        ax.set_title(f"{title}, share of hours by direction towards", fontsize=9)
+        ax.set_title(f"{title}, share of hours by direction towards", fontsize=8)
         ax.tick_params(labelsize=7)
     fig.savefig(CURRENT_FIGURE, dpi=150)
     print(f"wrote {CURRENT_FIGURE}")

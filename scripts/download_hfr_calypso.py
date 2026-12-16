@@ -58,6 +58,8 @@ WINDOWS = {
     "sum26": ("2026-06-25T00:00:00Z", "2026-09-15T00:00:00Z"),
     # the tracer leg of the winter renewal run
     "win26": ("2026-01-11T00:00:00Z", "2026-03-01T00:00:00Z"),
+    # the daily forecast cycles from the cold start of 25 November
+    "fc26": ("2026-11-25T00:00:00Z", "2026-12-15T23:00:00Z"),
 }
 
 

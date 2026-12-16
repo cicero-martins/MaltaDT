@@ -6,13 +6,14 @@ The daily chain (`scripts/run_forecast_cycle.py`) runs each cycle D from D−2 t
 
 ## 1. Observations and method
 
-Each hour is covered by up to four cycles, at lead days −2 and −1, forced by the most recent IFS fields, and 0 and +1, the forecast proper. The cycles of each lead day are joined into one hourly series and compared with three records.
+Each hour is covered by up to four cycles, at lead days −2 and −1, forced by the most recent IFS fields, and 0 and +1, the forecast proper. The cycles of each lead day are joined into one hourly series and compared with four records.
 
 | Record | Position | Variable | Reference |
 |---|---|---|---|
 | Unit 12, the moored drifter off St Paul's Bay | 36.006 N, 14.431 E, in 50 m of water | sea surface temperature of the sensor, hourly mean | top layer of the face nearest the mooring, 0.18 km away, and the hourly CMEMS surface temperature |
 | BLUE buoy | 14.5388 E, 35.9294 N | current of the buoy, single level, cm/s | top layer of the station `blue_buoy` |
 | BLUE buoy | same | wind, from the speed and the direction from which it blows | IFS wind at the station |
+| HF radar CALYPSO, radials of Ta' Barkat | bin at 6.04 km and 344°, 0.6 km from BLUE | radial current, first metre | projection of the model, CMEMS and BLUE on 344° |
 
 The sea temperature sensor of BLUE has been out of operation since November 2025 ([blue_buoy_dataset.md](blue_buoy_dataset.md)), so temperature is scored at unit 12 alone. The depth of the current measurement of BLUE is not established, and the top layer is taken as the level of comparison, the level of best agreement in the summer comparison ([harbour_renewal_2026.md](harbour_renewal_2026.md)). Bias is model minus observation, and the standard deviation ratio is that of the model to the observation.
 
@@ -50,40 +51,62 @@ In the cycle started on 25 November the top layer at unit 12 stays within 0.1 °
 
 ### Speed and direction of the current at BLUE
 
-Speed and direction are computed from the hourly mean components of the top layer and of the buoy, the direction being that towards which the current flows, in degrees clockwise from north, which matches the direction column of the buoy (median difference 0°). The direction is compared over the hours in which both speeds exceed 0.05 m/s, below which the direction of the buoy is less reliable. The complex correlation and its veering angle follow Kundu (1976), the angle being that by which the model is turned from the observation, positive anticlockwise as in [harbour_renewal_2026.md](harbour_renewal_2026.md).
+Speed and direction are computed from the hourly mean components, the direction being that towards which the current flows, in degrees clockwise from north, which matches the direction column of the buoy (median difference 0°). The direction is compared over the hours in which both speeds exceed 0.05 m/s, below which the direction of the buoy is less reliable. The complex correlation and its veering angle follow Kundu (1976), the angle being that by which the model is turned from the observation, positive anticlockwise as in [harbour_renewal_2026.md](harbour_renewal_2026.md). The hourly surface current of CMEMS (`cmems_mod_med_phy-cur_anfc_4.2km-2D_PT1H-m`) is interpolated to the buoy after the coastal cells absent from the product take the nearest sea cell, as in `hfr_skill.py`, and is scored over the same hours as the model at each lead.
 
-| | Lead D−2 | Lead D−1 | Lead D | Lead D+1 |
+| | Source | Lead D−2 | Lead D−1 | Lead D | Lead D+1 |
+|---|---|---|---|---|---|
+| Mean speed, source / BLUE (m/s) | model | 0.14 / 0.09 | 0.14 / 0.08 | 0.15 / 0.08 | 0.15 / 0.08 |
+| | CMEMS | 0.10 / 0.09 | 0.09 / 0.08 | 0.08 / 0.08 | 0.08 / 0.08 |
+| Speed, r / std ratio | model | 0.24 / 1.9 | 0.28 / 2.2 | 0.45 / 2.3 | 0.32 / 2.4 |
+| | CMEMS | 0.55 / 1.2 | 0.41 / 1.1 | 0.23 / 0.9 | 0.31 / 1.1 |
+| Mean direction towards, source / BLUE | model | 194° / 175° | 174° / 176° | 156° / 173° | 160° / 175° |
+| | CMEMS | 159° / 179° | 167° / 180° | 158° / 175° | 157° / 176° |
+| Median absolute difference of direction | model | 30° | 25° | 35° | 29° |
+| | CMEMS | 29° | 25° | 28° | 22° |
+| Share of hours within 45° | model | 61 % | 71 % | 63 % | 74 % |
+| | CMEMS | 72 % | 72 % | 71 % | 81 % |
+| Complex correlation, magnitude / veering | model | 0.42 / −10° | 0.48 / −11° | 0.49 / +6° | 0.45 / +1° |
+| | CMEMS | 0.67 / +6° | 0.61 / +3° | 0.57 / +10° | 0.67 / +6° |
+
+### Radial current of the HF radar over BLUE
+
+The totals of the CALYPSO radar hold 28 of the 504 hours at the cell nearest the buoy over the period, too few to score. The radials of Ta' Barkat (BARK), 5.4 km south-southeast of the buoy, cover it in the bin at 6.04 km and 344°, whose centre lies 0.6 km from the mooring, with 220 valid hours from 5 to 15 December under the tests of [hfr_calypso_validation.md](hfr_calypso_validation.md), every radial test passed except the average radial bearing test and the temporal derivative test passed or not performed. The radial velocity is positive away from the antenna, towards 344°, and the model, CMEMS and the buoy are projected on that azimuth. The radar measures the current of the first metre or so at 13.5 MHz (Capodici et al., 2019), so it stands here as a measure of the surface independent of the buoy. The radials were taken from the ERDDAP server of the European HFR Node as a subset in text form, since the netCDF requests of the period were refused by the server.
+
+| Component towards 344°, against the radar | Lead D−2 | Lead D−1 | Lead D | Lead D+1 |
 |---|---|---|---|---|
-| Mean speed, model / BLUE (m/s) | 0.14 / 0.09 | 0.14 / 0.08 | 0.15 / 0.08 | 0.15 / 0.08 |
-| Speed, r / std ratio | 0.24 / 1.9 | 0.28 / 2.2 | 0.45 / 2.3 | 0.32 / 2.4 |
-| Hours compared in direction | 189 | 193 | 180 | 162 |
-| Mean direction towards, model / BLUE | 194° / 175° | 174° / 176° | 156° / 173° | 160° / 175° |
-| Median absolute difference of direction | 30° | 25° | 35° | 29° |
-| Share of hours within 45° | 61 % | 71 % | 63 % | 74 % |
-| Complex correlation, magnitude / veering | 0.42 / −10° | 0.48 / −11° | 0.49 / +6° | 0.45 / +1° |
+| Hours | 162 | 177 | 185 | 173 |
+| Model, bias / r / std ratio | −0.10 / 0.70 / 0.90 | −0.09 / 0.69 / 0.87 | −0.07 / 0.64 / 0.93 | −0.08 / 0.53 / 0.99 |
+| CMEMS, bias / r / std ratio | +0.04 / 0.78 / 0.54 | +0.03 / 0.78 / 0.54 | +0.05 / 0.79 / 0.53 | +0.03 / 0.82 / 0.62 |
+| BLUE, bias / r / std ratio | −0.01 / 0.79 / 0.38 | −0.01 / 0.80 / 0.32 | 0.00 / 0.73 / 0.37 | 0.00 / 0.68 / 0.39 |
 
-![Speed and direction of the current at BLUE in the daily forecast](../figures/forecast_current_2026.png)
+Bias in m/s, positive towards 344°.
 
-*Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy (a). Direction towards which the current flows over every hour, with open faint markers for the hours at 0.05 m/s or less (b). Hourly speed of the model at lead D−1 against the buoy (c). Share of hours by direction for the buoy (d) and the model at lead D−1 (e), over the hours in which both speeds exceed 0.05 m/s.*
+![Speed and direction of the current at BLUE in the daily forecast, with CMEMS and the HF radar](../figures/forecast_current_2026.png)
+
+*Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy and the CMEMS surface current (a). Direction towards which the current flows over every hour, with open faint markers for the hours at 0.05 m/s or less (b). Component of the current towards 344°, away from Ta' Barkat, for the radial of the radar in the bin 0.6 km from the buoy, the buoy, CMEMS and the model (c). Hourly speed of the model at lead D−1 and of CMEMS against the buoy (d). Share of hours by direction for the buoy (e), the model at lead D−1 (f) and CMEMS (g), over the hours in which the speeds of the buoy and of the model exceed 0.05 m/s.*
 
 ## 3. Reading
 
-The temperature bias is −0.39 to −0.42 °C at every lead and the correlation of the current at BLUE stays between 0.36 and 0.56, so that over two days the departures are those of the state carried from cycle to cycle and of the forcing rather than a loss of skill with the forecast horizon.
+The temperature bias is −0.39 to −0.42 °C at every lead and the correlation of the current with the buoy stays between 0.36 and 0.56 and with the radar between 0.53 and 0.70, so that over two days the departures are those of the state carried from cycle to cycle and of the forcing rather than a loss of skill with the forecast horizon.
 
 The temperature at unit 12 follows the cooling of the sensor from 20.2 to 18.1 °C at a correlation of 0.88 to 0.94, with a cold bias of 0.4 °C, while CMEMS is warmer than the sensor by 0.2 °C. The departure of the model from CMEMS grows from the cold start at about 0.1 °C a day to 1.0 °C on 9 December and falls to 0.2 to 0.3 °C from 12 December, when CMEMS itself cools towards the sensor. The growth from the cold start repeats, at a third to a half of the rate, the cooling of the top layer of the summer run, which reaches 4 to 6 °C in three weeks under the same boundary and layers ([drifters_2026_dataset.md](drifters_2026_dataset.md), Section 6). A smaller rate in a column mixed by winter cooling would be consistent with the mechanism proposed there, which depends on the stratification over the western slope, though the forecast alone does not test it.
 
-At BLUE the mean northward current of the model, −0.075 to −0.084 m/s, is close to the −0.064 to −0.067 m/s recorded, while the mean speed of the top layer is 0.14 to 0.15 m/s against 0.08 m/s and its standard deviation two to three and a half times that of the record. The excess lies in the events of 11 to 12 and 14 to 15 December, when the top layer carries a southward current of 0.3 to 0.4 m/s against 0.1 to 0.2 m/s at the buoy. The summer runs carry the same excess at BLUE, with a standard deviation ratio of 1.4 to 2.2, and since the depth of the current measurement is unknown, a measurement some metres below the surface would account for part of it.
+At BLUE the mean northward current of the model, −0.075 to −0.084 m/s, is close to the −0.064 to −0.067 m/s recorded, while the mean speed of the top layer is 0.14 to 0.15 m/s against 0.08 m/s and its standard deviation two to three and a half times that of the record. The excess lies in the events of 10 to 12 and 14 to 15 December, when the top layer carries a southward current of 0.3 to 0.45 m/s against 0.1 to 0.2 m/s at the buoy. CMEMS matches the mean speed of the buoy and its standard deviation, at 0.08 to 0.10 m/s and a ratio of 0.9 to 1.2, and correlates with it better in direction, at a complex correlation of 0.57 to 0.67 against 0.42 to 0.49 for the model. Its speed carries a near-daily oscillation of 0.1 to 0.2 m/s from 25 November to 2 December that neither the buoy nor the model holds.
 
-The direction is closer than the speed. In the hours with a current, 61 to 74 per cent of the model directions lie within 45° of the buoy, the median difference is 25 to 35°, and the mean direction at leads D−1 and D+1 is within 2 to 15° of the southward flow of 173 to 176° recorded. The recorded current runs towards 135 to 200° for most of the period, and the model concentrates it towards 120 to 150°, some 20 to 40° to the left, during the events of 10 to 12 and 14 to 15 December, when it is also two to three times faster. The departures of direction beyond 90° fall on 29 November to 1 December, four to six days after the cold start, when the model flows towards the northwest and the buoy towards the south, and on 13 December, when the model reverses northward for some hours between the two events. The speed correlates with the buoy at 0.24 to 0.45 only, so the model places the southward flow at BLUE in the right direction and at the right times of the larger events while overstating its strength in them. The excess of speed under wind and the rotation to the left would both be smaller at a depth of some metres than in the top layer, 1.0 m thick in 104 m of water at the buoy, and the depth of the measurement remains the condition for reading either.
+The radar separates the surface from the level of the buoy. Along 344° its radial varies with a standard deviation some three times that of the buoy (ratio of the buoy 0.32 to 0.39), and on 10 to 12 December it records −0.25 to −0.4 m/s where the buoy records −0.1 to −0.2 m/s and the model −0.3 to −0.45 m/s. The model reproduces the amplitude of the radial, at a ratio of 0.87 to 0.99, and CMEMS about half of it. The buoy and CMEMS follow the timing of the radial more closely, at a correlation of 0.68 to 0.82 against 0.53 to 0.70 for the model, and the model is displaced from the radial by −0.07 to −0.10 m/s, a southward component beyond that of the surface. Over 5 to 15 December, therefore, the variance of the top layer that exceeds the buoy is present at the surface measured by the radar, so the comparison with the buoy suggests a measurement below the layer of the strongest wind-driven current rather than an excess of the model, while the timing and a southward offset of 0.07 to 0.10 m/s remain departures of the model.
+
+The direction agrees within 45° in 61 to 74 per cent of the hours with a current, against 71 to 81 per cent for CMEMS, with a median difference of 25 to 35° and of 22 to 29°. The buoy records the current towards 160 to 200° in most hours, while the model and CMEMS both place it towards 135 to 160°, so the surface fields lie 20 to 40° anticlockwise of the buoy. A measurement at some metres of depth, where the current under wind turns clockwise from that of the surface in the northern hemisphere, would show that rotation, and the radar alone, one component, does not settle it. The departures of the model beyond 90° fall on 29 November to 1 December, four to six days after the cold start, when it flows towards the northwest and the buoy towards the south, and on 13 December, when it reverses northward for some hours between the two events, a reversal that the radial records as +0.1 to +0.25 m/s towards 344°.
 
 The IFS wind reproduces the eastward component at a correlation of 0.95 to 0.97 and the northward one at 0.67 to 0.71, with a mean speed of 0.86 (lead D−1) to 0.94 (lead D+1) of that of the anemometer. The northward component misses part of the northerly maxima of 8 and 15 December. Over the drifter windows of 2026 the IFS wind was 0.88 to 0.94 of that recorded at BLUE, so the ratio is of the same order.
 
 ## 4. Matters open
 
 1. The cooling of the model against CMEMS in the first two weeks after the cold start sets the temperature skill of the forecast. The chain of restarts carries the drift forward, so a periodic reinitialisation of temperature and salinity from CMEMS, or a relaxation towards it, would bound it at the cost of the continuity of the state. Neither has been tested.
-2. The current excess at BLUE awaits the depth of the measurement from the group.
+2. The depth of the current measurement of BLUE, on which the reading of its amplitude and direction against the surface fields depends, awaits the group. The radials of Ta' Barkat give the surface along one direction only, and the totals over the buoy are nearly absent in the period.
 3. The comparison is to be repeated as the record of unit 12 and of BLUE extends, and a series of at least a month without failed cycles would separate the drift of the state from the events of wind.
 
 ## References
+
+Capodici, F., Cosoli, S., Ciraolo, G., Nasello, C., Maltese, A., Poulain, P.-M., Drago, A., Azzopardi, J., Gauci, A. (2019). Validation of HF radar sea surface currents in the Malta-Sicily Channel. *Remote Sensing of Environment*, 225, 65–76.
 
 Kundu, P. K. (1976). Ekman veering observed near the ocean bottom. *Journal of Physical Oceanography*, 6(2), 238–242.
