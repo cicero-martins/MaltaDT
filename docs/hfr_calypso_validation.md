@@ -321,6 +321,29 @@ D-Flow FM closes the weakly reflective boundary as ζ = 2 ζ_b − ζ_0 − √(
 
 The current at 60 m east of Malta moves from 0.00 to 0.03 m/s northward to −0.01 m/s, and the layer of 10 to 40 m from −0.02 to −0.03 m/s, a shift of 0.01 to 0.03 m/s towards CMEMS that closes between a fifth and a half of the offset over the column. The level keeps its agreement with CMEMS. At the positions of the drifters the surface current is unchanged within 0.01 m/s and the Liu-Weisberg skill rises from 0.31 to 0.32.
 
+### 5.8 Observations assimilated by CMEMS and the vertical reach of a surface correction
+
+The Mediterranean analysis-forecast product (MEDSEA_ANALYSISFORECAST_PHY_006_013, Product User Manual issue 2.3, November 2023) couples NEMO 4.2 at 1/24° and 141 levels with WaveWatch-III and corrects it by the three-dimensional variational scheme OceanVar on a daily cycle. The analysis assimilates along-track sea level anomaly from the altimeters (Jason-2 and 3, SARAL-AltiKa, CryoSat, Sentinel-3A and 3B, Sentinel-6A, HY-2A and 2B) and profiles of temperature and salinity from Argo floats and gliders, with temperature profiles from XBT. The L4 sea surface temperature enters as a correction of the surface heat flux, with a relaxation constant of 110 W m⁻² K⁻¹, and not through the analysis. No observation of velocity is assimilated, HF radar and drifters included, so the current of CMEMS over the column is a model field constrained by level and density alone, and the radar is an independent reference for CMEMS as well as for the model. The analysis is recomputed weekly for the days J−15 to J−2, and the days after J−2 in the series are forecast without new observations.
+
+A correction of the boundary current by the radar would be known at the surface and would reach the layers below only through a relation between the surface current and the current at depth. The relation tested is the one that CMEMS itself holds (`scripts/cmems_surface_depth_regression.py`). For each of the 76 CMEMS cells crossed by the open boundary of domain B the hourly current w = u + iv, less its mean over the period, is regressed at every level on the current at 1.0 m, giving the complex coefficient R(z) = ⟨w(z) w*(1 m)⟩ / ⟨|w(1 m)|²⟩, whose modulus is the share of a surface anomaly carried to depth z, and the complex correlation ρ(z). The anomaly is split at a period of 40 h into a subinertial band and a band holding the inertial oscillation, the tides and the diurnal cycle of the wind. The hourly three-dimensional product is held for the last two months alone, so the periods are 2 to 10 July 2026, the window of the drifter runs, and 20 October to 15 December 2026.
+
+| Period | Band | \|R\| at 5 m | 10 m | 19 m | 30 m | 51 m | 98 m | \|ρ\| at 19 m | 51 m |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 to 10 Jul 2026 | total | 0.90 | 0.52 | 0.22 | 0.17 | 0.11 | 0.09 | 0.49 | 0.35 |
+| | subinertial | 0.78 | 0.20 | 0.15 | 0.14 | 0.13 | 0.08 | 0.56 | 0.45 |
+| | superinertial | 0.95 | 0.64 | 0.30 | 0.24 | 0.15 | 0.12 | 0.60 | 0.40 |
+| 20 Oct to 15 Dec 2026 | total | 0.94 | 0.88 | 0.75 | 0.58 | 0.29 | 0.17 | 0.90 | 0.48 |
+| | subinertial | 0.92 | 0.85 | 0.70 | 0.56 | 0.31 | 0.14 | 0.90 | 0.57 |
+| | superinertial | 0.96 | 0.92 | 0.81 | 0.67 | 0.25 | 0.20 | 0.92 | 0.34 |
+
+*Medians over the boundary cells. The 9 days of July leave few independent values in the subinertial band.*
+
+![Regression of the CMEMS current over the column on the current at 1 m](../figures/cmems_surface_depth_regression.png)
+
+*Figure 13. Modulus of the complex correlation and of the regression coefficient of the hourly CMEMS current at each level on the current at 1 m, and rms of the anomaly, over the 76 boundary cells of domain B, for 2 to 10 July 2026 (top) and 20 October to 15 December 2026 (bottom). Lines are medians and shading the interquartile range.*
+
+In July the relation reaches the first 10 m and stops at the thermocline. Below 15 m a surface anomaly is carried at 0.1 to 0.2 of its value, the superinertial part rotated some 60 degrees clockwise, and the surface accounts for a quarter or less of the variance. In October to December, with the mixed layer deepened, the coefficient stays at 0.6 to 0.9 down to 30 m and falls to 0.3 at 50 m. A surface correction propagated by the regression would therefore act on the mixed layer, some 10 m in summer and 30 to 40 m in autumn, and the southward deficit of July 2026 at 10 to 30 m (Section 5.5) lies below the reach of the relation in the season in which it was found. The relation is that of CMEMS, which carries no observed velocity, so it describes the covariance of the model and not that of the sea, the same assumption that ensemble assimilation of radar currents makes with its own ensemble, as in the Ibiza Channel system of Hernandez-Lasheras et al. (2021, Ocean Science 17, 1157).
+
 ## 6. Interpretation
 
 Capodici et al. (2019) report correlations of 0.62 to 0.70 and rms differences of 10 to 14 cm/s between the radials of Ta' Barkat and drogued drifters in the deployment with the longest record, and 0.75 and 0.86 with rms differences of 12.6 and 9.8 cm/s for the components of the totals over all four deployments. Against the units of 2026, the radials of the same station give 0.93 and 5.9 cm/s over 23 hours, with a slope of 0.87 whose limits include one. The sample is short and confined to the stretch north-east of the station on 6 and 7 July, and it supports no general statement on the accuracy of the radar. It does indicate that the 2026 units and the radar sample a current that agrees at the hourly scale, which the drogue at 15 m of the earlier study, against the first metre sampled by the radar, would not lead to expect. The totals agree less well with the drifters, 0.45 and 0.63 over 18 hours at the start of the tracks. These are the hours at the southern margin of the coverage of 2026, where only Ta' Barkat contributes from the Maltese side.
