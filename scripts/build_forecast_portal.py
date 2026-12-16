@@ -12,7 +12,8 @@ page leads to it. Against the hindcast page:
     frame nearest to the time of the build;
   the wind panel shows the IFS wind of the cycle at the BLUE buoy, linear in
     time between the hours of the forcing, as the model reads it;
-  the stations carry the model alone.
+  the stations carry the model, with CMEMS and the current of the BLUE
+    buoy where the record reaches the cycle (portal_stations.py).
 
 The page is published with the rest of the portal by publish_longwave_portal.py.
 
@@ -102,6 +103,9 @@ def main(argv=None) -> int:
     bw.load_wind = bh.met_loader(case_dir, BLUE, rain=False)
     bw.build()
     meta = bh.finish(out_dir, None)
+    # water level and current speed at the stations, CMEMS and the buoy at BLUE
+    import portal_stations
+    portal_stations.apply(out_dir)
     (out_dir / "data" / "cycle.json").write_text(json.dumps({"case": case, "cycle": f"{d:%Y-%m-%d}"}))
     print(f"forecast page of {case} in {out_dir}, opens at {meta['times'][meta['start_t']]}")
     # the other pages of the portal receive the button of the forecast
