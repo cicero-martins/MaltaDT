@@ -1,6 +1,6 @@
 # The drifter record of 2026
 
-*Received 31 October 2026 from Prof. Adam Gauci of the Oceanography Malta Research Group as three files, `SST_DATA_9.csv`, `SST_DATA_11.csv` and `SST_DATA_12.csv`, held at `data/raw/drifters/` and not versioned. Classified by `scripts/prepare_drifters_2026.py`, which writes `data/processed/drifters_2026.csv` and the figure `figures/drifters_2026_overview.png`.*
+*Received 31 October 2026 from Prof. Adam Gauci of the Oceanography Malta Research Group as three files, `SST_DATA_9.csv`, `SST_DATA_11.csv` and `SST_DATA_12.csv`, held at `data/raw/drifters/` and not versioned. The record of unit 12 to 16 December 2026 was supplied on 16 December, with a copy to 6 December as `SST_SPB.xlsx`, the designation of the group for the mooring off St Paul's Bay, held at `data/raw/st_pauls_bay/`. Classified by `scripts/prepare_drifters_2026.py`, which writes `data/processed/drifters_2026.csv` and the figure `figures/drifters_2026_overview.png`.*
 
 The three units transmit position and the temperature of their sensor at about 30 minutes. Two of them were released twice off the north and northeast coasts of Malta, on 20 May and on 6 July 2026, and are the first observation of Lagrangian transport available in the domain of the model. The third was held at a fixed point off the north coast from 21 July to the end of the record.
 
@@ -11,8 +11,8 @@ The three units transmit position and the temperature of their sensor at about 3
 | Units | 9, 11 and 12, surface drifters by Satlink acquired by the University of Malta for the TecMAReco project (Ernst 2026), identified from the photograph of that announcement as the OceanWave buoy of Xeos by Satlink (Xeos 2025), a solar-powered hull of 37.4 cm diameter, 22.7 cm height and 6.5 kg without drogue, which measures waves and sea surface temperature; the identification awaits confirmation by the group |
 | Variables | latitude, longitude, temperature of the sensor, time in UTC and in local time |
 | Sampling | 30 minutes, with about 1 per cent of intervals near 60 minutes |
-| Span | unit 11 from 14 April, unit 9 from 14 May and unit 12 from 16 July, all three to the last transmission, 15 September, 22 September and 31 October 2026 |
-| Fixes | 3956 for unit 9, 3644 for unit 11 and 4979 for unit 12 |
+| Span | unit 11 from 14 April, unit 9 from 14 May and unit 12 from 16 July, all three to the last transmission, 15 September, 22 September and 16 December 2026 |
+| Fixes | 3956 for unit 9, 3644 for unit 11 and 7047 for unit 12 |
 
 The files hold every transmission from switch-on to the last one, with no flag. Time stamps are unique, and the local time agrees with UTC under the offset given. Unit 11 transmits from 42.91 N, 2.66 W, in northern Spain, from 14 to 16 April, before it reached Malta. The temperature reaches 44 to 54 °C in fixes on land under the sun and is a reliable sign of a unit out of the water.
 
@@ -28,7 +28,7 @@ Each fix is assigned one status by the tests below, applied in this order of pre
 | transport | speed from the previous fix above 1.0 m/s | 24 | 7 | 0 |
 | outside | before or after a deployment and passing the tests above | 104 | 62 | 118 |
 | drifting | within a deployment and passing every test | 3568 | 3232 | 0 |
-| moored | unit 12 from 21 July 08:54 UTC | 0 | 0 | 4829 |
+| moored | unit 12 from 21 July 08:54 UTC | 0 | 0 | 6897 |
 
 A deployment is a bracket of time within which a unit was at sea, read from the record, and its drifting part runs from the first fix after the last failure of a test in the first six hours of the bracket to the last fix before the next failure. The threshold of 1.0 m/s lies above the largest speed of any drifting fix, 0.86 m/s, and below the 1.1 to 10.6 m/s of the units aboard the vessel. The threshold of 50 m from the coast removes the fixes of a grounding unit, which the cells of about 120 m of mesh v03 along the open coast do not resolve. The stationary test identifies units grounded on the Libyan coast, outside the coastline used for the land test.
 
@@ -61,7 +61,7 @@ In July the units left Marsa, at the head of the Grand Harbour, aboard a vessel 
 
 The speed of both units varies between 0.1 and 0.56 m/s with maxima some 21 hours apart, on the morning of 7 July and early on 8 July, which coincide with the maxima of the wind at the buoy and lie close to the inertial period of 20.5 hours at this latitude, so that the record alone does not separate the two. The temperature of the sensors rises from 26 to 29 and 30 °C around midday of 6 July under a wind of 1 to 2 m/s and returns to 25.5 °C as the wind rises, a diurnal warming of the surface layer under calm conditions which suggests that the sensor lies within the uppermost decimetres of the water.
 
-Unit 12 transmitted from land and from aboard a vessel between 16 and 19 July and from 21 July held a fixed point at 36.006 N, 14.431 E, some 5 km off the north coast. Its positions span 60 to 70 m over three months, consistent with a mooring, and its temperature falls smoothly from 29 to 22 °C over August to October with a diurnal range of 0.7 °C in the median. The unit was moored there by the group as a temperature station (A. Gauci, personal communication), and its record is a series of sea surface temperature at a fixed point rather than a measure of transport.
+Unit 12 transmitted from land and from aboard a vessel between 16 and 19 July and from 21 July held a fixed point at 36.006 N, 14.431 E, some 5 km off the north coast at the entrance of St Paul's Bay. Its positions span 60 to 70 m over five months, consistent with a mooring, and its temperature falls smoothly from 29 °C in August to 22 °C at the end of October and 18 °C in mid-December, with a diurnal range of 0.7 °C in the median over the summer. The unit was moored there by the group as a temperature station (A. Gauci, personal communication), and its record is a series of sea surface temperature at a fixed point rather than a measure of transport.
 
 ## 4. Use for the validation of the model
 

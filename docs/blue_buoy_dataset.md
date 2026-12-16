@@ -1,6 +1,6 @@
 # The BLUE buoy record as supplied
 
-*Received 12 October 2026 from the Oceanography Malta Research Group as `BlueInterpFull.zip`, held at `data/raw/blue_buoy/BlueInterpFull.csv` and not versioned. Assessed by `scripts/assess_blue_buoy.py` and prepared for use by `scripts/prepare_blue_buoy.py`, which writes `data/processed/blue_buoy_10min.csv`. Figures at `figures/blue_buoy_overview.png` and `figures/blue_buoy_treatment.png`.*
+*Received from the Oceanography Malta Research Group as `BlueInterpFull.zip` on 12 October 2026 and, with the record to 16 December 2026, as `BlueInterpFull_16dez26.zip`, held at `data/raw/blue_buoy/BlueInterpFull.csv` and not versioned. Assessed by `scripts/assess_blue_buoy.py` and prepared for use by `scripts/prepare_blue_buoy.py`, which writes `data/processed/blue_buoy_10min.csv`. Figures at `figures/blue_buoy_overview.png` and `figures/blue_buoy_treatment.png`.*
 
 The BLUE buoy is moored off the Grand Harbour and is the offshore validation point of the model, the only direct observation of waves in the domain. The file supplied holds its record at ten-minute intervals. It carries no sea level and its pressure is at ten minutes, so it does not serve the test of the long-wave response against the dated milgħuba events, all of which also precede the deployment. That test still depends on the sea level and the one-minute pressure of the PORTO network.
 
@@ -10,11 +10,11 @@ The BLUE buoy is moored off the Grand Harbour and is the offshore validation poi
 
 | | |
 |---|---|
-| Rows | 78 188, one every ten minutes with no missing time stamp |
-| Span | 16 April 2025 09:40 to 11 October 2026 08:50 |
+| Rows | 87 694, one every ten minutes with no missing time stamp |
+| Span | 16 April 2025 09:40 to 16 December 2026 09:10 |
 | Mooring | 14.5388 E, 35.9294 N, from 28 April 2025 05:00 |
 | Before the mooring | 16 to 28 April 2025 at 14.5008 E, 35.8805 N, inside the Grand Harbour near Marsa |
-| Variables | current speed, direction and components, conductivity, salinity, sea temperature, maximum and significant wave height, peak wave direction and period, humidity, air pressure, air temperature, wind and gust speed and direction, latitude, longitude, dilution of precision |
+| Variables | current speed, direction and components, conductivity, salinity, sea temperature, pH, maximum and significant wave height, peak wave direction and period, humidity, air pressure, air temperature, wind and gust speed and direction, latitude, longitude, dilution of precision |
 | Units | not stated in the file. Current speed has a median of 7 and reaches 226, which reads as cm/s |
 | Flags | none |
 
@@ -32,19 +32,19 @@ Share of rows flagged over the whole file.
 
 | Variable | Outside the physical range | Held for an hour or more | On a straight line | Clear |
 |---|---|---|---|---|
-| Current speed | 0.0 % | 0.0 % | 12.7 % | 87.3 % |
-| Sea temperature | 0.0 % | 62.1 % | 10.3 % | 27.6 % |
-| Salinity | 0.9 % | 62.1 % | 10.3 % | 26.7 % |
-| Significant wave height | 0.7 % | 1.1 % | 12.4 % | 85.9 % |
-| Peak wave period | 0.1 % | 1.0 % | 12.2 % | 86.7 % |
-| Air pressure | 0.0 % | 5.8 % | 14.9 % | 79.3 % |
-| Wind speed | 0.0 % | 5.9 % | 10.1 % | 84.0 % |
+| Current speed | 0.0 % | 0.0 % | 11.3 % | 88.7 % |
+| Sea temperature | 0.0 % | 66.2 % | 9.2 % | 24.6 % |
+| Salinity | 0.8 % | 66.2 % | 9.2 % | 23.8 % |
+| Significant wave height | 0.6 % | 1.0 % | 11.1 % | 87.3 % |
+| Peak wave period | 0.1 % | 0.9 % | 10.9 % | 88.0 % |
+| Air pressure | 0.0 % | 5.5 % | 13.6 % | 80.9 % |
+| Wind speed | 0.0 % | 5.2 % | 9.0 % | 85.7 % |
 
 Six matters follow from the table and the figure.
 
 **Two long gaps are filled by straight lines.** From 7 to 20 May 2025, 12.8 days, and from 17 September to 29 October 2025, 41.9 days, every variable lies on a straight line between the values at either end. Shorter filled stretches of 8 to 22 hours occur on 24 further days, many of them ending at 23:40, and the filled stretches common to four variables amount to 66 days in all.
 
-**Sea temperature and salinity stop on 8 November 2025.** The sensor is out of operation, as stated by Prof. Gauci, and both variables are constant in the file, at 22.6032 °C and 37.9537, from 8 November 2025 to its end, 337 days. With the gap that precedes it, the measured temperature and salinity cover 28 April to 17 September 2025, less the gap of May, and ten days in November. The record therefore holds one summer of temperature and salinity, from 17 to 30 °C, and no winter.
+**Sea temperature and salinity stop on 8 November 2025.** The sensor is out of operation, as stated by Prof. Gauci, and both variables are constant in the file, at 22.6032 °C and 37.9537, from 8 November 2025 to its end on 16 December 2026, 403 days, as is the pH at 7.76. Current, waves, wind and pressure continue over the same span. With the gap that precedes it, the measured temperature and salinity cover 28 April to 17 September 2025, less the gap of May, and ten days in November. The record therefore holds one summer of temperature and salinity, from 17 to 30 °C, and no winter.
 
 **The wave heights carry isolated spikes.** Some 112 values of significant wave height stand above the 70-minute running median by more than a metre and by more than the median itself, up to 14.9 m, and 40 rows of 7 May 2025 hold values near 1.7 × 10⁹ in the four wave columns, which are time stamps written in the place of the measurement. With the spikes removed the largest significant wave height at the mooring is 8.6 m on 20 January 2026 at 10:20, with the largest wind of the record, 19.4 m/s, ten hours earlier. That is Storm Harry.
 
@@ -60,7 +60,7 @@ Six matters follow from the table and the figure.
 
 ## 3. Prepared record
 
-`scripts/prepare_blue_buoy.py` sets missing, variable by variable, the values flagged above, the sea temperature and salinity from 8 November 2025, and three further classes, namely wave values above their 70-minute running median by more than a metre and by more than the median itself, current speeds above 60 cm/s that exceed three times their running median, and pressures on either side of a change above 2 hPa in ten minutes. Rows before the mooring are dropped. The result runs from 28 April 2025 to 11 October 2026.
+`scripts/prepare_blue_buoy.py` sets missing, variable by variable, the values flagged above, the sea temperature and salinity from 8 November 2025, and three further classes, namely wave values above their 70-minute running median by more than a metre and by more than the median itself, current speeds above 60 cm/s that exceed three times their running median, and pressures on either side of a change above 2 hPa in ten minutes. Rows before the mooring are dropped. The result runs from 28 April 2025 to 16 December 2026.
 
 ![BLUE buoy record coloured by treatment](../figures/blue_buoy_treatment.png)
 
@@ -70,12 +70,12 @@ The figure shows what the criteria leave in place as well as what they remove. B
 
 | Variable | Rows retained | Days |
 |---|---|---|
-| Current | 85.4 % | 454 |
-| Waves | 84.5 % | 449 |
-| Wind | 82.5 % | 438 |
-| Air pressure | 82.4 % | 438 |
-| Sea temperature | 25.5 % | 136 |
-| Salinity | 25.0 % | 133 |
+| Current | 86.8 % | 518 |
+| Waves | 86.0 % | 513 |
+| Wind | 84.2 % | 503 |
+| Air pressure | 84.2 % | 503 |
+| Sea temperature | 22.7 % | 136 |
+| Salinity | 22.2 % | 133 |
 
 From June to August 2025 and from July 2026 onward the retention of current, waves and wind is 95 to 99 per cent of each month, and between November 2025 and June 2026 it is 75 to 98 per cent. It falls to 54 per cent in May and September 2025 and to 8 per cent in October 2025, the months of the two long failures. The values removed inside the well-covered months are short stretches, so that the longest run with current, waves, wind and pressure all present is 3.4 days. Validation statistics are therefore computed on the retained values and not on continuous series.
 
@@ -85,9 +85,9 @@ From June to August 2025 and from July 2026 onward the retention of current, wav
 
 | Purpose | Usable span | Remarks |
 |---|---|---|
-| Waves, validation of SWAN | 28 April 2025 to October 2026, less the failures | Storm Harry is covered |
+| Waves, validation of SWAN | 28 April 2025 to 16 December 2026, less the failures | Storm Harry is covered |
 | Currents | the same span | single level, depth of measurement and units to be confirmed |
-| Sea temperature and salinity | May to mid-September 2025 | one summer. No stratification, the measurement being at one level |
+| Sea temperature and salinity | May to mid-September 2025 | one summer. No stratification, the measurement being at one level. In 2026 the moored unit 12 off St Paul's Bay is the temperature reference ([drifters_2026_dataset.md](drifters_2026_dataset.md)) |
 | Wind and air pressure | the same span as the waves | for comparison with ERA5 and the coastal stations. Pressure at ten minutes does not resolve the jumps that force the long wave |
 | Long-wave response | none | no sea level, and all dated events precede the deployment |
 
