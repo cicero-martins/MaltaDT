@@ -272,14 +272,13 @@ The comparison suggests that the summer run reproduces the wind-driven fluctuati
 
 ## 9. Matters open
 
-1. The horizontal dispersion of the offline tracers is to be agreed with Prof. Gauci before the renewal by inlet is reported. The diffusivity field of FM is the consistent choice and requires a field for the winter run, from a short FM run that writes `mesh2d_diu`, and a repetition of both runs by inlet. The alternative is to keep the present runs and to scale the times by inlet with the ratio of their harbour, which in Marsamxett differs between the seasons (Sections 6 and 7).
+1. The horizontal dispersion of the offline tracers is treated by two tests before the renewal by inlet is reported. The first takes the diffusivity field of FM, which requires a field for the winter run, from a short FM run that writes `mesh2d_diu`, and a repetition of both runs by inlet. The second keeps the present runs and scales the times by inlet with the ratio of their harbour, which in Marsamxett differs between the seasons (Sections 6 and 7).
 2. The cause of the remaining departure of the offline tracers from FM, of 12 to 13 per cent under the diffusivity field, and of the non-monotonic response to the dispersion has not been identified.
 3. The local departures of the sum of the offline tracers in the deep layers offshore have not been explained, although they do not reach the harbours over the periods considered.
 4. The share of numerical diffusion in the renewal by FM tracers and the share of the sub-hourly exchange missing from the particles are not separated.
-5. The extent of the remainder of the Grand Harbour, which holds Rinella Creek, and the names of the regions are to be confirmed with Prof. Gauci.
-6. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
-7. The north-westward mean flow of the summer run at the BLUE buoy from 23 July to 12 August and the loss of the southward surface flow over domain B, present in every summer week together with the cooling of the top layer and absent in winter, are not explained, nor is it known whether a prescribed level would remove them over the length of the run (Section 8).
-8. The isolated large current speeds of the buoy over the winter leg, and its weak response to the wind before 3 February 2026, prevent a judgement of the winter run against it until their cause is known, and the radar does not cover that period near the buoy (Section 8).
+5. The sensitivity to the wind over the inner basins, a factor of 0.6 to 1 on the wind of ERA5, remains to be bounded.
+6. The north-westward mean flow of the summer run at the BLUE buoy from 23 July to 12 August and the loss of the southward surface flow over domain B, present in every summer week together with the cooling of the top layer and absent in winter, are not explained, nor is it known whether a prescribed level would remove them over the length of the run (Section 8).
+7. The isolated large current speeds of the buoy over the winter leg, and its weak response to the wind before 3 February 2026, prevent a judgement of the winter run against it until their cause is known, and the radar does not cover that period near the buoy (Section 8). The change in early February is attributed provisionally by the group to maintenance of the buoy, which remains to be confirmed.
 
 ## References
 
