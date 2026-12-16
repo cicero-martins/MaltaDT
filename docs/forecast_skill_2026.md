@@ -64,7 +64,7 @@ Speed and direction are computed from the hourly mean components of the top laye
 
 ![Speed and direction of the current at BLUE in the daily forecast](../figures/forecast_current_2026.png)
 
-*Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy (a). Direction towards which the current flows over the hours with a speed above 0.05 m/s (b). Hourly speed of the model at lead D−1 against the buoy (c). Share of hours by direction for the buoy (d) and the model at lead D−1 (e), over the hours in which both speeds exceed 0.05 m/s.*
+*Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy (a). Direction towards which the current flows over every hour, with open faint markers for the hours at 0.05 m/s or less (b). Hourly speed of the model at lead D−1 against the buoy (c). Share of hours by direction for the buoy (d) and the model at lead D−1 (e), over the hours in which both speeds exceed 0.05 m/s.*
 
 ## 3. Reading
 

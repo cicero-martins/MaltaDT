@@ -217,20 +217,29 @@ def current_figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
     d = fig.add_subplot(gs[2, 1], projection="polar")
     e = fig.add_subplot(gs[2, 2], projection="polar")
     a.plot(os_.index, os_, color="k", lw=1.0, label="BLUE")
-    b.scatter(od.index[os_ > SPEED_MIN], od[os_ > SPEED_MIN], s=4, color="k", label="BLUE")
+    # every hour is drawn, those at or below SPEED_MIN as open, faint markers
+    slow = os_ <= SPEED_MIN
+    b.scatter(od.index[~slow], od[~slow], s=5, color="k", label="BLUE")
+    b.scatter(od.index[slow], od[slow], s=5, facecolors="none", edgecolors="k", linewidths=0.4, alpha=0.35,
+              label=f"BLUE, {SPEED_MIN} m/s or less")
     sel1 = cyc[cyc.lead == -1].groupby("time").mean(numeric_only=True)
     for lead in (-1, 1):
         sel = cyc[cyc.lead == lead].groupby("time").mean(numeric_only=True).asfreq("1h")
         ms, md = speed_direction(sel.blue_u_top, sel.blue_v_top)
         lab = f"model, lead D{lead:+d}"
         a.plot(ms.index, ms, color=colours[lead], lw=1.0, label=lab)
-        b.scatter(md.index[ms > SPEED_MIN], md[ms > SPEED_MIN], s=4, color=colours[lead], label=lab)
+        quick = ms > SPEED_MIN
+        b.scatter(md.index[quick], md[quick], s=4, color=colours[lead], label=lab)
+        b.scatter(md.index[~quick & ms.notna()], md[~quick & ms.notna()], s=4, facecolors="none",
+                  edgecolors=colours[lead], linewidths=0.4, alpha=0.35)
     a.set_ylabel("speed (m/s)")
     a.set_title("(a) Current speed at BLUE, top layer of the model", fontsize=10, loc="left")
     a.legend(fontsize=8, frameon=False, ncol=3, loc="upper left")
     b.set_ylabel("towards (° from N)")
     b.set_yticks([0, 90, 180, 270, 360])
-    b.set_title(f"(b) Direction towards which the current flows, hours with speed above {SPEED_MIN} m/s",
+    b.legend(fontsize=7, frameon=False, ncol=4, loc="upper left", markerscale=2)
+    b.set_ylim(0, 380)
+    b.set_title(f"(b) Direction towards which the current flows, every hour, open markers at {SPEED_MIN} m/s or less",
                 fontsize=10, loc="left")
     b.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     for ax in (a, b):
