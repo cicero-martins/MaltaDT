@@ -234,7 +234,7 @@ Offshore, at BLUE, ICON-2I gives 0.79 of the recorded wind in July against 0.92 
 
 ![Simulated and observed tracks under the variants of the forcing, July 2026](../figures/drifter_tracks_forcing_2026_jul.png)
 
-*Observed tracks of units 9 and 11 from 6 to 8 July (grey) and the four segments that do not overlap in time, released on 6 and 7 July, at a windage of 1 per cent, in CMEMS (a), the short run (b) and its three variants (c to e). Each segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid, filled circle at its end). The skill and separation after 24 hours in each panel are the means over all twelve segments. Produced by `scripts/drifter_tracks_configurations_2026.py`.*
+*Observed tracks of units 9 and 11 from 6 to 8 July (grey) and the four segments that do not overlap in time, released on 6 and 7 July, at a windage of 1 per cent, in CMEMS (a), the short run (b), its three variants (c to e) and the surface current of the HF radar filled with CMEMS outside its coverage (f), described under Surface current of the HF radar below. Each segment (dashed, open circle at its end) shares its colour with the observed track over the same 24 hours (solid, filled circle at its end). The skill and separation after 24 hours in each panel are the means over all twelve segments. Produced by `scripts/drifter_tracks_configurations_2026.py`.*
 
 With the wind and pressure of ICON-2I the skill falls from 0.31 to 0.19 and the southward current along the tracks, 0.06 m/s in the short run, vanishes. The weaker offshore wind of ICON-2I is consistent with that loss, and the closer agreement of ICON-2I at Msida bears on the circulation inside the basins rather than on the shelf, so the result supports the retention of ERA5 for the offshore forcing.
 
@@ -416,7 +416,7 @@ The three variants of the short run of July (Section 5) bear on the remaining de
 
 ## 7. Matters for the group
 
-1. The model of the units, their draft and the depth of the temperature sensor, which set the windage to be applied and the layer of the model to which the temperature compares. If the units are OceanWave buoys, their records of wave height, period and direction along the tracks, which would give the Stokes drift where the units drift.
+1. The draft of the units and the depth of the temperature sensor, which set the windage to be applied and the layer of the model to which the temperature compares. The units are similar to the OceanWave buoy without its wave sensor, as stated by the group, so the Stokes drift along the tracks is not recorded and rests on the CMEMS wave product.
 2. The exact time of release on 20 May, since the record resumes at 07:58 UTC after a gap of 5.7 days.
 3. Whether further deployments are planned, in particular inside the harbours, where the circulation of the model remains untested.
 
