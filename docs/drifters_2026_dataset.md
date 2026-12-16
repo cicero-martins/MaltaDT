@@ -175,6 +175,58 @@ Over the drifting part of the July deployment CMEMS carries a south-eastward cur
 
 *As for July, over the drifting part of the May deployment, 20 May 07:58 to 21 May 09:57 UTC.*
 
+### Windage of the hull and the turn of the May track
+
+The drifting units are identified by the group as SST buoys of the Satlink ECO type (A. Gauci, personal communication, 16 December 2026), a hull of 8 kg, 43.4 cm in diameter and 26.6 cm high on a low-drag base, as given in the user manual of the manufacturer, with little of its height above the water. A windage of 1 per cent of the 10 m wind, the value of the comparisons above, is therefore an upper bound, and the segments are scored again at 0.3 and 0.5 per cent (`drifter_skill_2026.py --windage 0 0.003 0.005 0.01 --label low_windage`).
+
+| Mean Liu-Weisberg skill | Windage 0 | 0.3 % | 0.5 % | 1 % |
+|---|---|---|---|---|
+| May, 2 segments, model | 0.61 | 0.64 | 0.65 | 0.64 |
+| May, CMEMS | 0.43 | 0.55 | 0.62 | 0.67 |
+| May, model with Stokes drift | 0.62 | 0.58 | 0.55 | 0.44 |
+| May, CMEMS with Stokes drift | 0.60 | 0.63 | 0.59 | 0.46 |
+| July, 12 segments, model | 0.28 | 0.29 | 0.30 | 0.31 |
+| July, CMEMS | 0.55 | 0.56 | 0.56 | 0.56 |
+| July, model with Stokes drift | 0.34 | 0.34 | 0.34 | 0.34 |
+| July, CMEMS with Stokes drift | 0.56 | 0.55 | 0.55 | 0.52 |
+
+*Mean Liu-Weisberg skill over the segments of 24 hours at windages up to 1 per cent, without and with the surface Stokes drift of CMEMS.*
+
+In July the skill of both fields changes by 0.03 or less over the range of windage, so the departure of the model from CMEMS does not depend on the windage assumed. In May the model reaches 0.64 to 0.65 at 0.3 to 0.5 per cent, as at 1 per cent, while CMEMS needs the larger windage or the Stokes drift to reach the same score.
+
+The May track runs offshore to the east-north-east along the north coast of Malta until 20:27 UTC on 20 May, when both units stand at 14.422 E, 36.000 N, and then turns south to the north-east coast of Malta. Neither field reproduces the excursion ([figure above](../figures/drifter_skill_2026_may.png)), and a release at the turn isolates the second leg from it, 13.5 hours and 16 km of observed track (`drifter_skill_2026.py --month may --release "2026-05-20 20:27" --label may_turn`).
+
+| From 20 May 20:27 to the end of the record | Windage 0 | 0.3 % | 0.5 % | 1 % | 2 % |
+|---|---|---|---|---|---|
+| Model | 0.00 | 0.00 | 0.06 | 0.26 | 0.56 |
+| CMEMS | 0.19 | 0.28 | 0.34 | 0.46 | 0.56 |
+| Model with Stokes drift | 0.30 | 0.40 | 0.46 | 0.58 | 0.64 |
+| CMEMS with Stokes drift | 0.39 | 0.44 | 0.47 | 0.49 | 0.42 |
+
+*Mean Liu-Weisberg skill of the two units released at the turn of the May track and followed to the end of the drifting record.*
+
+![Release at the turn of the May track](../figures/drifter_skill_2026_may_may_turn.png)
+
+*Tracks of units 9 and 11 on 20 and 21 May, with the particles released at the turn at 20:27 UTC in the currents of the model and of CMEMS at a windage of 2 per cent, without Stokes drift (a), and the skill against the windage (b).*
+
+From the turn the units drift south at some 0.3 m/s. Without windage the top layer of the model scores zero, and CMEMS carries the particles south over less than half the observed path. Only a windage of 2 per cent, twice the bound set by the hull, or the Stokes drift with a windage of 0.3 to 1 per cent brings either field to 0.4 to 0.6, the model then scoring as well as CMEMS. The wind veers from west-north-west to north at the turn, and the southward leg follows it, so the drift that neither current field holds is supplied by the waves and the wind on the hull rather than by the current of either source.
+
+| 20 May 08:00 to 20:00 UTC, wind from (°) and mean speed (m/s) | Observed | ERA5 | ICON-2I |
+|---|---|---|---|
+| BLUE | 289, 6.3 | 293, 6.6 | 296, 6.6 |
+| Mġarr, Gozo, 5 m | 295, 5.8 | 293, 6.9 | 285, 6.1 |
+| Kordin, 62 m | 281, 6.9 | 294, 6.6 | 294, 4.2 |
+| Msida, 64 m | 297, 3.9 | 293, 6.6 | 293, 4.6 |
+| Track of unit 9 | | 293, 6.7 | 278, 6.8 |
+
+*Vector-mean direction and mean speed of the hourly wind over the excursion of the May track (`compare_wind_events.py`), at the anemometers and in the 10 m wind of ERA5 and ICON-2I. Qammieħ and Ċirkewwa, the stations nearest the track, hold no record in May 2026.*
+
+![Wind over the May deployment](../figures/wind_events_may2026.png)
+
+*Hourly wind speed (left) and direction from which it blows (right) on 19 to 21 May 2026 at the BLUE buoy, the PORTO stations and along the track of unit 9, observed and in ERA5 and ICON-2I. The shaded band marks the excursion and the dashed lines the release, the turn and the end of the record.*
+
+During the excursion the wind blows from 281 to 297° at 6 to 7 m/s over the exposed sites, and ERA5 holds it within 4 per cent in speed and 4 to 13° in direction at BLUE and Kordin, the excess at Mġarr and Msida being of the kind found at the sheltered stations in July ([porto_stations_dataset.md](porto_stations_dataset.md)). Both models follow the veering to the north after 21:00 UTC. ICON-2I places a maximum of 8.6 m/s along the track at 14:00 UTC, an hour or two before and some 1.3 m/s above that of ERA5, the only departure of note between the two. ERA5 therefore holds the wind of the excursion, and the failure of both current fields to carry the units offshore and back is not traced to the speed or the direction of the forcing wind.
+
 ### Where the departure lies
 
 | Depth (m) | Model at BLUE | Model, plateau east | CMEMS daily, plateau east |

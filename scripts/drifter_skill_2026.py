@@ -26,6 +26,13 @@ cumulative length of the observed track, floored at zero.
 Usage:
     python drifter_skill_2026.py [--month may jul] [--stokes] [--figure]
     python drifter_skill_2026.py --month jul --case <case> --label <label>
+    python drifter_skill_2026.py --month may --release "2026-05-20 20:27" --label <label>
+    python drifter_skill_2026.py --windage 0 0.003 0.005 0.01 --label <label>
+
+With --release one particle per unit is released at the fix nearest the given
+time and followed to the end of the drifting record, in place of the releases
+every RELEASE_EVERY hours, and with --windage the fractions of the wind tested
+replace WINDAGES. Either requires --label, the readers of the case being shared.
 
 With --case another run of the same window is scored in place of the working
 case, its readers and tracks written under outputs/drifters_2026/<label> and
@@ -50,6 +57,8 @@ from regrid_wetwise_source import FastGridInterp, wet_mask  # noqa: E402
 
 RECORD = ROOT / "data" / "processed" / "drifters_2026.csv"
 OUT = ROOT / "outputs" / "drifters_2026"
+READERS = OUT                         # readers of the case, shared by labels without --case
+RELEASE_AT = None                     # single release time, set by --release
 METRICS = ROOT / "data" / "processed" / "drifter_skill_2026.csv"
 FIGURE = ROOT / "figures" / "drifter_skill_2026_{}.png"
 COAST = ROOT / "data" / "processed" / "malta_coastline_wgs84.gpkg"
@@ -78,6 +87,11 @@ def haversine_m(lon1, lat1, lon2, lat2):
     return 2 * 6371000.0 * np.arcsin(np.sqrt(a))
 
 
+def wtag(w: float) -> str:
+    """Windage in a file name, two decimals unless a third is needed."""
+    return f"w{w:.2f}" if round(w, 2) == w else f"w{w:.3f}"
+
+
 def liu_weisberg(olon, olat, slon, slat) -> float:
     d = haversine_m(olon, olat, slon, slat)
     L = np.cumsum(np.r_[0.0, haversine_m(olon[:-1], olat[:-1], olon[1:], olat[1:])])
@@ -93,6 +107,11 @@ def segments(record: pd.DataFrame, month: str) -> pd.DataFrame:
     for dep, g in d.groupby("deployment"):
         g = g.sort_values("time")
         t0, t1 = g.time.iloc[0], g.time.iloc[-1]
+        if RELEASE_AT is not None:
+            i = (g.time - RELEASE_AT).abs().idxmin()
+            rows.append(dict(deployment=dep, buoy=g.buoy.iloc[0], segment=0,
+                             t0=g.time[i], lon0=g.lon[i], lat0=g.lat[i]))
+            continue
         k = 0
         # a tolerance of one fix interval keeps a segment ending on the last fix
         while t0 + pd.Timedelta(hours=k * RELEASE_EVERY + SEGMENT_HOURS) <= t1 + pd.Timedelta(minutes=30):
@@ -129,8 +148,9 @@ def write_reader(path: Path, times, glon, glat, u, v, uw, vw, mask) -> None:
 def build_readers(month: str) -> dict[str, Path]:
     """Model and CMEMS surface currents with the ERA5 wind on one regular grid."""
     cfg = MONTHS[month]
+    READERS.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    paths = {s: OUT / f"{month}_{s}.nc" for s in ("model", "cmems")}
+    paths = {s: READERS / f"{month}_{s}.nc" for s in ("model", "cmems")}
     if all(p.exists() for p in paths.values()):
         return paths
     lon0, lon1, lat0, lat1 = cfg["box"]
@@ -181,7 +201,7 @@ def build_readers(month: str) -> dict[str, Path]:
 
 def stokes_reader(month: str) -> Path:
     """Hourly surface Stokes drift of CMEMS, land cells filled with the nearest sea cell."""
-    path = OUT / f"{month}_stokes.nc"
+    path = READERS / f"{month}_stokes.nc"
     if path.exists():
         return path
     src = sorted((ROOT / "data" / "raw" / f"cmems_{MONTHS[month]['forcing']}").glob("cmems-waves-1h_*.nc"))[0]
@@ -272,11 +292,12 @@ def figure(month: str, metrics: pd.DataFrame, record: pd.DataFrame) -> Path:
         ax.plot(g.lon, g.lat, color="k", lw=1.6, label="observed" if dep.startswith("9") else None)
     seg = segments(record, month)
     for source in ("model", "cmems"):
-        with xr.open_dataset(OUT / f"{month}_{source}_w{best:.2f}.nc") as ds:
+        with xr.open_dataset(OUT / f"{month}_{source}_{wtag(best)}.nc") as ds:
             times = pd.to_datetime(ds.time.values)
             # each particle drawn over its scored segment alone, the run carrying it to the last release
             for n, t0 in enumerate(seg.t0):
-                m = (times >= t0) & (times <= t0 + pd.Timedelta(hours=SEGMENT_HOURS))
+                m = ((times >= t0) & (times <= t0 + pd.Timedelta(hours=SEGMENT_HOURS))
+                     & (times <= obs.time.max() + pd.Timedelta(seconds=OUTPUT_STEP / 2)))
                 ax.plot(np.r_[seg.lon0[n], ds.lon[n].values[m]], np.r_[seg.lat0[n], ds.lat[n].values[m]],
                         color=COLOURS[source], lw=0.9, alpha=0.85,
                         label=f"{'model' if source == 'model' else 'CMEMS'}, windage {best:.0%}" if n == 0 else None)
@@ -284,7 +305,9 @@ def figure(month: str, metrics: pd.DataFrame, record: pd.DataFrame) -> Path:
     lon0, lon1, lat0, lat1 = cfg["extent"]
     ax.set(xlim=(lon0, lon1), ylim=(lat0, lat1), aspect=1 / np.cos(np.radians((lat0 + lat1) / 2)),
            xlabel="Longitude (°E)", ylabel="Latitude (°N)")
-    ax.set_title(f"(a) {cfg['title']}, segments of {SEGMENT_HOURS} h", loc="left", fontsize=10)
+    span = (f"from {RELEASE_AT:%d %B %H:%M} to the end of the record" if RELEASE_AT is not None
+            else f"segments of {SEGMENT_HOURS} h")
+    ax.set_title(f"(a) {cfg['title']}, {span}", loc="left", fontsize=10)
     ax.legend(fontsize=8, loc="best")
     for source in ("model", "cmems"):
         g = mm[mm.source == source].groupby("windage").lw
@@ -318,14 +341,14 @@ def along_track(month: str, record: pd.DataFrame) -> pd.DataFrame:
     o = pd.concat(parts, ignore_index=True)
     rows = [dict(source="observed", n=len(o), u=o.u.mean(), v=o.v.mean(), speed=np.hypot(o.u, o.v).mean())]
     for source in ("model", "cmems"):
-        with xr.open_dataset(OUT / f"{month}_{source}.nc") as ds:
+        with xr.open_dataset(READERS / f"{month}_{source}.nc") as ds:
             pts = {k: xr.DataArray(o[k].values, dims="p") for k in ("time", "lon", "lat")}
             u = ds.x_sea_water_velocity.interp(**pts).values
             v = ds.y_sea_water_velocity.interp(**pts).values
         ok = np.isfinite(u)
         rows.append(dict(source=source, n=int(ok.sum()), u=u[ok].mean(), v=v[ok].mean(),
                          speed=np.hypot(u[ok], v[ok]).mean()))
-    stokes = OUT / f"{month}_stokes.nc"
+    stokes = READERS / f"{month}_stokes.nc"
     if stokes.exists():
         with xr.open_dataset(stokes) as ds:
             pts = {k: xr.DataArray(o[c].values, dims="p")
@@ -348,7 +371,7 @@ def field_figure(month: str, record: pd.DataFrame) -> Path:
     coast = gpd.read_file(COAST)
     fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.8), sharey=True, layout="constrained")
     for ax, source, label in zip(axs, ("model", "cmems"), ("(a) model, top layer", "(b) CMEMS, hourly surface")):
-        with xr.open_dataset(OUT / f"{month}_{source}.nc") as ds:
+        with xr.open_dataset(READERS / f"{month}_{source}.nc") as ds:
             mean = ds.sel(time=window).mean("time")
             u, v = mean.x_sea_water_velocity.values, mean.y_sea_water_velocity.values
             land = ds.land_binary_mask.values == 1
@@ -382,16 +405,26 @@ def main(argv=None) -> int:
     ap.add_argument("--case", default=None,
                     help="score another run of the same window in place of the working case")
     ap.add_argument("--label", default=None,
-                    help="with --case, write readers, tracks and metrics under this label")
+                    help="write tracks and metrics under this label (readers too with --case)")
+    ap.add_argument("--release", type=pd.Timestamp, default=None,
+                    help="one release per unit at the fix nearest this time, followed to the end")
+    ap.add_argument("--windage", type=float, nargs="+", default=None,
+                    help="fractions of the 10 m wind tested in place of WINDAGES")
     args = ap.parse_args(argv)
-    global OUT, METRICS, FIGURE
+    global OUT, READERS, METRICS, FIGURE, RELEASE_AT, WINDAGES
     if args.case is not None:
         if args.label is None or len(args.month) != 1:
             ap.error("--case needs --label and one --month")
         MONTHS[args.month[0]]["case"] = args.case
+    if (args.release is not None or args.windage is not None) and args.label is None:
+        ap.error("--release and --windage need --label")
+    if args.label is not None:
         OUT = OUT / args.label
+        READERS = OUT if args.case is not None else READERS
         METRICS = METRICS.with_name(f"{METRICS.stem}_{args.label}.csv")
         FIGURE = FIGURE.with_name(FIGURE.name.replace("{}", "{}_" + args.label))
+    RELEASE_AT = args.release
+    WINDAGES = tuple(args.windage) if args.windage is not None else WINDAGES
     record = pd.read_csv(RECORD, parse_dates=["time"])
     record["deployment"] = record.deployment.fillna("")
     rows = []
@@ -402,7 +435,7 @@ def main(argv=None) -> int:
         for field, reader in build_readers(month).items():
             source = f"{field}_stokes" if args.stokes else field
             for w in WINDAGES:
-                sim = simulate(reader, seg, w, OUT / f"{month}_{source}_w{w:.2f}.nc", stokes)
+                sim = simulate(reader, seg, w, OUT / f"{month}_{source}_{wtag(w)}.nc", stokes)
                 for r in score(sim, seg, record):
                     rows.append(dict(month=month, source=source, windage=w, **r))
     metrics = pd.DataFrame(rows)
