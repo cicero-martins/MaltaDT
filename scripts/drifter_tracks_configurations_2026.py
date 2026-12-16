@@ -11,7 +11,8 @@ all twelve segments, are written in its panel. Two figures are drawn,
 
     figures/drifter_tracks_forcing_2026_jul.png
         CMEMS, the short run and its variants in the wind and pressure, the
-        condition on the level at the boundary and the coupling with SWAN;
+        condition on the level at the boundary and the coupling with SWAN,
+        and the surface current of the HF radar (hfr_drifter_skill_2026.py);
     figures/drifter_tracks_spinup_2026_jul.png
         CMEMS, the short runs from rest and from the CMEMS initial state under
         each boundary condition, and the runs from 15 June.
@@ -65,9 +66,11 @@ FIELDS = {
                DATA / "drifter_skill_2026_zsigma.csv", "model"),
     "wlb_long": ("run from 15 June, prescribed level", OUT / "wlb_long",
                  DATA / "drifter_skill_2026_wlb_long.csv", "model"),
+    # tracks of hfr_drifter_skill_2026.py, the radar totals filled with CMEMS outside their coverage
+    "hfr": ("HF radar, gaps from CMEMS", OUT / "hfr", DATA / "drifter_skill_2026_hfr.csv", "hfr"),
 }
 FIGURES = {
-    "forcing": (("cmems", "short", "icon2i", "wlb", "wlb_swan"), 3),
+    "forcing": (("cmems", "short", "icon2i", "wlb", "wlb_swan", "hfr"), 3),
     "spinup": (("cmems", "short", "ini", "ren2", "wlb", "wlb_ini", "wlb_long", "zsigma"), 4),
 }
 
