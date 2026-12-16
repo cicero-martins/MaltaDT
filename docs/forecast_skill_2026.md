@@ -85,6 +85,26 @@ Bias in m/s, positive towards 344°.
 
 *Speed of the current in the top layer at the BLUE station at lead days D−1 and D+1, with the speed recorded by the buoy and the CMEMS surface current (a). Direction towards which the current flows over every hour, with open faint markers for the hours at 0.05 m/s or less (b). Component of the current towards 344°, away from Ta' Barkat, for the radial of the radar in the bin 0.6 km from the buoy, the buoy, CMEMS and the model (c). Hourly speed of the model at lead D−1 and of CMEMS against the buoy (d). Share of hours by direction for the buoy (e), the model at lead D−1 (f) and CMEMS (g), over the hours in which the speeds of the buoy and of the model exceed 0.05 m/s.*
 
+### Area of the model about BLUE
+
+The station of the history file takes one face of the model. The top-layer velocity of the faces within 4 km of the buoy was read from the partitioned maps at 30 minutes (`forecast_skill_2026.py --extract-area`), averaged to the hour with weights by face area, and compared for the face nearest the buoy, the faces within 0.5, 1 and 2 km of it, and the faces whose centres fall in the radar bin, 4.5 to 7.6 km from Ta' Barkat between 341.5 and 346.5°. Beyond 2 km the circle reaches the 15 m cells of the Grand Harbour mouth, whence the 4140 faces within 4 km against 89 within 2 km, so it serves as the extraction limit alone.
+
+| Footprint, lead D−1 | Faces | Mean speed (m/s, BLUE 0.08) | Speed std ratio to BLUE | Complex correlation with BLUE | Radial bias against the radar (m/s) | Radial r | Radial std ratio |
+|---|---|---|---|---|---|---|---|
+| Nearest face | 1 | 0.143 | 2.24 | 0.48 | −0.09 | 0.69 | 0.87 |
+| Within 0.5 km | 4 | 0.143 | 2.16 | 0.49 | −0.09 | 0.69 | 0.84 |
+| Within 1 km | 14 | 0.130 | 1.96 | 0.48 | −0.07 | 0.69 | 0.75 |
+| Within 2 km | 89 | 0.130 | 1.92 | 0.50 | −0.07 | 0.70 | 0.77 |
+| Radar bin | 7 | 0.137 | 1.97 | 0.49 | −0.07 | 0.71 | 0.76 |
+
+At lead D+1 the same footprints give a mean speed of 0.137 to 0.155 m/s, a speed ratio to the buoy of 1.98 to 2.36 and a radial correlation of 0.53 to 0.56.
+
+![Radial component of the model top layer by footprint](../figures/forecast_current_area_2026.png)
+
+*Component of the current towards 344°, away from Ta' Barkat, at lead D−1 for the face nearest BLUE, the area mean within 2 km and the mean over the faces of the radar bin, with the radial of the radar and the buoy, 4 to 16 December 2026.*
+
+The area mean lowers the mean speed by about a tenth, the variance of the speed against the buoy from 2.2 to 1.9 times and the amplitude of the radial from 0.87 to 0.75 of that of the radar, and leaves the correlations unchanged. The largest effect falls in the event of 11 to 12 December, where the nearest face carries −0.3 to −0.45 m/s and the 2 km mean −0.2 to −0.37 m/s. The departure of the model from the buoy is therefore not a property of the face sampled, and the footprint of the radar, closer in scale to an area mean, gives the comparison with the radar a ratio of 0.75 to 0.86 rather than 0.87 to 0.99.
+
 ## 3. Reading
 
 The temperature bias is −0.39 to −0.42 °C at every lead and the correlation of the current with the buoy stays between 0.36 and 0.56 and with the radar between 0.53 and 0.70, so that over two days the departures are those of the state carried from cycle to cycle and of the forcing rather than a loss of skill with the forecast horizon.

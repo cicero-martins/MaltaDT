@@ -58,6 +58,14 @@ CMEMS_CUR = ROOT / "data" / "raw" / "cmems_2026-autumn" / "cmems-surface-1h_2026
 HFR_RADIAL = ROOT / "data" / "raw" / "hfr_calypso" / "calypso_radial_BARK_fc26_blue.csv"
 HFR_BIN = (6.04, 344.0)
 HFR_AWAY = 343.99   # geodesic azimuth at the bin pointing away from the antenna
+AREA_KM = 4.0                 # radius about BLUE of the faces extracted from the maps
+KM_LON, KM_LAT = 90.2, 111.0  # km per degree at the latitude of the buoy
+BARK = (14.5561, 35.8825)     # Ta' Barkat
+HFR_BIN_RANGE = (4.53, 7.55)  # km, the range cell of 3.02 km about 6.04 km
+HFR_BIN_BEAR = (341.5, 346.5) # degrees, the bearing cell of 5 degrees about 344
+AREA_RADII = (0.5, 1.0, 2.0)  # km, radii of the area means compared with the nearest face
+AREA_STATS = ROOT / "data" / "processed" / "forecast_current_area_2026.csv"
+AREA_FIGURE = ROOT / "figures" / "forecast_current_area_2026.png"
 
 
 def extract(forecast: Path) -> None:
@@ -94,6 +102,125 @@ def extract(forecast: Path) -> None:
         res.attrs.update(case=case, u12_face_distance_deg=float(np.sqrt(best[0])))
         res.to_netcdf(target)
         print(f"{case}: written, unit 12 face at {np.sqrt(best[0]) * 111:.2f} km")
+
+
+def extract_area(forecast: Path) -> None:
+    """Top-layer velocity of every face within AREA_KM of BLUE from the partitioned maps.
+
+    The ghost faces shared between partitions enter once, duplicates of position
+    being dropped, since not every map carries mesh2d_flowelem_domain. Written to
+    outputs/forecast_skill_2026/area/<case>.nc with the position and the area
+    of each face.
+    """
+    (OUT / "area").mkdir(parents=True, exist_ok=True)
+    for case_dir in sorted(p for p in forecast.iterdir() if p.is_dir()):
+        case = case_dir.name
+        status = (case_dir / "STATUS").read_text().strip() if (case_dir / "STATUS").exists() else ""
+        target = OUT / "area" / f"{case}.nc"
+        if not status.startswith("ok") or target.exists():
+            continue
+        parts = []
+        # partitions only, <case>_NNNN_map.nc, leaving out merged or surface maps
+        for part in sorted((case_dir / "output").glob(f"{case}_[0-9][0-9][0-9][0-9]_map.nc")):
+            with xr.open_dataset(part) as m:
+                x, y = m.mesh2d_face_x.values, m.mesh2d_face_y.values
+                dist = np.hypot((x - BLUE[0]) * KM_LON, (y - BLUE[1]) * KM_LAT)
+                sel = np.flatnonzero(dist <= AREA_KM)
+                if sel.size == 0:
+                    continue
+                sub = m[["mesh2d_ucx", "mesh2d_ucy"]].isel(mesh2d_nFaces=sel, mesh2d_nLayers=-1).load()
+                parts.append(xr.Dataset({
+                    "u": sub.mesh2d_ucx, "v": sub.mesh2d_ucy,
+                    "x": ("mesh2d_nFaces", x[sel]), "y": ("mesh2d_nFaces", y[sel]),
+                    "area": ("mesh2d_nFaces", m.mesh2d_flowelem_ba.values[sel]),
+                }).drop_vars([c for c in sub.coords if c != "time"], errors="ignore"))
+        ds = xr.concat(parts, dim="mesh2d_nFaces")
+        _, first = np.unique(np.round(ds.x.values, 6) + 1j * np.round(ds.y.values, 6), return_index=True)
+        ds = ds.isel(mesh2d_nFaces=np.sort(first))
+        ds.attrs["case"] = case
+        ds.to_netcdf(target)
+        print(f"{case}: {ds.sizes['mesh2d_nFaces']} faces within {AREA_KM} km")
+
+
+def area_footprints(x: np.ndarray, y: np.ndarray) -> dict:
+    """Masks of the faces averaged for each footprint about BLUE."""
+    from pyproj import Geod
+    dist = np.hypot((x - BLUE[0]) * KM_LON, (y - BLUE[1]) * KM_LAT)
+    az, _, rng = Geod(ellps="WGS84").inv(np.full(x.size, BARK[0]), np.full(x.size, BARK[1]), x, y)
+    az, rng = np.asarray(az) % 360, np.asarray(rng) / 1000
+    out = {"nearest face": dist == dist.min()}
+    for r in AREA_RADII:
+        out[f"within {r:g} km"] = dist <= r
+    out["radar bin"] = ((rng >= HFR_BIN_RANGE[0]) & (rng <= HFR_BIN_RANGE[1])
+                        & (az >= HFR_BIN_BEAR[0]) & (az <= HFR_BIN_BEAR[1]))
+    return out
+
+
+def load_area() -> pd.DataFrame:
+    """Hourly area-weighted top-layer velocity for each footprint, cycle and lead."""
+    rows = []
+    for f in sorted((OUT / "area").glob("*.nc")):
+        with xr.open_dataset(f) as ds:
+            day = cycle_day(ds.attrs["case"])
+            masks = area_footprints(ds.x.values, ds.y.values)
+            w = ds.area.values
+            u, v = ds.u.values, ds.v.values
+            t = pd.DatetimeIndex(ds.time.values)
+        for name, m in masks.items():
+            ww = w[m] / w[m].sum()
+            df = pd.DataFrame({"u": u[:, m] @ ww, "v": v[:, m] @ ww}, index=t).resample("1h").mean()
+            df["footprint"], df["n_faces"], df["case"] = name, int(m.sum()), ds.attrs["case"]
+            df["lead"] = np.floor((df.index - day) / pd.Timedelta("1D")).astype(int)
+            rows.append(df.rename_axis("time").reset_index())
+    return pd.concat(rows, ignore_index=True)
+
+
+def area_comparison(obs: pd.DataFrame) -> None:
+    area = load_area()
+    rows = []
+    for (name, lead), g in area.groupby(["footprint", "lead"]):
+        if lead not in (-1, 1):
+            continue
+        sel = g.groupby("time")[["u", "v", "n_faces"]].mean()
+        o = obs.reindex(sel.index)
+        vs_blue = current_stats(sel.u, sel.v, o.blue_u, o.blue_v)
+        vs_radar = stats(radial(sel.u, sel.v), o.hfr_r)
+        rows.append(dict(footprint=name, lead=lead, faces=int(sel.n_faces.median()),
+                         speed=vs_blue["speed_model"], speed_blue=vs_blue["speed_obs"],
+                         speed_std_ratio=vs_blue["speed_std_ratio"], within_45=vs_blue["dir_within_45"],
+                         cc_mag=vs_blue["cc_mag"], cc_veer=vs_blue["cc_veer"],
+                         radar_n=vs_radar.get("n"), radar_bias=vs_radar.get("bias"), radar_r=vs_radar.get("r"),
+                         radar_std_ratio=vs_radar.get("std_ratio")))
+    tab = pd.DataFrame(rows)
+    order = ["nearest face"] + [f"within {r:g} km" for r in AREA_RADII] + ["radar bin"]
+    tab["footprint"] = pd.Categorical(tab.footprint, order, ordered=True)
+    tab = tab.sort_values(["lead", "footprint"])
+    tab.to_csv(AREA_STATS, index=False)
+    with pd.option_context("display.width", 220):
+        print(tab.round(3).to_string(index=False))
+    area_figure(area, obs)
+
+
+def area_figure(area: pd.DataFrame, obs: pd.DataFrame) -> None:
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(12, 4.5), constrained_layout=True)
+    ax.scatter(obs.index, obs.hfr_r, s=6, color="#8e44ad", label="HF radar, Ta' Barkat radial", zorder=4)
+    ax.plot(obs.index, radial(obs.blue_u, obs.blue_v), color="k", lw=1.0, label="BLUE")
+    styles = {"nearest face": ("#2a78d6", "-"), "within 2 km": ("#e08a2a", "-"), "radar bin": ("#c0392b", "--")}
+    for name, (col, ls) in styles.items():
+        g = area[(area.footprint == name) & (area.lead == -1)].groupby("time")[["u", "v"]].mean().asfreq("1h")
+        ax.plot(g.index, radial(g.u, g.v), color=col, ls=ls, lw=1.1, label=f"model D-1, {name}")
+    ax.axhline(0, color="0.5", lw=0.6)
+    ax.set_xlim(pd.Timestamp("2026-12-04"), pd.Timestamp("2026-12-16"))
+    ax.set_ylabel("m/s")
+    ax.set_title("Component towards 344°, away from Ta' Barkat, by footprint of the model top layer",
+                 fontsize=10, loc="left")
+    ax.legend(fontsize=7, frameon=False, ncol=3, loc="lower left")
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+    ax.grid(alpha=0.3)
+    fig.savefig(AREA_FIGURE, dpi=150)
+    print(f"wrote {AREA_FIGURE}")
 
 
 def cycle_day(case: str) -> pd.Timestamp:
@@ -257,6 +384,8 @@ def current_comparison(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
         print(tab.round(3).to_string(index=False))
         print(rtab.round(3).to_string(index=False))
     current_figure(cyc, obs)
+    if (OUT / "area").exists():
+        area_comparison(obs)
 
 
 def current_figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
@@ -368,9 +497,15 @@ def figure(cyc: pd.DataFrame, obs: pd.DataFrame) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--extract", action="store_true")
+    ap.add_argument("--extract-area", action="store_true", help="faces within AREA_KM of BLUE from the maps")
     ap.add_argument("--forecast", type=Path, default=Path("/storage/ciceromartinsjr/MaltaDT/forecast"))
     args = ap.parse_args()
-    extract(args.forecast) if args.extract else analyse()
+    if args.extract_area:
+        extract_area(args.forecast)
+    elif args.extract:
+        extract(args.forecast)
+    else:
+        analyse()
 
 
 if __name__ == "__main__":
