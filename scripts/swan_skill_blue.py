@@ -3,7 +3,8 @@
 The hourly map of the coastal SWAN grid (wavm-valletta-swan_coastal.nc) of
 each coupled case is read at the grid node nearest to the buoy, which lies at
 104 m of depth on that grid (docs/swan_nested_grids.md). The significant wave
-height, the smoothed peak period (tps) and the peak direction are compared
+height, the smoothed peak period (tps) and the peak direction, converted
+from the Cartesian convention of the map to the nautical one, are compared
 with the ten-minute record of the buoy (data/processed/blue_buoy_10min.csv),
 averaged over the hour centred on each map time, the direction as a vector
 mean, and with the CMEMS Mediterranean wave product at the same point (VHM0,
@@ -72,7 +73,12 @@ def swan_at(path: Path) -> pd.DataFrame:
     d2 = (ds.x.values - BLUE[0]) ** 2 + (ds.y.values - BLUE[1]) ** 2
     j, i = np.unravel_index(np.argmin(d2), d2.shape)
     p = ds.isel(nmax=j, mmax=i)
-    return pd.DataFrame({"hs": p.hsign.values, "tp": p.tps.values, "dir": p.pdir.values,
+    # the directions of the D-Waves map are Cartesian, towards which the waves travel,
+    # counterclockwise from east, whatever DirConvention of the MDW; at the northern
+    # boundary of the outer grid the map gives 330 to 331 degrees where the TPAR files
+    # of CMEMS impose 298 to 302 nautical, the two related by nautical = 270 - Cartesian
+    return pd.DataFrame({"hs": p.hsign.values, "tp": p.tps.values,
+                         "dir": (270.0 - p.pdir.values) % 360.0,
                          "tm10": p.tmm10.values, "depth": p.depth.values},
                         index=pd.to_datetime(p.time.values))
 

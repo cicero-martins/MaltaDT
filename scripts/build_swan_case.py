@@ -154,6 +154,10 @@ def write_tpar(path: Path, df: pd.DataFrame) -> None:
 
 
 def mdw_text(case: str, refdate: pd.Timestamp, grids: list, segs: list, interval: float) -> str:
+    # FlowBedLevel = 1 takes the bed of FM where its mesh lies and keeps the .dep of
+    # the SWAN grid elsewhere. With 2 the bed of FM is extended over the points it
+    # does not cover, the islands being holes of the FM mesh, so that Malta and Gozo
+    # become water on every SWAN grid and the waves from the north-west cross them.
     domains = []
     for k, name in enumerate(grids):
         nest = f"   NestedInDomain        = {k}\n" if k else ""
@@ -168,7 +172,7 @@ def mdw_text(case: str, refdate: pd.Timestamp, grids: list, segs: list, interval
    FreqMax               = 1.0
    NFreq                 = 32
 {nest}   Output                = true
-   FlowBedLevel          = 2
+   FlowBedLevel          = 1
    FlowWaterLevel        = 2
    FlowVelocity          = 2
    FlowWind              = 2
