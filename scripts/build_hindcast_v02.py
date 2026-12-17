@@ -23,8 +23,14 @@ With
 --viscosity-velocity C the horizontal eddy viscosity of momentum is set face by
 face to C times the face size, the square root of its area, and no less than
 the uniform vicouv (write_viscosity), so that the 1920 m faces offshore, where
-the uniform value of 0.1 m2/s leaves a mode from face to face undamped, take
+the uniform value of 0.1 m2/s damps little at the scale of the face, take
 some 20 m2/s for C = 0.01 m/s while the 15 m faces of the harbours keep 0.15.
+--momentum-filter sets the HorizontalMomentumFilter of FM, which the user
+manual of FM 2026.01 (Section 10.8.4) gives against oscillations from face to
+face of the vertical and horizontal velocity, --anti-creep the approximation of
+the horizontal gradients of Stelling and van Kester (1994) on sigma layers
+(Section 10.8.3), and --checkerboard-monitor writes the indicator of such
+oscillations to the history file.
 
 With --tracers one passive tracer per harbour is released at the start, at a
 concentration of 1 inside the polygons of renewal_polygons.py and 0 elsewhere
@@ -485,6 +491,9 @@ turbulenceAdvection   = 3
 vertAdvTypSal         = 4
 vertAdvTypTem         = 4
 """ + (f"vertAdvTypMom         = {args.vert_adv_mom}\n" if args.vert_adv_mom is not None else "") \
+        + (f"HorizontalMomentumFilter = {args.momentum_filter}\n" if args.momentum_filter else "") \
+        + ("AntiCreep             = 1\n" if args.anti_creep else "") \
+        + ("CheckerboardMonitor   = 1\n" if args.checkerboard_monitor else "") \
         + vert_num if three_d else ""
     (d / f"{case}.mdu").write_text(f"""# Hindcast {case}, written by build_hindcast_v02.py.
 [General]
@@ -614,6 +623,14 @@ def main(argv=None) -> int:
     ap.add_argument("--viscosity-velocity", type=float, default=0.0,
                     help="m/s; horizontal eddy viscosity of momentum set to this velocity times "
                          "the face size, at least vicouv (0 keeps the uniform vicouv)")
+    ap.add_argument("--momentum-filter", type=int, default=0, choices=(0, 1, 2, 3),
+                    help="HorizontalMomentumFilter of FM against checkerboarding (1 explicit, "
+                         "2 and 3 implicit; 0 leaves it off)")
+    ap.add_argument("--anti-creep", action="store_true",
+                    help="AntiCreep = 1, horizontal gradients of the baroclinic pressure and of "
+                         "the diffusion interpolated in z (Stelling and van Kester, 1994)")
+    ap.add_argument("--checkerboard-monitor", action="store_true",
+                    help="CheckerboardMonitor = 1, the checkerboard indicator in the history file")
     ap.add_argument("--secchi", type=float, default=10.0, help="working value, m")
     ap.add_argument("--parallel", type=int, default=1, help="number of MPI domains")
     ap.add_argument("--boundary-velocity", action="store_true",
@@ -708,6 +725,8 @@ def main(argv=None) -> int:
         boundary_velocity_hourly=args.boundary_velocity_hourly, thin_dams=thin_dams,
         tidal_forcing=args.tidal_forcing, pavbnd=args.pavbnd, riemann_factor=args.riemann_factor,
         riemann_current=args.riemann_current, viscosity_velocity=args.viscosity_velocity,
+        momentum_filter=args.momentum_filter, anti_creep=args.anti_creep,
+        checkerboard_monitor=args.checkerboard_monitor,
         waq_interval=args.waq_interval, refdate=str(REFDATE),
         map_turbulence=args.map_turbulence, rst_interval=args.rst_interval,
         stop_at=args.stop_at, restart_from=args.restart_from, restart_time=args.restart_time,
