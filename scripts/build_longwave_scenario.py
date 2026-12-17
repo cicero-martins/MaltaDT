@@ -178,7 +178,8 @@ def stations(net: Path, heading: float):
 
 def write_case(mesh: str, heading: float, speed: float, dt_max: float = DT_MAX,
                tag: str = "", map_interval: float = 600.0,
-               thin_dams: bool = True, momentum_filter: int = 0) -> tuple[Path, str, float]:
+               thin_dams: bool = True, momentum_filter: int = 0,
+               kmx: int = 0) -> tuple[Path, str, float]:
     name = f"malta_{mesh}"
     src = ROOT / "data" / "processed" / f"mesh_{mesh}"
     case = f"{mesh}_h{heading:03.0f}_u{speed:02.0f}{tag}"
@@ -194,6 +195,15 @@ def write_case(mesh: str, heading: float, speed: float, dt_max: float = DT_MAX,
         shutil.copy(src / f"{name}_thd.pli", d)
     thd_line = f"thinDamFile           = {name}_thd.pli\n" if thin_dams else ""
     filter_line = (f"HorizontalMomentumFilter = {momentum_filter}\n" if momentum_filter else "")
+    if kmx > 0:
+        # the stretched sigma layers of the working three-dimensional configuration,
+        # barotropic, with the k-epsilon closure of the hindcast
+        from types import SimpleNamespace
+        import build_hindcast_v02 as bh
+        vert_geom, _ = bh.vertical_keys(SimpleNamespace(kmx=kmx, vertical="sigma_stretched"))
+        filter_line += "turbulenceModel       = 3\nturbulenceAdvection   = 3\n"
+    else:
+        vert_geom = "kmx                   = 0\n"
     st, bounds = stations(d / f"{name}_net.nc", heading)
     with open(d / "stations_obs.xyn", "w") as f:
         for key, (lon, lat, moved) in st.items():
@@ -204,7 +214,7 @@ def write_case(mesh: str, heading: float, speed: float, dt_max: float = DT_MAX,
         mesh=mesh, heading=heading, speed=speed, rise=P_RISE, ramp=RAMP,
         track_half=TRACK_HALF, sigma_along=SIGMA_ALONG, sigma_across=SIGMA_ACROSS,
         t_track=2 * TRACK_HALF / speed, t_stop=t_stop, dt_max=dt_max, thin_dams=thin_dams,
-        momentum_filter=momentum_filter),
+        momentum_filter=momentum_filter, kmx=kmx),
         indent=2))
 
     npts = int((d / f"{name}_bnd.pli").read_text().splitlines()[1].split()[0])
@@ -235,8 +245,7 @@ pathsRelativeToParent = 0
 netFile               = {name}_net.nc
 {thd_line}bedLevType           = 3
 waterLevIni           = 0.0
-kmx                   = 0
-angLat                = 36.0
+{vert_geom}angLat                = 36.0
 
 [Numerics]
 CFLMax                = 0.7
@@ -323,6 +332,8 @@ def main(argv=None) -> int:
     ap.add_argument("--momentum-filter", type=int, choices=(0, 1, 2, 3), default=0,
                     help="HorizontalMomentumFilter of D-Flow FM, the filter of the grid-scale "
                          "checkerboard mode, 1 explicit, 2 and 3 implicit")
+    ap.add_argument("--kmx", type=int, default=0,
+                    help="number of stretched sigma layers, 0 for the two-dimensional run")
     ap.add_argument("--no-run", action="store_true")
     args = ap.parse_args(argv)
     P_RISE, RAMP, TRACK_HALF = args.rise, args.ramp, args.track_half
@@ -331,7 +342,8 @@ def main(argv=None) -> int:
     print(f"static response {P_RISE / (RHO * G) * 100:.2f} cm, track of "
           f"{2 * TRACK_HALF / 1e3:.0f} km in {t_track / 3600:.2f} h, run of {t_stop / 3600:.2f} h")
     d, case, t_stop = write_case(args.mesh, args.heading, args.speed, args.dt_max, args.tag,
-                                 args.map_interval, not args.no_thin_dams, args.momentum_filter)
+                                 args.map_interval, not args.no_thin_dams, args.momentum_filter,
+                                 args.kmx)
     print(f"written {d}")
     if args.no_run:
         return 0
