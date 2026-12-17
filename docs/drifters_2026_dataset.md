@@ -80,7 +80,7 @@ Each deployment is covered by its own three-dimensional run in the working confi
 
 *Wall-clock times of the two runs made side by side on the first socket, with a run of 8 cores of another project on the second, against 0.38 h per simulated day measured on the working configuration with the server otherwise idle. The map output at 30 minutes occupies 7.6 and 9.1 GB.*
 
-Six runs of the July window repeat the short run with one element changed, the wind and pressure, the condition at the open boundary, the coupling with SWAN, the initial state and the length of the run (Section 5).
+Seven runs of the July window repeat the short run with one element changed, the wind and pressure, the condition at the open boundary, the coupling with SWAN, the initial state, the length of the run and the horizontal viscosity (Section 5).
 
 | Variant of the July run | Case | FM on simit-server, 12 cores |
 |---|---|---|
@@ -90,8 +90,9 @@ Six runs of the July window repeat the short run with one element changed, the w
 | CMEMS initial state, Riemann boundary | `v03_3d20s_0703_0709_uv_thd_ini_2026` | 1.50 h |
 | CMEMS initial state, prescribed level | `v03_3d20s_0703_0709_uv_thd_wlb_ini_2026` | 1.53 h |
 | prescribed level, 15 June to 11 July | `v03_3d20s_0615_0711_uv_thd_wlb_2026` | 4.81 h |
+| horizontal viscosity proportional to the face size | `v03_3d20s_0703_0709_uv_thd_visc_2026` | 1.75 h |
 
-*Runs made one after the other on the first socket, at mean time steps of 13.0, 9.0, 9.4, 8.9, 8.7 and 12.0 s.*
+*Runs made one after the other on the first socket, at mean time steps of 13.0, 9.0, 9.4, 8.9, 8.7, 12.0 and 10.0 s.*
 
 The CMEMS Mediterranean reanalysis does not extend to 2026, so the boundary fields come from the analysis and forecast product, the sea surface height at 15 minutes and the daily currents, salinity and temperature (`cmems_mod_med_phy-{cur,sal,tem}_anfc_4.2km_P1D-m`), selected in `scripts/download_cmems_hindcast.py` by `--product anfc`. The hourly surface currents of the same product (`cmems_mod_med_phy-cur_anfc_4.2km-2D_PT1H-m`) are downloaded with `--surface-hourly` as the reference field of the evaluation. ERA5 covers both windows, and the BLUE record of current, wind, waves and pressure covers both.
 
@@ -399,6 +400,29 @@ The radar covers the northern side of domain B and the water between Malta and S
 *Mean surface current over the drifting part of the deployment, 6 July 08:21 to 8 July 17:21 UTC, over domain B, in the radar at the grid points valid at half of the hours or more (a), in CMEMS (b), in the short run (c) and in the run from the CMEMS initial state with the level prescribed (d), with the observed tracks in red. Mean Liu-Weisberg skill against the windage (e), the radar field being filled with CMEMS outside its coverage. Segments a day apart in the radar field at a windage of 1 per cent, as in the figures of tracks above (f).*
 
 The three segments that start in the radar coverage on 6 July are those in which CMEMS scores worst, and in the radar field their separation after 24 hours falls from 5 to 11 km to 2 to 4 km. At the fixes inside the coverage the observed, radar, CMEMS and model speeds lie within 0.22 to 0.28 m/s, while the direction differs. The units and the radar move southward, and CMEMS and both runs carry a flow towards the east-south-east, 40 to 50 degrees to the east of the observed drift, which panel (b) shows as a jet along 36.1 N north-east of Gozo. All 20 fixes lie on 6 July between 36.07 and 36.17 N, in totals of quality flag 1 and with no CMEMS value among them. There the radar carries a weaker southward component than the units, −0.07 to −0.15 m/s against −0.26 to −0.29 m/s over the first three hours of unit 11 and −0.21 to −0.26 m/s against −0.29 to −0.36 m/s over the following five, together with a westward component of up to 0.23 m/s that the units do not show. The difference is largest where the geometric dilution of precision of the totals is lowest, 1.3 to 1.5, and not at the southern end of the segment, where it rises to 4.6, so that the geometry of the stations does not account for it. The drag of the wind on the units and the averaging of the radar over 3 km, one hour and the upper metre remain as candidate causes. The comparison suggests that the departure of CMEMS on the first day of the July deployment lies in the position and direction of the shelf jet north of the islands rather than in the strength of the southward flow, which a stronger vertical mixing in the model would weaken without turning it. On 7 and 8 July, south of 36.0 N, the radar holds no data and CMEMS scores 0.40 to 0.83. The northern side of domain B lies inside the coverage of the radar, at 89 per cent of cells and hours, where the radar shows a flow towards the south and south-south-east.
+
+### Grid-scale noise west of the islands and the horizontal viscosity
+
+The level and the top-layer current of the short run, of the runs of the daily forecast and of the hindcast of July 2025 carry, on the faces of 1920 m west and north-west of the islands, a pattern alternating from face to face, in 200 to 450 m of water. `scripts/grid_noise_2026.py` takes the departure of each face from the mean of its neighbours as the grid-scale part of a field and its standard deviation over the faces of 1.5 km and more west of 14.25 E and east of 14.75 E as the noise on either side of the islands. The boundary forcing of a forecast cycle varies smoothly along the western side, by at most 0.0003 m in the Riemann value and 0.01 m/s in the surface current between neighbouring points, so the pattern arises inside the model. With the level prescribed at the boundary it reaches 0.03 to 0.05 m/s against 0.14 m/s under the Riemann condition, and on the eastern faces it stays at 0.01 to 0.02 m/s in every run.
+
+The horizontal eddy viscosity of the working configuration is uniform at 0.1 m²/s, a value that damps a wave of twice the face size, 3840 m, over some 40 days and does not act on the scale of the coarse faces. A run of the July window sets the viscosity on each face to 0.01 m/s times the square root of its area, with a floor of 0.1 m²/s (`build_hindcast_v02.py --viscosity-velocity 0.01`), some 19 m²/s on the faces of 1920 m, 4.8 m²/s on those of 480 m and the floor in the harbours, which damps the same wave in five to six hours.
+
+| Day of July 2026 | Short run, west (m/s) | Viscosity on the face size, west (m/s) | Short run, east (m/s) | Short run, west, level (cm) | Viscosity on the face size, west, level (cm) |
+|---|---|---|---|---|---|
+| 3 | 0.021 | 0.020 | 0.014 | 0.11 | 0.10 |
+| 4 | 0.022 | 0.020 | 0.013 | 0.09 | 0.09 |
+| 5 | 0.044 | 0.029 | 0.011 | 0.17 | 0.09 |
+| 6 | 0.097 | 0.037 | 0.012 | 0.43 | 0.12 |
+| 7 | 0.146 | 0.083 | 0.010 | 0.53 | 0.40 |
+| 8 | 0.139 | 0.145 | 0.016 | 0.56 | 0.54 |
+
+*Daily mean of the grid-scale noise of the top-layer speed and of the level on the faces of 1.5 km and more (`data/processed/grid_noise_2026_jul.csv`).*
+
+![Grid-scale noise of the level west of the islands, July 2026](../figures/grid_noise_2026_jul.png)
+
+*Water depth over the western part of domain B (a), departure of the level from the mean of the neighbouring faces on 8 July 12:00 UTC in the short run (b) and with the viscosity proportional to the face size (c), and the grid-scale noise of the top-layer speed on the coarse faces west and east of the islands (d). Produced by `scripts/grid_noise_2026.py`.*
+
+The larger viscosity delays the growth of the noise by about a day and a half and leaves its amplitude unchanged, 0.14 m/s and 0.5 cm from 8 July in both runs, the growth in each case following the onset of the north-westerly wind of 6 and 7 July. A forcing of the pattern on the scale of the faces, which a viscosity of this order does not balance, is therefore suggested, rather than the accumulation of an undamped numerical mode. The skill at the July drifters is 0.28 at a windage of 1 per cent against 0.31 for the short run (`data/processed/drifter_skill_2026_visc.csv`), the southward current along the tracks 0.04 m/s against 0.06, and the skill against the radials of Ta' Barkat over the corridor of the tracks r = 0.41 against 0.39. The top-layer speed over the slope of 200 to 400 m south-west of Malta, where the spurious jet of the July 2025 hindcast lies, falls from 0.35 to 0.29 m/s in the mean on 6 July and stays within 0.06 m/s of the short run on 7 to 9 July, so the viscosity leaves that jet in place as well. The viscosity is not adopted, and the source of the noise, with the error of the pressure gradient on sigma layers over the slope among the candidates, remains open.
 
 ## 6. Temperature of the sensors
 
