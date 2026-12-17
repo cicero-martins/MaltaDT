@@ -37,7 +37,7 @@ The harbour grid covers both basins, their approaches and the BLUE buoy, its nor
 | Boundary of the outer grid | TPAR series of significant wave height, peak period and mean direction on segments of the four sides, hourly | CMEMS MED waves, `cmems_mod_med_wav_anfc_4.2km_PT1H-i` (analysis-forecast) and `med-hcmr-wav-rean-h` (reanalysis), as in `../StagnoneDT/scripts/download_cmems_waves.py` |
 | Directional spreading at the boundary | to be set from the CMEMS spectra where available, otherwise a working value | not yet established for this coast |
 | Wind | the wind of the flow model (`FlowWind = 2`), ERA5 in the hindcasts and IFS in the forecast | as the flow model |
-| Water level, current and bed from FM | `FlowWaterLevel`, `FlowVelocity`, `FlowBedLevel = 2` on all grids | as the Stagnone configuration |
+| Water level, current and bed from FM | `FlowWaterLevel`, `FlowVelocity`, `FlowBedLevel = 1` on all grids | the bed of the flow model where its mesh covers the SWAN cell and that of the `.dep` file elsewhere, so that the islands stay dry (below); the Stagnone configuration uses 2 |
 | Return to FM | wave forces from dissipation (`WaveForces = dissipation 3d`) and the wave parameters for the bottom stress | as the Stagnone configuration |
 | Mode | `SimMode = stationary`, a sequence of stationary solutions at each coupling | required by DIMR, see the StagnoneDT gotchas |
 | Coupling interval | 600 s (`COMWriteInterval`, DIMR time step) | as the Stagnone configuration |
@@ -50,6 +50,10 @@ The St Elmo breakwater is some 15 m wide and stands 42 m from the shore, and the
 The spectral resolution departs from the 24 directions and 24 frequencies of the Stagnone configuration, which was dimensioned for the fetch-limited sea of a lagoon. The directional resolution matters off Valletta because the coast is sheltered from the dominant north-westerly sector and exposed to the north-easterly one, so the energy that reaches the mouths is the tail of a directional distribution.
 
 The configuration constraints recorded for the Stagnone coupling transfer unchanged and are listed in `../StagnoneDT/docs/fm_2026_gotchas.md`. These are an explicit `ComInterval` in every MDU, `ncFormat = 3`, since the reopening of the communication file by SWAN fails under NetCDF4, the `TMP_ESMF_*.nc` regridding weights as inputs copied with the case, the exclusion of `hot_*.nc` files from any cloned case, and on simit the launch of SWAN under `taskset` without per-rank pinning, so that its threads are not confined to a single core.
+
+The bed that SWAN receives from FM is selected by `FlowBedLevel`, where 1 takes the bed of the flow model on the SWAN cells that the flow mesh covers and keeps the bed of the `.dep` file on the others, and 2 extends the bed of the flow model over the cells it does not cover. Malta and Gozo are holes in the flow mesh, so under 2 they are filled with the bed of the surrounding water, 54 m at the centre of Gozo and 140 m at that of Malta on the outer grid, and no cell of the outer and coastal grids falls dry against 357 and 3771 land nodes in their `.dep` files. Under 1 the two grids hold 222 and 3548 dry cells and the significant height is zero over the islands. The grids therefore take `FlowBedLevel = 1`, the value written by `build_swan_case.py`.
+
+The directions of the D-Waves map, `dir` and `pdir` in `wavm-*.nc`, are Cartesian, the direction towards which the waves travel measured anticlockwise from east, whatever the nautical convention declared in the `.mdw` file. At the northern boundary of the outer grid the map gives 330 to 331° where the TPAR files impose 298 to 302° nautical, the two related by nautical = 270° − Cartesian, and `swan_skill_blue.py` converts the map accordingly.
 
 ## 4. Cost
 
@@ -79,24 +83,38 @@ T1 (case `v03f_3d20s_0725_0727_swan_t1`, water-level boundary of Section 6, 12 p
 
 The window holds one event, a north-westerly sea raised by a wind of 10 to 12 m/s at the buoy from the afternoon of 26 July. Over its last six hours the buoy records a mean significant height of 1.80 m, the coupled model 2.05 m and CMEMS 1.21 m, the model rising about one hour ahead of the buoy and arriving from 315 to 320°, against 320 to 333° at the buoy. In the calm before the event the model exceeds the buoy by 0.1 to 0.2 m. Two days with a single event are not a skill assessment, which is left to T2, and the comparison suggests only that the coupled waves at BLUE are of the right size and direction under a local wind sea. T3 places the harbour grid under the largest sea state of the record, and T4 decides whether the harbour grid stays. The criterion for keeping it is a change in the exchange across the mouths or in the current at the stations exceeding the difference between the uncoupled run and the observations it is compared with.
 
-T2 was run on v03m, the mesh of the daily forecast, as two cases differing in the time-step criterion alone, `v03m_3d20s_0725_0801_swan_t2` (default) and `v03m_3d20s_0725_0801_swan_t2_at3` (mode 3), both cold-started on 25 July 2025 with the configuration of T1. The hourly map of the coastal grid is read at the node nearest the buoy, 107 m deep, and compared with the buoy averaged over the hour centred on each map time and with CMEMS at the same point (`swan_skill_blue.py`), the first six hours being excluded.
+T2 was run on v03m, the mesh of the daily forecast, cold-started on 25 July 2025 with the configuration of T1, in five cases that differ in one element each. The hourly map of the coastal grid is read at the node nearest the buoy, 107 m deep, and compared with the buoy averaged over the hour centred on each map time and with CMEMS at the same point (`swan_skill_blue.py`), the first six hours being excluded.
+
+| Case | Bed from FM | Element changed |
+|---|---|---|
+| `v03m_3d20s_0725_0801_swan_t2` | `FlowBedLevel = 2`, islands absent | none, default time-step criterion |
+| `v03m_3d20s_0725_0801_swan_t2_at3` | 2 | time-step criterion of mode 3 (`autoTimeStep = 3` with `vertAdvTypMom = 3`) |
+| `v03m_3d20s_0725_0801_swan_t2_rot9` | 2 | ERA5 wind turned by 9° anticlockwise over the whole domain, from 306 to 297° at BLUE |
+| `v03m_3d20s_0725_0801_swan_t2_westh` | 2 | whitecapping of Van der Westhuysen in place of that of Komen |
+| `v03m_3d20s_0725_0801_swan_t2_fbl1` | `FlowBedLevel = 1`, islands present | none, default time-step criterion |
 
 | 25 July 06:00 to 31 July 23:00 2025, 162 hours | Hs bias (m) | Hs RMSE (m) | Hs R | Tp bias (s) | Direction bias (°) | Direction RMSE (°) |
 |---|---|---|---|---|---|---|
-| Coupled, default criterion | +0.36 | 0.44 | 0.95 | −0.77 | −32 | 65 |
-| Coupled, mode 3 | +0.34 | 0.42 | 0.95 | −0.74 | −30 | 63 |
+| Islands absent, default criterion | +0.36 | 0.44 | 0.94 | −0.77 | −30 | 59 |
+| Islands absent, mode 3 | +0.34 | 0.42 | 0.95 | −0.73 | −33 | 60 |
+| Islands absent, wind turned by 9° | +0.36 | 0.43 | 0.95 | −0.76 | −31 | 59 |
+| Islands absent, Van der Westhuysen | +0.32 | 0.40 | 0.95 | −0.76 | −30 | 59 |
+| Islands present | +0.19 | 0.30 | 0.95 | −0.80 | −33 | 61 |
 | CMEMS | −0.12 | 0.22 | 0.94 | −0.78 | −20 | 63 |
 | Hours with Hs ≥ 1 m at the buoy, 86 hours | | | | | | |
-| Coupled, default criterion | +0.50 | 0.55 | 0.47 | +0.36 | −24 | 37 |
+| Islands absent, default criterion | +0.50 | 0.55 | 0.47 | +0.36 | −18 | 32 |
+| Islands absent, wind turned by 9° | +0.49 | 0.54 | 0.48 | +0.37 | −19 | 33 |
+| Islands absent, Van der Westhuysen | +0.44 | 0.50 | 0.47 | +0.38 | −18 | 32 |
+| Islands present | +0.32 | 0.39 | 0.54 | +0.35 | −19 | 33 |
 | CMEMS | −0.11 | 0.27 | 0.39 | +0.23 | −11 | 30 |
 
-![Significant wave height, peak period and peak direction at BLUE, 25 to 31 July 2025, for the buoy, CMEMS and the two coupled cases on v03m](figures/swan_skill_blue.png)
+![Significant wave height, peak period and peak direction at BLUE, 25 to 31 July 2025, for the buoy, CMEMS and the coupled cases with the islands absent and present on the SWAN grids](figures/swan_skill_blue.png)
 
-*Significant wave height (top), peak period (middle) and peak direction (bottom) at BLUE. The buoy is averaged over the hour centred on each map time, the direction as a vector mean. The model peak direction is quantised by the 10° directional bins.*
+*Significant wave height (top), peak period (middle) and peak direction (bottom) at BLUE for the buoy, CMEMS and the cases `v03m_3d20s_0725_0801_swan_t2` (islands absent) and `v03m_3d20s_0725_0801_swan_t2_fbl1` (islands present). The buoy is averaged over the hour centred on each map time, the direction as a vector mean. The model peak direction is quantised by the 10° directional bins.*
 
-Over the 43 hours shared with T1 the default case gives a bias of +0.15 m, an RMSE of 0.24 m and R 0.96 against the buoy, the values of T1 on v03f, so the mesh of the flow does not alter the waves at BLUE. The two time-step criteria differ by 0.02 m in bias and by at most 0.1 m at any hour, the wave field depending on the flow through the level and the current alone. The overestimate found in T1 persists through the week. The north-westerly sea that sets in on the afternoon of 26 July and lasts to 30 July holds 1.2 to 1.7 m at the buoy from 27 July and 1.9 to 2.3 m in the model, a median ratio of 1.36 over the hours above 1 m, while CMEMS stays at 0.95 of the buoy. The peak period of the wind sea is reproduced within 0.4 s, and the model sea arrives from 315 to 320°, against 330 to 350° at the buoy, a rotation towards the west of some 20°. Under the calm of 25 July the buoy records a swell of 8 to 15 s that neither the model nor CMEMS holds, and after 30 July the buoy peak direction scatters between north and north-east while both models remain north-westerly, which accounts for most of the direction RMSE over the whole window.
+Over the 43 hours shared with T1 the default case gives a bias of +0.15 m, an RMSE of 0.24 m and R 0.96 against the buoy, the values of T1 on v03f, so the mesh of the flow does not alter the waves at BLUE. The two time-step criteria differ by 0.02 m in bias and by at most 0.1 m at any hour, the wave field depending on the flow through the level and the current alone. With the islands absent from the SWAN grids the overestimate found in T1 persists through the week. The north-westerly sea that sets in on the afternoon of 26 July and lasts to 30 July holds 1.2 to 1.7 m at the buoy from 27 July and 1.9 to 2.3 m in the model, a median ratio of 1.36 over the hours above 1 m, while CMEMS stays at 0.95 of the buoy. The peak period of the wind sea is reproduced within 0.4 s, and the model peak direction lies 18 to 19° west of that of the buoy over the hours above 1 m. Under the calm of 25 July the buoy records a swell of 8 to 15 s that neither the model nor CMEMS holds, and after 30 July the buoy peak direction scatters between north and north-east while both models remain north-westerly, which accounts for most of the direction RMSE over the whole window.
 
-The comparison suggests that the coupled waves at BLUE follow the timing of the local wind sea and overestimate its height by about a third. The wind of the coupled runs is ERA5, and over the same week it is set against the anemometer of BLUE and the PORTO stations (`compare_wind_events.py`).
+The wind of the coupled runs is ERA5, and over the same week it is set against the anemometer of BLUE and the PORTO stations (`compare_wind_events.py`).
 
 | 27 to 30 July 2025, 96 hours, wind from (°) and mean speed (m/s) | Observed | ERA5 | ICON-2I |
 |---|---|---|---|
@@ -113,7 +131,31 @@ The comparison suggests that the coupled waves at BLUE follow the timing of the 
 
 *Hourly wind speed (left) and direction from which it blows (right) from 25 to 31 July 2025 at the BLUE buoy and the PORTO stations, observed and in ERA5 and ICON-2I, and at a point of the fetch north-west of Malta where the two models alone are compared. The shaded band marks 27 to 30 July.*
 
-ERA5 holds the speed at BLUE within 1 per cent over the four days, at a correlation of 0.84 of the hourly speeds, and at Ċirkewwa, the exposed station upwind, within 4 per cent, while over the open sea north-west of Malta ERA5 and ICON-2I agree within 1 per cent and 1°. The speed of the forcing wind therefore does not account for the overestimate. The direction departs consistently, ERA5 blowing from 305 to 307° where BLUE, Ċirkewwa and Elmo record 296 to 297° and Kordin 291°, a rotation of some 9° towards the north that Mġarr on Gozo alone does not show. At BLUE that rotation bears on the fetch. A line from the buoy towards 290 to 305° meets the north-east coast of Malta within 17 to 25 km, whereas from 310° northward it crosses open sea to Sicily, some 90 km and more, so the recorded wind of 297° blows over a fetch limited by the coast and that of ERA5 lies at the edge of the open sector. The buoy records the waves from 330 to 350°, from within the open sector, and the model from 315 to 320°. A wind turned by 9° towards the open sector would raise the height of the sea at BLUE, and that share of the overestimate is proposed as a test, T2 repeated with the ERA5 wind turned by −9° over the coastal grid. The default source terms of SWAN (`GEN3` with the whitecapping of Komen, against that of Van der Westhuysen, `WESTH`) and the directional spreading at the boundary are the settings that remain to be tested against the week, before T3 places the grids under the storm.
+ERA5 holds the speed at BLUE within 1 per cent over the four days, at a correlation of 0.84 of the hourly speeds, and at Ċirkewwa, the exposed station upwind, within 4 per cent, while over the open sea north-west of Malta ERA5 and ICON-2I agree within 1 per cent and 1°. The speed of the forcing wind therefore does not account for the overestimate. The direction departs consistently, ERA5 blowing from 305 to 307° where BLUE, Ċirkewwa and Elmo record 296 to 297° and Kordin 291°, a rotation of some 9° towards the north that Mġarr on Gozo alone does not show. At BLUE that rotation bears on the fetch. A line from the buoy towards 290 to 305° meets the north-east coast of Malta within 17 to 25 km, whereas from 310° northward it crosses open sea to Sicily, some 90 km and more, so the recorded wind of 297° blows over a fetch limited by the coast and that of ERA5 lies at the edge of the open sector. The buoy records the waves from 330 to 350°, from within the open sector.
+
+The wind turned to the recorded direction and the whitecapping of Van der Westhuysen lower the bias over 27 to 30 July from +0.48 m to +0.47 and +0.43 m, and the restoration of the islands lowers it to +0.30 m.
+
+| 27 to 30 July 2025, 96 hours | Mean Hs (m) | Hs bias (m) | Hs RMSE (m) | Hs R | Median ratio to the buoy |
+|---|---|---|---|---|---|
+| Buoy | 1.39 | | | | |
+| Islands absent, default criterion | 1.87 | +0.48 | 0.53 | 0.80 | 1.35 |
+| Islands absent, wind turned by 9° | 1.86 | +0.47 | 0.52 | 0.80 | 1.34 |
+| Islands absent, Van der Westhuysen | 1.82 | +0.43 | 0.48 | 0.80 | 1.31 |
+| Islands present | 1.69 | +0.30 | 0.37 | 0.82 | 1.21 |
+| CMEMS | 1.31 | −0.08 | 0.20 | 0.82 | 0.95 |
+
+| Point, 27 to 30 July 2025 | Mean Hs, islands absent (m) | Mean Hs, islands present (m) | Mean direction from, islands absent (°) | Mean direction from, islands present (°) |
+|---|---|---|---|---|
+| Northern boundary, 14.30 E, 36.29 N, outer grid | 2.31 | 2.34 | 299 | 298 |
+| North-west of Gozo, 14.20 E, 36.20 N, outer grid | 2.32 | 2.32 | 302 | 302 |
+| North-east of Gozo, 14.35 E, 36.08 N, outer grid | 2.30 | 2.12 | 303 | 311 |
+| Off St Paul's Bay, 14.45 E, 36.00 N, coastal grid | 1.97 | 1.81 | 311 | 320 |
+| BLUE, coastal grid | 1.87 | 1.69 | 313 | 325 |
+| East, 14.80 E, 36.05 N, outer grid | 2.27 | 2.17 | 299 | 304 |
+
+*Mean significant height and vector-mean direction from which the waves travel, converted from the Cartesian map, along a line from the northern boundary to BLUE.*
+
+The rotation of the wind leaves the sea at BLUE almost unchanged, which suggests that the sea there is raised over the open fetch to the north-west rather than along the coast, and the whitecapping of Van der Westhuysen removes a tenth of the overestimate. With the islands present the height at BLUE falls by 0.18 m and the mean direction turns from 313 to 325°, towards the 330 to 350° of the buoy, the sea from the north-west reaching the buoy around Gozo and Malta rather than across them. The remaining overestimate, +0.30 m over the event and a median ratio of 1.21, is not accounted for by the wind or the whitecapping tested, and the departure from CMEMS appears already north-east of Gozo, where SWAN holds 2.12 m against 1.51 m, while at the northern boundary the two agree within 0.05 m. The directional spreading at the boundary and the wind growth of SWAN remain to be tested against the week, before T3 places the grids under the storm.
 
 ## 6. Open boundary under the coupling
 
@@ -124,6 +166,6 @@ The coupled runs therefore use a water-level boundary until the fault is resolve
 ## 7. Open items
 
 - The directional spreading at the boundary, which CMEMS does not supply in the integrated parameters, and which sets how much north-westerly energy turns around the coast towards the mouths.
-- The overestimate of the wind sea at BLUE by about a third in T2, against the direction of the ERA5 wind, turned by some 9° towards the open sector, and against the whitecapping formulation and the wind growth of SWAN.
+- The overestimate of the wind sea at BLUE by a fifth in T2 with the islands present, +0.30 m over the north-westerly sea of 27 to 30 July, whose departure from CMEMS appears between the northern boundary and the north-east of Gozo, against the directional spreading at the boundary and the wind growth of SWAN.
 - The use of the forecast IFS wind for SWAN in the daily cycle, and whether the coupled forecast fits within the daily window.
 - The coefficients of the breakwater obstacles. Transmission depends on the type of structure and on the crest level above the water, from which the `DAM` option of SWAN computes it by the formulation of Goda, and reflection is high on a vertical wall and some 0.3 to 0.5 on a rubble mound. Neither the type nor the crest level of the two breakwaters is established. The cross-sections are expected in the work of Mazas and Farrugia on the Grand Harbour or from the group and Infrastructure Malta, and in their absence an emerged breakwater is entered with a transmission near zero as a working value.
