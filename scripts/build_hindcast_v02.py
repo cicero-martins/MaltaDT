@@ -19,6 +19,13 @@ downward thermal radiation for the composite heat flux model. With
 boundary, written by write_uv_boundary, since dfm_tools.cmems_nc_to_bc fails on
 the vector quantity against hydrolib-core 1.0.
 
+With
+--viscosity-velocity C the horizontal eddy viscosity of momentum is set face by
+face to C times the face size, the square root of its area, and no less than
+the uniform vicouv (write_viscosity), so that the 1920 m faces offshore, where
+the uniform value of 0.1 m2/s leaves a mode from face to face undamped, take
+some 20 m2/s for C = 0.01 m/s while the 15 m faces of the harbours keep 0.15.
+
 With --tracers one passive tracer per harbour is released at the start, at a
 concentration of 1 inside the polygons of renewal_polygons.py and 0 elsewhere
 and at the open boundary, the Eulerian counterpart of the particles of
@@ -295,6 +302,32 @@ def write_initial_ts(d: Path, start: pd.Timestamp) -> str:
     ds.to_netcdf(d / name)
     return ("QUANTITY=nudge_salinity_temperature\n"
             f"FILENAME={name}\nFILETYPE=11\nMETHOD=3\nOPERAND=O\n")
+
+
+def write_viscosity(d: Path, velocity: float, floor: float = 0.1) -> str:
+    """Horizontal eddy viscosity proportional to the size of each face, as samples
+    at the face centres, interpolated by FM to the links (old external forcing)."""
+    import xugrid as xu
+
+    grid = xu.open_dataset(d / f"{NAME}_net.nc").ugrid.grid
+    xy = grid.face_node_coordinates                      # (face, node, 2), NaN where absent
+    lat0 = np.nanmean(xy[:, :, 1])
+    x = xy[:, :, 0] * 111320.0 * np.cos(np.radians(lat0))
+    y = xy[:, :, 1] * 111320.0
+    ok = np.isfinite(x)
+    n = ok.sum(axis=1)
+    rows = np.arange(len(n))
+    # the shoelace formula over the nodes present, the last node closing on the first
+    xn, yn = np.roll(x, -1, axis=1), np.roll(y, -1, axis=1)
+    xn[rows, n - 1], yn[rows, n - 1] = x[rows, 0], y[rows, 0]
+    area = 0.5 * np.abs(np.nansum(np.where(ok, x * yn - xn * y, 0.0), axis=1))
+    nu = np.maximum(velocity * np.sqrt(area), floor)
+    cx, cy = grid.face_x, grid.face_y
+    np.savetxt(d / "viscosity.xyz", np.c_[cx, cy, nu], fmt="%.6f %.6f %.3f")
+    print(f"viscosity {velocity} m/s times the face size: {nu.min():.2f} to {nu.max():.1f} m2/s, "
+          f"median {np.median(nu):.2f}")
+    return ("QUANTITY=horizontaleddyviscositycoefficient\n"
+            "FILENAME=viscosity.xyz\nFILETYPE=7\nMETHOD=5\nOPERAND=O\n")
 
 
 def write_tracers(d: Path, start: pd.Timestamp, stop: pd.Timestamp) -> tuple[str, list[str]]:
@@ -578,6 +611,9 @@ def main(argv=None) -> int:
                     help="release one passive tracer per harbour at the start (3D)")
     ap.add_argument("--waq-interval", type=float, default=0.0,
                     help="interval of the hydrodynamics written for D-WAQ, s, 0 for none")
+    ap.add_argument("--viscosity-velocity", type=float, default=0.0,
+                    help="m/s; horizontal eddy viscosity of momentum set to this velocity times "
+                         "the face size, at least vicouv (0 keeps the uniform vicouv)")
     ap.add_argument("--secchi", type=float, default=10.0, help="working value, m")
     ap.add_argument("--parallel", type=int, default=1, help="number of MPI domains")
     ap.add_argument("--boundary-velocity", action="store_true",
@@ -653,6 +689,8 @@ def main(argv=None) -> int:
         # applies them after reading the restart file and would replace the
         # salinity and temperature of the run by those of its first day
         initial = "" if args.restart_from else write_initial_ts(d, start)
+        if args.viscosity_velocity:
+            initial += "\n" + write_viscosity(d, args.viscosity_velocity)
         if args.tracers:
             tracer_initial, tracer_boundary = write_tracers(d, start, stop)
             initial += "\n" + tracer_initial
@@ -669,7 +707,7 @@ def main(argv=None) -> int:
         zos_offset=offset, boundary_velocity=args.boundary_velocity,
         boundary_velocity_hourly=args.boundary_velocity_hourly, thin_dams=thin_dams,
         tidal_forcing=args.tidal_forcing, pavbnd=args.pavbnd, riemann_factor=args.riemann_factor,
-        riemann_current=args.riemann_current,
+        riemann_current=args.riemann_current, viscosity_velocity=args.viscosity_velocity,
         waq_interval=args.waq_interval, refdate=str(REFDATE),
         map_turbulence=args.map_turbulence, rst_interval=args.rst_interval,
         stop_at=args.stop_at, restart_from=args.restart_from, restart_time=args.restart_time,
