@@ -422,7 +422,40 @@ The horizontal eddy viscosity of the working configuration is uniform at 0.1 m²
 
 *Water depth over the western part of domain B (a), departure of the level from the mean of the neighbouring faces on 8 July 12:00 UTC in the short run (b) and with the viscosity proportional to the face size (c), and the grid-scale noise of the top-layer speed on the coarse faces west and east of the islands (d). Produced by `scripts/grid_noise_2026.py`.*
 
-The larger viscosity delays the growth of the noise by about a day and a half and leaves its amplitude unchanged, 0.14 m/s and 0.5 cm from 8 July in both runs, the growth in each case following the onset of the north-westerly wind of 6 and 7 July. A forcing of the pattern on the scale of the faces, which a viscosity of this order does not balance, is therefore suggested, rather than the accumulation of an undamped numerical mode. The skill at the July drifters is 0.28 at a windage of 1 per cent against 0.31 for the short run (`data/processed/drifter_skill_2026_visc.csv`), the southward current along the tracks 0.04 m/s against 0.06, and the skill against the radials of Ta' Barkat over the corridor of the tracks r = 0.41 against 0.39. The top-layer speed over the slope of 200 to 400 m south-west of Malta, where the spurious jet of the July 2025 hindcast lies, falls from 0.35 to 0.29 m/s in the mean on 6 July and stays within 0.06 m/s of the short run on 7 to 9 July, so the viscosity leaves that jet in place as well. The viscosity is not adopted, and the source of the noise, with the error of the pressure gradient on sigma layers over the slope among the candidates, remains open.
+The larger viscosity delays the growth of the noise by about a day and a half and leaves its amplitude unchanged, 0.14 m/s and 0.5 cm from 8 July in both runs, the growth in each case following the onset of the north-westerly wind of 6 and 7 July. The pattern therefore grows faster than a viscosity of this order damps it. The skill at the July drifters is 0.28 at a windage of 1 per cent against 0.31 for the short run (`data/processed/drifter_skill_2026_visc.csv`), the southward current along the tracks 0.04 m/s against 0.06, and the skill against the radials of Ta' Barkat over the corridor of the tracks r = 0.41 against 0.39. The top-layer speed over the slope of 200 to 400 m south-west of Malta, where the spurious jet of the July 2025 hindcast lies, falls from 0.35 to 0.29 m/s in the mean on 6 July and stays within 0.06 m/s of the short run on 7 to 9 July, so the viscosity leaves that jet in place as well. The viscosity is not adopted.
+
+### Momentum filter and anti-creep correction
+
+FM 2026.01 offers two options aimed at this kind of pattern. The horizontal momentum filter (`HorizontalMomentumFilter`) damps the component of the velocity that alternates from face to face, explicitly (1) or implicitly (2), and acts only in three-dimensional runs. The anti-creep correction (`AntiCreep = 1`) treats the horizontal transport on sigma layers over a sloping bed. `build_hindcast_v02.py` sets them through `--momentum-filter` and `--anti-creep`, and four runs of the July window differ from the short run in these options alone. The implicit filter stops at the first step on the 12 partitions with `filter_furu: error` and gives no result.
+
+| Day of July 2026 | Short run (m/s) | Explicit filter (m/s) | Anti-creep (m/s) | Filter and anti-creep (m/s) |
+|---|---|---|---|---|
+| 3 | 0.021 | 0.019 | 0.020 | 0.018 |
+| 4 | 0.022 | 0.020 | 0.024 | 0.019 |
+| 5 | 0.044 | 0.027 | 0.035 | 0.022 |
+| 6 | 0.097 | 0.020 | 0.041 | 0.024 |
+| 7 | 0.146 | 0.020 | 0.090 | 0.032 |
+| 8 | 0.139 | 0.022 | 0.120 | 0.035 |
+| 9 | 0.136 | 0.024 | 0.122 | 0.035 |
+
+*Daily mean of the grid-scale noise of the top-layer speed on the faces of 1.5 km and more west of the islands (`data/processed/grid_noise_2026_jul_filter.csv`). On the eastern faces all four runs stay at 0.01 to 0.02 m/s.*
+
+![Grid-scale noise of the level west of the islands with the momentum filter and the anti-creep correction, July 2026](../figures/grid_noise_2026_jul_filter.png)
+
+*Water depth over the western part of domain B (a), departure of the level from the mean of the neighbouring faces on 8 July 12:00 UTC in the short run (b), with the explicit momentum filter (c), with the anti-creep correction (d) and with both (e), and the grid-scale noise of the top-layer speed on the coarse faces west and east of the islands (f). Produced by `scripts/grid_noise_2026.py`.*
+
+The explicit filter holds the noise at the level of the first two days, 0.02 m/s and 0.08 to 0.09 cm in the level against 0.14 m/s and 0.56 cm in the short run, through the north-westerly wind of 6 and 7 July. Because a filter of the alternating velocity removes the growth that a viscosity of 19 m²/s only delays, the pattern is attributed to a mode of the discrete momentum equation on the coarse faces. The anti-creep correction alone delays the growth by about a day and leaves 0.12 m/s and 0.54 cm from 8 July, much as the viscosity does. Combined, the two options keep 0.03 to 0.035 m/s and 0.11 to 0.15 cm.
+
+The runs differ at the observations as follows.
+
+- **Drifters.** The Liu-Weisberg skill at the July drifters at a windage of 1 per cent is 0.31 with both options, against 0.31 for the short run, 0.26 with the filter alone and 0.32 with the anti-creep correction alone (`data/processed/drifter_skill_2026_f1.csv`, `_ac.csv`, `_f1ac.csv`). The southward current along the tracks stays at 0.06 m/s against 0.24 m/s observed.
+- **HF radar.** Against the radials of Ta' Barkat over the corridor of the tracks the correlation rises from 0.39 to 0.46, with the anti-creep correction alone and with both options.
+- **Top layer south-west of Malta.** Over the slope, on 7 to 9 July, the top-layer speed falls from a mean of 0.48 to 0.55 m/s, with maxima of 1.2 to 1.45 m/s, to a mean of 0.27 m/s with maxima of 0.61 to 0.67 m/s.
+- **BLUE.** At the buoy the standard deviation of the two components of the current is 0.076 and 0.083 m/s against 0.061 and 0.064 m/s recorded. The mean meridional current is −0.03 m/s against −0.15 m/s recorded and −0.07 m/s with the anti-creep correction alone.
+
+With both options the July window costs 1.57 h on 12 cores, at a mean step of 13.4 s.
+
+In the long-wave scenarios the filter has no effect on a two-dimensional run, so the sweep is unchanged. A three-dimensional scenario on 20 stretched sigma layers (`build_longwave_scenario.py --kmx 20 --momentum-filter 1`, disturbance from the north-east at 130 km/h) changes the peaks at the harbour stations by 0.1 per cent or less and the energy of the band of 20 to 26 minutes in the Grand Harbour by −1.7 per cent, and raises the cost from 0.32 to 0.41 h, so the filter leaves the seiche response in place. The two options together are proposed for the working configuration. Their adoption rests on the run of 15 June to 11 July with both, which tests whether the reduction of the noise holds over weeks and how it bears on the July skill of 0.47 reached by the summer run.
 
 ## 6. Temperature of the sensors
 
