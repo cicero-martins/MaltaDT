@@ -66,6 +66,7 @@ RUNS = {
     "prescribed level, CMEMS initial state": case("v03_3d20s_0703_0709_uv_thd_wlb_ini_2026"),
     "prescribed level, from 15 June": case("v03_3d20s_0615_0711_uv_thd_wlb_2026"),
     "momentum filter and anti-creep, from 15 June": case("v03_3d20s_0615_0711_uv_thd_f1ac_2026"),
+    "prescribed level, filter and anti-creep, from 15 June": case("v03_3d20s_0615_0711_uv_thd_wlb_f1ac_2026"),
 }
 WINDOW = slice("2026-07-06 08:00", "2026-07-08 18:00")     # drifting part of the July deployment
 
@@ -155,7 +156,7 @@ def main() -> int:
     colours = dict(zip(series, ["k", "#2a78d6", "#5fa8e8", "#9ecae1", "#8e44ad", "#1a9e77",
                                 "#7f7f7f", "#eb6834", "#c0392b",
                                 # initial state and length of run, dashed in the colour of their reference
-                                "#2a78d6", "#1a9e77", "#eb6834", "#d4a017"]))
+                                "#2a78d6", "#1a9e77", "#eb6834", "#d4a017", "#8e44ad"]))
     dashed = ("Riemann, CMEMS initial state", "prescribed level, CMEMS initial state",
               "prescribed level, from 15 June")
     for ax, (name, *_rest) in zip(axs, PAIRS):
