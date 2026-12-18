@@ -114,6 +114,7 @@ OpenDrift advects one particle from each release, at an observed fix every 6 hou
 | | CMEMS | 0.43 | **0.67** | 0.37 | 0.00 | 2.6 | 0.60 |
 | July, 12 segments | model, short run from 3 July | 0.28 | **0.31** | 0.31 | 0.30 | 15.2 | 0.55 |
 | | model, summer run from 15 June | 0.46 | **0.47** | 0.44 | 0.38 | 5.1 | 0.86 |
+| | model, summer run from 15 June, momentum filter and anti-creep | 0.22 | **0.28** | 0.30 | 0.31 | 15.3 | 0.56 |
 | | model, z-sigma run from 15 June | 0.36 | **0.33** | 0.28 | 0.23 | 12.9 | 0.69 |
 | | CMEMS | 0.55 | **0.56** | 0.51 | 0.42 | 6.4 | 0.85 |
 
@@ -131,7 +132,7 @@ In May the two fields score alike at 1 per cent, 0.64 for the model and 0.67 for
 
 In July the model scores 0.31 at 1 per cent and CMEMS 0.56, the model falling below CMEMS in 10 of the 12 segments and equal to it, at zero, in one, and the separation after 24 hours is 15 km for the model against 6 km for CMEMS. The windage changes the skill of the model by 0.03 at most, so that the departure lies in the current and not in the treatment of the wind.
 
-Two runs started on 15 June bear on the length of the spin-up. The summer renewal run, on the stretched sigma layers of the working configuration ([harbour_renewal_2026.md](harbour_renewal_2026.md)), is three weeks into its course at the July deployment and scores 0.47 at 1 per cent, with a separation of 5.1 km after 24 hours, close to CMEMS. The run of the same start on z-sigma layers (Section 6) scores 0.33 with 12.9 km, close to the short run. Both carry a mean northward velocity of −0.17 to −0.18 m/s along the tracks, against −0.24 m/s observed and −0.19 m/s in CMEMS, and differ in the path of the particles rather than in the mean drift, the z-sigma run covering 0.69 of the observed path against 0.86. The longer spin-up therefore suggests an account of part of the July departure on stretched sigma layers, an improvement that a run of the same length on z-sigma layers does not share.
+Three runs started on 15 June bear on the length of the spin-up. The summer renewal run, on the stretched sigma layers of the working configuration ([harbour_renewal_2026.md](harbour_renewal_2026.md)), is three weeks into its course at the July deployment and scores 0.47 at 1 per cent, with a separation of 5.1 km after 24 hours, close to CMEMS. The run of the same start on z-sigma layers (Section 6) scores 0.33 with 12.9 km, close to the short run. Both carry a mean northward velocity of −0.17 to −0.18 m/s along the tracks, against −0.24 m/s observed and −0.19 m/s in CMEMS, and differ in the path of the particles rather than in the mean drift, the z-sigma run covering 0.69 of the observed path against 0.86. The summer run repeated with the horizontal momentum filter and the anti-creep correction of FM, which keep the stratification of the shelf, scores 0.28 with 15.3 km and carries −0.06 m/s along the tracks, as the short run does. The skill of the summer run therefore accompanies a column mixed over three weeks, which carries a depth-mean current above that of CMEMS, rather than a better adjusted state of the shelf (Stratification and depth-mean current of the summer runs, below).
 
 ### Velocity along the tracks
 
@@ -295,7 +296,7 @@ With the level prescribed at the boundary the skill rises from 0.31 to 0.40, the
 
 The coupling with SWAN lowers the skill from 0.40 to 0.37 and the southward current from 0.11 to 0.08 m/s, and cools the top layer at the units by 0.9 °C while the water at 10 m warms by 0.3 °C (Section 6), which suggests that the wave forcing mixes the upper layer deeper and spreads the wind stress over a thicker layer. SWAN gives a mean significant height of 0.40 m and a mean period of 3.9 s east of Malta from 6 to 9 July, against 0.52 m in the CMEMS wave product. The map output of the coupled run is the generalised Lagrangian mean velocity (`EulerVelocities = 0`), which includes the Stokes drift, and the Stokes drift of FM in three dimensions is uniform over the column, the mass flux of the waves divided by the depth, some 0.001 m/s in the mean east of Malta against 0.04 m/s at the surface in CMEMS. The Lagrangian and Eulerian top-layer currents of the run therefore give the same skill within 0.001, and the surface Stokes drift that acts on the units is not represented by the coupled model, the CMEMS product remaining the reference for it.
 
-Of the elements tested on the July window, the condition on the level at the boundary moves the skill most, by 0.09, while the wind of ICON-2I lowers it by 0.12 and the waves by 0.03. None of them closes the departure from CMEMS, and the spin-up remains the largest single contribution identified.
+Of the elements tested on the July window, the condition on the level at the boundary moves the skill most, by 0.09, while the wind of ICON-2I lowers it by 0.12 and the waves by 0.03. None of them closes the departure from CMEMS. The gain of the summer run, started three weeks earlier, accompanies a loss of stratification (Stratification and depth-mean current of the summer runs, below), so that among the elements that keep the column stratified the condition on the level is the largest contribution identified.
 
 ### Slope of the level across domain B
 
@@ -315,6 +316,7 @@ The response to the condition at the boundary is examined through the slope of t
 | CMEMS initial state, Riemann boundary | −0.026 | −0.036 | +0.056 |
 | CMEMS initial state, prescribed level | −0.061 | −0.082 | +0.080 |
 | prescribed level, from 15 June | −0.078 | −0.097 | +0.100 |
+| summer run, momentum filter and anti-creep | −0.020 | −0.073 | +0.047 |
 
 *Geostrophic surface current from the difference of the filtered level between boxes, mean from 6 July 08:00 to 8 July 18:00 UTC. The differences of level for CMEMS are −4.1, −2.7 and +4.4 cm. The runs with the Riemann value carrying the depth-mean current and with the hourly current at the boundary are those of [hfr_calypso_validation.md](hfr_calypso_validation.md).*
 
@@ -324,7 +326,7 @@ The response to the condition at the boundary is examined through the slope of t
 
 Under the Riemann condition the slope across the domain reaches some 55 per cent of that of CMEMS within the first day and then weakens, the east–west slope falling from −0.035 m/s on 6 July to −0.015 m/s on 8 July while that of CMEMS strengthens from −0.060 to −0.064 m/s, and the three variants with that condition behave alike. With the level prescribed the east–west slope holds 93 per cent of that of CMEMS, in part by construction since both boxes touch the boundary, and the slope across the interior strip holds 62 per cent, against 26 per cent under the Riemann condition. The boundary that lets outgoing long waves leave the domain therefore also lets the large-scale slope of the level relax, and the geostrophic flow carried by that slope is lost with it, which accounts for the gain in skill of the run with the level prescribed. In CMEMS the geostrophic current across the strip, −0.11 m/s, is some 60 per cent of the surface current along the tracks, −0.19 m/s, so that the remainder lies in the ageostrophic, wind-driven part of the flow.
 
-The summer run, started on 15 June, holds the weakest slope of all runs, −0.009 m/s across the strip, and the best skill at the drifters, with −0.17 to −0.18 m/s along the tracks. The gain of the longer spin-up therefore does not lie in the large-scale slope of the level, and whether it lies in the density field adjusted over weeks or in a narrower flow that the boxes do not resolve is left open.
+The summer run, started on 15 June, holds the weakest slope of all runs, −0.009 m/s across the strip, and the best skill at the drifters, with −0.17 to −0.18 m/s along the tracks. The gain of the longer spin-up therefore does not lie in the large-scale slope of the level. The same run with the momentum filter and the anti-creep correction holds a slope of −0.073 m/s across the strip and carries −0.06 m/s along the tracks, and the depth-mean current of the two runs (Stratification and depth-mean current of the summer runs, below) places the southward drift of the summer run in a column whose stratification has been lost.
 
 ### Initial state and length of the run
 
@@ -357,7 +359,7 @@ The seeded state is not in balance with the bathymetry and the coastline of the 
 
 With the level prescribed the same initial state raises the skill from 0.40 to 0.47, the separation after 24 hours falling from 11.0 to 8.4 km and the southward current along the tracks rising from 0.11 to 0.14 m/s, and the slope across the interior strip reaches 72 per cent of that of CMEMS against 62 per cent from rest. The boundary holds the large-scale slope and the initial state supplies the vertical structure of the current that the run from rest builds over days, and the two together reach in six days the skill that the summer run reaches after three weeks.
 
-Held over three weeks, the prescribed level builds a slope stronger than that of CMEMS, −0.078 m/s across the domain against −0.062 m/s and already −0.049 m/s on 3 July, and a southward current of 0.30 m/s along the tracks against 0.24 m/s observed and 0.19 m/s in CMEMS. The simulated path exceeds the observed one, the skill is highest without windage and falls as the windage is added, and the separation after 24 hours, 7.6 km, lies between those of the summer run and of the short runs. The summer run under the Riemann condition holds the weakest slope and a current below CMEMS, and the run with the level prescribed over the same weeks holds the strongest slope and a current above it, so that the two conditions bracket the shelf current of July over a run of weeks. The source of the excess slope, which may lie in a density field of the interior that departs from that of CMEMS while the level is imposed at the boundary, is not examined here. The prescribed level reflects outgoing long waves ([open_boundary_pulse_test.md](open_boundary_pulse_test.md)), and the working configuration keeps the Riemann condition, which the seiche band requires.
+Held over three weeks, the prescribed level builds a slope stronger than that of CMEMS, −0.078 m/s across the domain against −0.062 m/s and already −0.049 m/s on 3 July, and a southward current of 0.30 m/s along the tracks against 0.24 m/s observed and 0.19 m/s in CMEMS. The simulated path exceeds the observed one, the skill is highest without windage and falls as the windage is added, and the separation after 24 hours, 7.6 km, lies between those of the summer run and of the short runs. The summer run under the Riemann condition holds the weakest slope and a current below CMEMS, and the run with the level prescribed over the same weeks holds the strongest slope and a current above it. Neither run keeps the stratification of CMEMS over the shelf, the summer run losing 40 to 70 per cent of the difference of temperature between the surface and 50 m and the run with the level prescribed 19 to 27 per cent (Stratification and depth-mean current of the summer runs, below), so that the two conditions bracket the shelf current of July over a run of weeks without either reproducing its vertical structure. The prescribed level reflects outgoing long waves ([open_boundary_pulse_test.md](open_boundary_pulse_test.md)), and the working configuration keeps the Riemann condition, which the seiche band requires.
 
 ### Surface current of the HF radar
 
@@ -444,7 +446,7 @@ FM 2026.01 offers two options aimed at this kind of pattern. The horizontal mome
 
 *Water depth over the western part of domain B (a), departure of the level from the mean of the neighbouring faces on 8 July 12:00 UTC in the short run (b), with the explicit momentum filter (c), with the anti-creep correction (d) and with both (e), and the grid-scale noise of the top-layer speed on the coarse faces west and east of the islands (f). Produced by `scripts/grid_noise_2026.py`.*
 
-The explicit filter holds the noise at the level of the first two days, 0.02 m/s and 0.08 to 0.09 cm in the level against 0.14 m/s and 0.56 cm in the short run, through the north-westerly wind of 6 and 7 July. Because a filter of the alternating velocity removes the growth that a viscosity of 19 m²/s only delays, the pattern is attributed to a mode of the discrete momentum equation on the coarse faces. The anti-creep correction alone delays the growth by about a day and leaves 0.12 m/s and 0.54 cm from 8 July, much as the viscosity does. Combined, the two options keep 0.03 to 0.035 m/s and 0.11 to 0.15 cm.
+The explicit filter holds the noise at the level of the first two days, 0.02 m/s and 0.08 to 0.09 cm in the level against 0.14 m/s and 0.56 cm in the short run, through the north-westerly wind of 6 and 7 July. The anti-creep correction alone delays the growth by about a day and leaves 0.12 m/s and 0.54 cm from 8 July, much as the viscosity does. Combined, the two options keep 0.03 to 0.035 m/s and 0.11 to 0.15 cm.
 
 The runs differ at the observations as follows.
 
@@ -455,7 +457,58 @@ The runs differ at the observations as follows.
 
 With both options the July window costs 1.57 h on 12 cores, at a mean step of 13.4 s.
 
-In the long-wave scenarios the filter has no effect on a two-dimensional run, so the sweep is unchanged. A three-dimensional scenario on 20 stretched sigma layers (`build_longwave_scenario.py --kmx 20 --momentum-filter 1`, disturbance from the north-east at 130 km/h) changes the peaks at the harbour stations by 0.1 per cent or less and the energy of the band of 20 to 26 minutes in the Grand Harbour by −1.7 per cent, and raises the cost from 0.32 to 0.41 h, so the filter leaves the seiche response in place. The two options together are proposed for the working configuration. Their adoption rests on the run of 15 June to 11 July with both, which tests whether the reduction of the noise holds over weeks and how it bears on the July skill of 0.47 reached by the summer run.
+In the long-wave scenarios the filter has no effect on a two-dimensional run, so the sweep is unchanged. A three-dimensional scenario on 20 stretched sigma layers (`build_longwave_scenario.py --kmx 20 --momentum-filter 1`, disturbance from the north-east at 130 km/h) changes the peaks at the harbour stations by 0.1 per cent or less and the energy of the band of 20 to 26 minutes in the Grand Harbour by −1.7 per cent, and raises the cost from 0.32 to 0.41 h, so the filter leaves the seiche response in place.
+
+The summer run of 15 June to 11 July was repeated with both options, its input files otherwise identical. Over the six days of the short run the reduction of the noise is transient. Over three weeks the noise on the western faces reaches 0.09 to 0.10 m/s in the top-layer speed and 0.6 cm in the level, against 0.12 m/s and 0.6 cm in the summer run without them, so that the two options slow the growth of the pattern and do not remove it, and its origin remains open.
+
+| Day of July 2026 | Summer run, speed (m/s) | Filter and anti-creep, speed (m/s) | Summer run, level (cm) | Filter and anti-creep, level (cm) |
+|---|---|---|---|---|
+| 1 | | 0.065 | | 0.27 |
+| 3 | 0.127 | 0.086 | 0.55 | 0.40 |
+| 5 | 0.122 | 0.095 | 0.58 | 0.61 |
+| 7 | 0.126 | 0.099 | 0.60 | 0.65 |
+| 9 | 0.122 | 0.093 | 0.61 | 0.64 |
+
+*Daily mean of the grid-scale noise on the faces of 1.5 km and more west of the islands in the two summer runs (`data/processed/grid_noise_2026_jul_summer.csv`). The surface map of the summer run is held from 3 July.*
+
+![Grid-scale noise west of the islands in the summer runs, July 2026](../figures/grid_noise_2026_jul_summer.png)
+
+*Water depth over the western part of domain B (a), departure of the level from the mean of the neighbouring faces on 8 July 12:00 UTC in the summer run (b) and in its repetition with the momentum filter and the anti-creep correction (c), and the grid-scale noise of the top-layer speed on the coarse faces west and east of the islands (d). Produced by `scripts/grid_noise_2026.py`.*
+
+The two options bear more on the temperature than on the noise. At the station of BLUE the top layer of the repeated run holds 24.4 to 25.3 °C from 7 to 10 July, against 20.8 to 21.6 °C in the summer run and 26.0 to 26.8 °C in the daily CMEMS field at 1 m, so that the cooling of 4 to 6 °C of the summer run (Section 6) does not form. The repeated run costs 6.7 h on 12 cores at a mean step of 13.0 s, and its skill at the July drifters and its depth-mean current are given in the next subsection.
+
+### Stratification and depth-mean current of the summer runs
+
+The summer run with and without the two options, and the run with the level prescribed at the boundary from 15 June, were compared with the daily CMEMS fields over 1 to 10 July by `scripts/column_state_2026.py`, after the comparison made for the model of the Stagnone di Marsala, where a column mixed offshore carries a depth-mean current five times that of CMEMS. The partitioned maps are read every three hours, and the daily means of the depth-mean velocity and of the temperature at 0 (top layer), 10, 20, 30, 50, 75 and 100 m below the surface are averaged, weighted by the area of the faces, inside each cell of 1/24° of CMEMS. The cells retained lie over water deeper than 50 m in CMEMS and are covered by model faces over 90 per cent of their area, and they are grouped over the plateau of 50 to 200 m, beyond 200 m, and over the shelf east of Malta crossed by the July units (14.55–15.00 E, 35.75–36.10 N). The CMEMS depth-mean velocity integrates its levels to the local bed, and the temperature is compared in cells deeper than 110 m.
+
+| Group | Source | Top minus 50 m (°C) | Depth-mean speed (m/s) | Depth-mean northward (m/s) | Vector RMS difference from CMEMS (m/s) |
+|---|---|---|---|---|---|
+| Shelf east of Malta | CMEMS | 9.5 | 0.064 | −0.041 | |
+| | summer run | 5.4 | 0.097 | −0.056 | 0.087 |
+| | filter and anti-creep | 9.0 | 0.048 | −0.013 | 0.077 |
+| | prescribed level | 7.7 | 0.074 | −0.058 | 0.050 |
+| Plateau, 50 to 200 m | CMEMS | 9.5 | 0.053 | −0.024 | |
+| | summer run | 4.7 | 0.091 | −0.014 | 0.100 |
+| | filter and anti-creep | 8.3 | 0.049 | −0.004 | 0.069 |
+| | prescribed level | 7.2 | 0.081 | −0.046 | 0.071 |
+| Beyond 200 m | CMEMS | 9.6 | 0.033 | −0.003 | |
+| | summer run | 3.0 | 0.094 | +0.016 | 0.123 |
+| | filter and anti-creep | 7.7 | 0.081 | +0.039 | 0.094 |
+| | prescribed level | 7.0 | 0.077 | +0.016 | 0.071 |
+
+*Mean over 1 to 10 July 2026 of the daily values over the cells of each group (`data/processed/column_state_2026.csv`). The depth-mean speed is the mean over the cells of the magnitude of the daily depth-mean vector, and the vector RMS difference is taken cell by cell against CMEMS.*
+
+![Depth-mean current and stratification of the summer runs against CMEMS, July 2026](../figures/column_state_2026_jul.png)
+
+*Depth-mean northward current over the shelf east of Malta (a), temperature at the top less that at 50 m over the same cells (b), and the mean temperature profile of 6 to 10 July (c), for CMEMS, the summer run, its repetition with the momentum filter and the anti-creep correction, and the run with the level prescribed from 15 June. Produced by `scripts/column_state_2026.py`.*
+
+The summer run keeps less than 60 per cent of the difference of temperature between the surface and 50 m over the shelf and some 30 per cent beyond 200 m, its top 3 to 5 °C colder and its water at 50 m 1.3 to 2.0 °C warmer than in CMEMS, and it carries a depth-mean current of 0.09 to 0.10 m/s in every group, 1.5 to 3 times that of CMEMS. Over the shelf east of Malta that current is directed southward, −0.056 m/s against −0.041 m/s, and becomes stronger from 4 July, which accounts for the southward drift of the summer run at the July units. Its slope of the level across the strip is the weakest of all runs (Slope of the level across domain B, above), so the excess depth-mean current of the summer run does not arise at the boundary and follows the loss of stratification inside the domain.
+
+With the filter and the anti-creep correction the profile over the shelf stays within 0.7 °C of CMEMS at the top and from 20 m down, the water at 10 m being 1.9 °C warmer, and the vector difference from CMEMS falls in every group, while the depth-mean flow over the shelf east of Malta falls to −0.013 m/s, some 0.03 m/s less southward than CMEMS. That deficit, uniform over the column, is the one found in the short runs ([hfr_calypso_validation.md](hfr_calypso_validation.md)). Beyond 200 m the run still carries 0.08 m/s, northward where CMEMS has almost no depth-mean flow.
+
+The run with the level prescribed keeps 73 to 81 per cent of the stratification and gives the smallest vector difference from CMEMS in every group, 0.050 to 0.071 m/s. Over the shelf east of Malta its depth-mean flow follows CMEMS to 6 July, −0.050 against −0.041 m/s, and then exceeds it, −0.094 against −0.035 m/s on 10 July, in step with the slope of the level that grows beyond that of CMEMS over the same weeks.
+
+The three runs therefore separate the two parts of the July departure. The stratification is kept by the momentum filter and the anti-creep correction, and the southward flow uniform over the column is supplied by the large-scale slope of the level, which the prescribed level holds and the Riemann condition lets relax. The southward drift of the summer run arises in neither way and is not a reference for the configuration.
 
 ## 6. Temperature of the sensors
 
@@ -551,7 +604,7 @@ The departure of the top layer does not form uniformly over the domain. On 21 Ju
 
 The two diagnostics suggest that the cooling of the summer run is a downward transport of heat over the western slope, combined with a lateral gain of heat through the boundary, rather than a loss at the surface or an inflow of cold water. They are consistent with an error of the horizontal pressure gradient on stretched sigma layers over the slope, which a boundary that lets the level adjust freely does not contain, and do not establish it.
 
-The three runs agree to 0.2 °C over the first three days. From 18 June the summer run falls behind the other two, by 2.4 °C on 30 June, while the run with the prescribed level stays within 0.1 to 0.5 °C of the z-sigma run, and at the drifting units of July its bias is −1.3 °C against −1.5 °C on z-sigma layers and −4.3 °C in the summer run. The accumulated cooling therefore arises where the Riemann condition and the stretched sigma layers are combined, and neither alone produces it, the Riemann condition on z-sigma layers and the prescribed level on stretched sigma layers both remaining within 1 to 2 °C of CMEMS. The mechanism is not identified here. The remaining departure of 1 to 2 °C, with an upper layer mixed deeper than in CMEMS, suggests the vertical mixing or the surface fluxes. The z-sigma run scores below the summer run at the drifters and the run with the prescribed level carries a current above CMEMS (Section 5), so that the run which retains the heat of the surface and reproduces the shelf current of July is not yet established.
+The three runs agree to 0.2 °C over the first three days. From 18 June the summer run falls behind the other two, by 2.4 °C on 30 June, while the run with the prescribed level stays within 0.1 to 0.5 °C of the z-sigma run, and at the drifting units of July its bias is −1.3 °C against −1.5 °C on z-sigma layers and −4.3 °C in the summer run. The accumulated cooling therefore arises where the Riemann condition and the stretched sigma layers are combined, and neither alone produces it, the Riemann condition on z-sigma layers and the prescribed level on stretched sigma layers both remaining within 1 to 2 °C of CMEMS. The horizontal momentum filter and the anti-creep correction of FM, on the Riemann condition and the stretched sigma layers of the summer run, also keep the top layer within 1 to 2 °C of CMEMS at BLUE (Section 5), which places the accumulation in the numerics of the stretched sigma layers over the slope, the share of each of the two options being untested. The remaining departure of 1 to 2 °C, with an upper layer mixed deeper than in CMEMS, suggests the vertical mixing or the surface fluxes. The runs that retain the heat of the surface either lose the shelf current of July, on z-sigma layers and with the two options, or exceed it after three weeks, with the prescribed level (Section 5), so that a run which retains the heat and reproduces the shelf current is not yet established.
 
 The three variants of the short run of July (Section 5) bear on the remaining departure of the short runs. The prescribed level at the boundary leaves the temperature at the units unchanged, −0.89 against −0.94 °C. With the wind of ICON-2I, weaker offshore than ERA5, the bias falls to −0.59 °C, and with the coupling with SWAN it grows to −1.78 °C at the top layer while at 10 m it falls from −3.02 to −2.76 °C, a redistribution of heat over the upper 10 m. Both responses are consistent with a departure of the upper layer governed in part by the vertical mixing, which a weaker wind reduces and the waves increase. The CMEMS initial state leaves the bias at −1.03 to −1.05 °C, the temperature of the start being that of CMEMS in every short run.
 
