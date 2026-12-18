@@ -44,11 +44,13 @@ DAYS = pd.date_range("2026-07-01", "2026-07-10", freq="1D")
 DEPTHS = np.array([0.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0])   # m below the surface; 0 is the top layer
 RUNS = {"summer": "v03_3d20s_0615_0915_uv_thd_ren2_2026",
         "filter": "v03_3d20s_0615_0711_uv_thd_f1ac_2026",
-        "wlb": "v03_3d20s_0615_0711_uv_thd_wlb_2026"}
+        "wlb": "v03_3d20s_0615_0711_uv_thd_wlb_2026",
+        "wlb_filter": "v03_3d20s_0615_0711_uv_thd_wlb_f1ac_2026"}
 TITLES = {"CMEMS": "CMEMS", "summer": "summer run",
           "filter": "summer run, momentum filter and anti-creep",
-          "wlb": "prescribed level, from 15 June"}
-COLOURS = {"CMEMS": "0.25", "summer": "#257de0", "filter": "#f47230", "wlb": "#1a9e77"}
+          "wlb": "prescribed level, from 15 June",
+          "wlb_filter": "prescribed level, momentum filter and anti-creep"}
+COLOURS = {"CMEMS": "0.25", "summer": "#257de0", "filter": "#f47230", "wlb": "#1a9e77", "wlb_filter": "#8e44ad"}
 EAST_SHELF = (14.55, 15.00, 35.75, 36.10)      # lon0, lon1, lat0, lat1, crossed by the July drifters
 
 
@@ -161,7 +163,7 @@ def analyse() -> int:
     cm = cmems_fields()
     lon2, lat2 = np.meshgrid(cm.longitude.values, cm.latitude.values)
     bottom = cm.bottom.values
-    runs = {k: to_cells(xr.open_dataset(OUT / f"{k}.nc"), cm) for k in RUNS}
+    runs = {k: to_cells(xr.open_dataset(OUT / f"{k}.nc"), cm) for k in RUNS if (OUT / f"{k}.nc").exists()}
     # cells fully covered by model water in both runs and deeper than 50 m in CMEMS
     full = np.all([r["cover"] > 0.9 for r in runs.values()], axis=0) & (bottom > 50)
     groups = {"plateau 50-200 m": full & (bottom <= 200), "beyond 200 m": full & (bottom > 200),
@@ -196,6 +198,8 @@ def analyse() -> int:
     fig, axs = plt.subplots(1, 3, figsize=(13.5, 4.2), layout="constrained")
     g = "shelf east of Malta"
     for src in fields:
+        if src not in COLOURS:
+            continue
         s = table[(table.group == g) & (table.source == src)]
         axs[0].plot(s.day, s.v, color=COLOURS[src], marker="o", ms=3, label=TITLES[src])
         axs[1].plot(s.day, s.dt_0_50, color=COLOURS[src], marker="o", ms=3)
