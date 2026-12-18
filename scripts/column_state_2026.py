@@ -7,7 +7,9 @@ momentum filter and the anti-creep correction keeps the top layer within 1 to
 2 degC of CMEMS and carries -0.06 m/s. A column mixed by a spurious transport
 of heat no longer balances the slope of the level by a baroclinic pressure
 gradient, so that the geostrophic current of the surface reaches the whole
-column. The diagnostic tests that reading by comparing, day by day over 1 to
+column. The run with the level prescribed at the boundary from 15 June, on the
+same layers, carries a slope of the level 1.26 times that of CMEMS and enters
+as a third case. The diagnostic tests that reading by comparing, day by day over 1 to
 10 July, the temperature at fixed depths and the depth-mean current of each
 run with the daily means of the CMEMS analysis-forecast product.
 
@@ -41,16 +43,19 @@ CMEMS = ROOT / "data" / "raw" / "cmems_2026-summer"
 DAYS = pd.date_range("2026-07-01", "2026-07-10", freq="1D")
 DEPTHS = np.array([0.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0])   # m below the surface; 0 is the top layer
 RUNS = {"summer": "v03_3d20s_0615_0915_uv_thd_ren2_2026",
-        "filter": "v03_3d20s_0615_0711_uv_thd_f1ac_2026"}
+        "filter": "v03_3d20s_0615_0711_uv_thd_f1ac_2026",
+        "wlb": "v03_3d20s_0615_0711_uv_thd_wlb_2026"}
 TITLES = {"CMEMS": "CMEMS", "summer": "summer run",
-          "filter": "summer run, momentum filter and anti-creep"}
-COLOURS = {"CMEMS": "0.25", "summer": "#257de0", "filter": "#f47230"}
+          "filter": "summer run, momentum filter and anti-creep",
+          "wlb": "prescribed level, from 15 June"}
+COLOURS = {"CMEMS": "0.25", "summer": "#257de0", "filter": "#f47230", "wlb": "#1a9e77"}
 EAST_SHELF = (14.55, 15.00, 35.75, 36.10)      # lon0, lon1, lat0, lat1, crossed by the July drifters
 
 
-def extract(hindcast: Path) -> None:
+def extract(hindcast: Path, labels: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for label, case in RUNS.items():
+    for label in labels:
+        case = RUNS[label]
         files = sorted((hindcast / case / "output").glob(f"{case}_[0-9][0-9][0-9][0-9]_map.nc"))
         parts = []
         for part, f in enumerate(files):
@@ -216,9 +221,11 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--extract", action="store_true")
     p.add_argument("--hindcast", type=Path, default=ROOT / "model" / "hindcast")
+    p.add_argument("--runs", nargs="+", choices=tuple(RUNS), default=list(RUNS),
+                   help="runs to extract, by default all")
     a = p.parse_args(argv)
     if a.extract:
-        extract(a.hindcast)
+        extract(a.hindcast, a.runs)
         return 0
     return analyse()
 
