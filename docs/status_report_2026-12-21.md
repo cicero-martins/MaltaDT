@@ -91,7 +91,7 @@ A. Gauci on 16 December.
 
 ## 3. Reservoirs (remote sensing)
 
-![Basin geometry of four Sicilian reservoirs](../figures/status_2026-12-21/reservoirs_sicily_3d.png)
+![Basin geometry of Ancipa (area-to-perimeter ratio 90 m) and Pozzillo (240 m)](../figures/status_2026-12-21/reservoirs_two_basins_3d.png)
 
 ### 3.1 Sentinel-1 reliability and shoreline compactness
 
@@ -109,12 +109,28 @@ Code and data are public (doi:10.5281/zenodo.25122481).
 
 ### 3.3 Paper 3, exploratory
 
-The wflow hydrological model fed by satellite storage
-curves and series, to test whether satellite storage can replace operator data
-in calibration. The first tests reach KGE 0.51 at Rosamarina, and four external
-reservoirs (Spain, California) were selected for testing.
+The wflow hydrological model (Deltares) is fed by the satellite storage curves
+and series, to test whether satellite storage can replace operator data in its
+calibration. Pilot domains cover the Garcia and Arancio catchments, linked by
+the Garcia-Arancio transfer conduit, and the calibration at Rosamarina reaches
+a Kling-Gupta efficiency of 0.51 against the operator inflow. Four external
+reservoirs in Spain and California were selected as further tests.
 
-## 4. Points for discussion
+![wflow pilot catchments of Garcia and Arancio on MERIT Hydro elevation](../figures/status_2026-12-21/reservoirs_wflow_pilot_catchments.png)
+
+## 4. Data requests
+
+| Request | State |
+|---|---|
+| Shapefiles from Prof. A. Maltese | Requested |
+| API access to the online stations of the Stagnone (OTT Hydras 3 server of the installer) | To be verified with Prof. C. Nasello |
+
+The North and South Mouth stations are offline since late November, and data
+from Altavilla Est and the meteorological stations currently arrive by manual
+export. Automatic access would allow the daily forecast to be validated without
+intervention.
+
+## 5. Points for discussion
 
 1. Continuation and form of the daily forecast.
 2. Paper 1 submission and data deposit.
