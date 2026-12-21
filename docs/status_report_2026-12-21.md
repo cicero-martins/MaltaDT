@@ -138,12 +138,28 @@ Code and data are public (doi:10.5281/zenodo.25122481).
 
 ### 3.3 Paper 3, exploratory
 
-The wflow hydrological model (Deltares) is fed by the satellite storage curves
-and series, to test whether satellite storage can replace operator data in its
-calibration. Pilot domains cover the Garcia and Arancio catchments, linked by
-the Garcia-Arancio transfer conduit, and the calibration at Rosamarina reaches
-a Kling-Gupta efficiency of 0.51 against the operator inflow. Four external
-reservoirs in Spain and California were selected as further tests.
+Most Sicilian reservoirs publish no operation data. Inflow, releases and
+spills go unreported, and the public record holds only the monthly storage of
+the regional bulletins and, since August 2023, the daily level of the
+civil-protection gauges. The exploration couples the satellite products of the
+two previous studies with wflow, the open catchment model of Deltares, and asks
+whether satellite storage can stand in for the operator data in the water
+balance of a reservoir. The reference is the operator balance of Rosamarina for
+2017–2020, published in its management plan.
+
+| Practical use | Result of the tests so far |
+|---|---|
+| Inflow estimated at reservoirs without operator data, by calibrating the catchment model on satellite storage | At Rosamarina the satellite calibration holds the result of the official record while the satellite and record storage agree at r ≥ 0.45, and the agreement exceeds 0.7 at eight of nine reservoirs |
+| Realistic storage and evaporation during drawdown, from the satellite area-elevation-volume curve in place of the constant-area prism of the model | The prism overstates the monthly storage change by 1.2 to 2.1 times (up to 2.8 at low stage) and the lake evaporation by 1.3 to 2.5 times |
+| Prior screening of where the method applies, through the A/P ratio of the first study | The only failure is Olivo, the reservoir with the lowest A/P |
+| Transfer beyond Sicily | Four reservoirs in Spain and California with public inflow records selected for testing |
+
+For the continuation of the research, the chain from satellite observation to
+reservoir water balance would give inflow and loss estimates for the 31
+Sicilian reservoirs, including those without any operator data, and a base for
+drought scenarios at catchment scale. The tests are preliminary, since a
+storage observation so far separates only the better half of the parameter sets
+from the worse half, and the research question remains to be agreed.
 
 ![wflow pilot catchments of Garcia and Arancio on MERIT Hydro elevation](../figures/status_2026-12-21/reservoirs_wflow_pilot_catchments.png)
 
