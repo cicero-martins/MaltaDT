@@ -166,3 +166,29 @@ intervention.
 3. Offshore stratification of the Stagnone hindcast before any new offshore product.
 4. Scope of the Stagnone cover-change scenarios.
 5. The HF radar validation of the Malta circulation as a joint publication with the University of Malta.
+
+## 6. Detailed documents
+
+### Valletta harbour model (this repository)
+
+- [State of the work, December 2026](work_status_2026-12.md)
+- [Surface currents of the CALYPSO HF radar against the runs and the 2026 drifters](hfr_calypso_validation.md)
+- [Drifters of 2026 and the shelf current](drifters_2026_dataset.md)
+- [Renewal of the harbours, 2026](harbour_renewal_2026.md)
+- [Long-wave (milgħuba) sweep](longwave_sweep.md)
+- [Skill of the daily forecast](forecast_skill_2026.md)
+- [SWAN on nested grids](swan_nested_grids.md)
+
+### Stagnone di Marsala (private repository, access on request)
+
+- [Model configuration](https://github.com/cicero-martins/StagnoneDT/blob/main/docs/model_configuration_summary.md)
+- [Paper 1, summary of the revised manuscript](https://github.com/cicero-martins/StagnoneDT/blob/main/docs/paper1_review_summary_2026-11-24.md)
+- [Seasonal renewal of the lagoon](https://github.com/cicero-martins/StagnoneDT/blob/main/docs/lagoon_renewal_seasonal.md)
+- [Operation of the daily forecast chains](https://github.com/cicero-martins/StagnoneDT/blob/main/docs/forecast_operation_2026-12-07.md)
+- [Forecast validation at Altavilla Est](https://github.com/cicero-martins/StagnoneDT/blob/main/docs/forecast_validation_altavilla_2026-11.md)
+
+### Reservoirs
+
+- [Fully remote-sensing bathymetry and storage (Paper 2, public)](https://github.com/cicero-martins/sentinel-swot-reservoir-bathymetry)
+- [Sentinel-1 reliability and shoreline compactness (public)](https://github.com/cicero-martins/sar-reservoir-ap-reliability)
+- [wflow with satellite storage (Paper 3, private repository)](https://github.com/cicero-martins/reservoirs_s1_svm/blob/main/analysis/docs/paper3_wflow.md)
