@@ -14,6 +14,7 @@ Sicilian reservoirs.
 | Stagnone, lagoon renewal | Summer and winter runs complete | Cover-change scenarios |
 | Stagnone, daily forecast | Operational 27 Nov to 20 Dec, paused | Decision on its continuation |
 | Valletta harbour model | Hindcast, renewal and validation in progress | Shelf current of July 2026 |
+| Valletta, circulation against the CALYPSO HF radar | First comparison, July 2025 and July 2026 | Line proposed for a publication |
 | Reservoirs, A/P reliability of Sentinel-1 | Submitted to *Water Resources Management*, 26 Nov | Review |
 | Reservoirs, satellite bathymetry (Paper 2) | Submitted to *HESS*, 14 Dec (egusphere-2026-7983) | Public discussion |
 | Reservoirs, wflow with satellite storage (Paper 3) | Exploratory tests | Research question to be agreed |
@@ -86,8 +87,36 @@ On the shelf east of Malta the model misses part of the southward drift. The
 summer run reaches 0.47 with a mixed water column, and restoring the
 stratification with the momentum filter and anti-creep correction lowers it,
 which leaves a depth-uniform southward flow of about 0.03 m/s unrepresented.
-The comparison with the HF radar was judged publishable at the meeting with
-A. Gauci on 16 December.
+### 2.1 Validation of the circulation against the HF radar, a line to explore
+
+CALYPSO is the network of HF radars across the Malta Channel, managed by the
+University of Malta, the University of Palermo, CNR-IAS and ARPA Sicilia, and
+validated by Capodici et al. (2019, *Remote Sensing of Environment* 225). It
+gives hourly surface currents on a 3 km grid since November 2022. CMEMS MED
+assimilates sea level and T/S profiles but no velocity, so the radar is an
+observation independent of both the model and its boundary forcing.
+
+![Mean surface current of the radar, the model and CMEMS, and complex correlation with the radar by cell, 6 to 9 July 2026](../figures/status_2026-12-21/malta_hfr_skill_jul26_field.png)
+
+| Comparison, July 2026 | Model | CMEMS | Radar |
+|---|---|---|---|
+| Complex correlation with the radar totals, corridor of the drifter tracks | 0.66 | 0.50 | |
+| Correlation with the drifter velocity along the radial of Ta' Barkat | −0.01 | 0.88 | 0.93 |
+| Liu-Weisberg skill of the drifter tracks | 0.31 to 0.47 | 0.56 | 0.67 |
+
+Along the drifter tracks the radar matches the drifters (R 0.93, 0.06 m/s RMS)
+more closely than CMEMS does, which supports its use as the reference for the
+shelf circulation. Hour by hour, the agreement of the model with the radar
+falls on the third and fourth days of each run and recovers from the fifth,
+which places the spin-up of the circulation at four days or more. In 2025 the
+model reaches a complex correlation of 0.74 with the radar over the same
+corridor.
+
+The comparison was judged publishable at the meeting with A. Gauci
+(University of Malta) on 16 December. Directions proposed are a systematic
+validation over the 2022–2026 record of totals and radials, the link with the
+validation of Capodici et al. (2019) at the University of Palermo, and the
+assimilation of the radar currents into the model.
 
 ## 3. Reservoirs (remote sensing)
 
@@ -136,3 +165,4 @@ intervention.
 2. Paper 1 submission and data deposit.
 3. Offshore stratification of the Stagnone hindcast before any new offshore product.
 4. Scope of the Stagnone cover-change scenarios.
+5. The HF radar validation of the Malta circulation as a joint publication with the University of Malta.
