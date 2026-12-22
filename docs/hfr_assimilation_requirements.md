@@ -56,17 +56,48 @@ An assimilating run is judged against observations that it does not assimilate, 
 
 The radar grid of 3 km holds no cell inside the harbours. An assimilation acts on the flow at the approach to the harbours, where the summer run departs from BLUE from 23 July to 12 August 2026 ([harbour_renewal_2026.md](harbour_renewal_2026.md), Section 8), and reaches the circulation and renewal inside the basins only through the exchange at the mouths. The effect on the renewal times is a quantity to be measured, by repeating a tracer release with and without assimilation.
 
-## 6. Summary of requirements
+## 6. Analysis of map states, 6 to 9 July 2026
+
+The analysis step was tested offline on the hourly map states of two runs over 6 to 9 July 2026, the window of the drifter deployment of July (`scripts/oi_radar_analysis.py`, figure by `scripts/plot_oi_radar_test.py`). Each hour is analysed on its own and no increment is carried into the run, so the test measures what the radar adds to the state at the hour of the observation and not how long the addition persists.
+
+The covariance is that of ensemble optimal interpolation, taken from a stationary library of 329 states of the summer renewal run (`v03_3d20s_0615_0915_uv_thd_ren2_2026`) at intervals of 6 hours from 25 June to 15 September 2026. The anomalies of the eastward and northward current at each of the 26 767 faces and 20 layers about the mean of the library are the ensemble. The totals of quality flag 1 enter as two components compared with the mean top-layer current of the faces inside their cell, and the radials of Ta' Barkat and Għar Lapsi passing the tests of Section 2 as the projection of the mean top-layer current within 1.5 km of the bin on the azimuth away from the antenna. The errors are set at 0.08 m/s for a component of a total and 0.06 m/s for a radial, the covariances are localised by the function of Gaspari and Cohn (1999, *Q. J. R. Meteorol. Soc.* 125, 723–757) with a half-width of 15 km, and the increment is tapered to zero over the 10 km inside the open boundary. The hour holds a median of 860 observations, 468 components of totals and 392 radials. The drifters of units 9 and 11 are not assimilated and serve as the check, over the 110 hours on which their velocity is defined.
+
+| Background | Rms departure from the radar, before and after (m/s) | Drifters, mean v, before and after (m/s) | Complex correlation, before and after | Rms vector difference, before and after (m/s) | Correlation of v, before and after |
+|---|---|---|---|---|---|
+| Short run from 3 July (`v03_3d20s_0703_0709_uv_thd_2026`) | 0.20, 0.11 | −0.06, −0.12 | 0.29, 0.48 | 0.28, 0.22 | 0.05, 0.53 |
+| Summer run from 15 June (`v03_3d20s_0615_0915_uv_thd_ren2_2026`) | 0.23, 0.11 | −0.19, −0.13 | 0.05, 0.38 | 0.26, 0.23 | 0.00, 0.53 |
+
+*Medians over the 73 hours of the departure of the top layer from the radar observations, and statistics of the top layer at the hourly positions of the drifters over 110 hours, against a mean northward drift of −0.24 m/s.*
+
+| Half-width of the localisation (km) | Rms departure from the radar after the analysis (m/s) | Complex correlation at the drifters | Rms vector difference (m/s) | Correlation of v | Mean v (m/s) |
+|---|---|---|---|---|---|
+| 7.5 | 0.110 | 0.50 | 0.221 | 0.44 | −0.11 |
+| 15 | 0.113 | 0.48 | 0.224 | 0.53 | −0.12 |
+| 30 | 0.120 | 0.53 | 0.205 | 0.64 | −0.14 |
+
+*Short run from 3 July as background.*
+
+![Increment of the top layer, increment by layer and fit to the drifters of the analysis of the radar currents, 6 to 9 July 2026](../figures/oi_radar_test_jul26.png)
+
+*(a) Increment of the top-layer current on 6 July 2026 at 12:00 over the short run, with the totals and radials assimilated at that hour and the drifter tracks of 6 to 8 July. (b) Rms increment over the domain by layer, median of the 73 hours, with the layer centres placed at the depth they take in a column of 132 m. (c, d) Northward velocity at the hourly positions of the drifters, recorded, in the background and in the analysis. (e) Complex correlation and rms vector difference at the drifters over 110 hours.*
+
+The analysis brings the departure from the radar down to 0.11 m/s from 0.20 to 0.23 m/s, close to the errors assigned to the observations, and at the drifters, which it does not use, raises the correlation of the northward component from nothing to 0.53 over both backgrounds. The rms vector difference falls by a tenth to a fifth. The oscillation of the drifters near the inertial period, which the short run carries out of phase in its first days (Section 3), comes into phase in the analysis (Figure c). The analysis carries half of the mean southward drift, −0.12 to −0.13 m/s against −0.24 m/s, from either background, so that over the summer run the mean moves away from the drifters while the fluctuations move towards them. Over these hours the radials of Ta' Barkat agree with the drifters at R 0.93 with a slope of 0.87 ([hfr_calypso_validation.md](hfr_calypso_validation.md), Section 5.2), and the part of the mean lost between the radar and the analysis, whether in the averaging over the cell, in the weight given to the background or in the covariance, is not separated by this test. The localisation changes the result little between 7.5 and 30 km, the larger half-width giving the closer fit to the drifters and the looser fit to the radar. From one hour to the next the analysis at the drifters jumps by up to 0.2 m/s where the coverage changes, which an analysis cycled through the run would smooth.
+
+The increment is confined to the upper layers. On the faces deeper than 80 m with a top-layer increment above 0.05 m/s, the increment of each layer projected on that of the top layer falls to half at the layer centred near 5 m in a column of 132 m, to a fifth at 10 m and to a tenth at 20 to 30 m, and vanishes below some 50 m. The covariance of the summer run carries it slightly deeper, a third at 10 m and an eighth at 30 m. This is the reach found in the regression of the CMEMS current for the same month (Section 3), and the southward deficit of July 2026 at 10 to 30 m lies below it. The largest increments, above 0.4 m/s, fall west of Malta and Gozo, where the model carries a southward jet stronger than that of CMEMS ([hfr_calypso_validation.md](hfr_calypso_validation.md), Section 5.6).
+
+The library holds the July states of the summer run, so for that background the covariance is drawn partly from the states analysed. The test shows that the analysis step, the operator and the localisation work on the state of the configuration. Whether the increment persists once written into the restart files is the subject of the next step.
+
+## 7. Summary of requirements
 
 | Requirement | Present state |
 |---|---|
 | Hourly radials and totals by station, with quality control and the bearing convention | Download and QC in place (`download_hfr_calypso.py`, `hfr_skill.py`), near-real-time latency of the node to be measured |
-| Observation operator projecting the model on the bearing, averaged over the radar cell | Projection in place for validation, averaging over the cell to be added |
+| Observation operator projecting the model on the bearing, averaged over the radar cell | In place (`oi_radar_analysis.py`, Section 6) |
 | Observation error by cell and treatment of correlated errors | Values from Capodici et al. (2019) and the 2026 collocation, error by cell to be formed |
 | Share of the Stokes drift in the radar current | Open |
 | Writing an analysis into the restart files | In place and tested (`seed_restart_cmems.py`) |
 | Cycle interval shorter than the decay of an inserted state, about one day, and than the inertial period | To be set, a few hours suggested |
-| Covariance between surface and depth, with localisation and taper at the boundary | CMEMS regression available (Section 5.8 of the validation), localisation length to be set |
+| Covariance between surface and depth, with localisation and taper at the boundary | Library of states of the summer run, localisation of 7.5 to 30 km and taper tested offline (Section 6) |
 | Background with a realistic stratification in summer | Open, tied to the choice between the Riemann and prescribed-level configurations |
 | Velocity nudging in FM 2026.01, or OpenDA coupling to FM 2026.01 | To be verified |
 | Independent observations for validation | Drifters of July 2026, unit 12, a withheld station; BLUE subject to confirmation |
