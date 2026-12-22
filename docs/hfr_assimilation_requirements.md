@@ -6,14 +6,14 @@ The surface currents of the CALYPSO HF radar network are an observation independ
 
 HF radar currents have been assimilated into coastal models since the early 2000s, by methods that differ in what they require of the model.
 
-| Study | Region and model | Method |
-|---|---|---|
-| Breivik and Sætra (2001), *J. Mar. Syst.* 28, 161–182 | Norwegian coast, operational coastal model | Optimal interpolation in real time |
-| Oke et al. (2002), *J. Geophys. Res.* 107(C9), 3122 | Oregon shelf, primitive equation model | Optimal interpolation distributed in time |
-| Paduan and Shulman (2004), *J. Geophys. Res.* 109, C07S09 | Monterey Bay, Princeton Ocean Model | Assimilation of surface currents |
-| Barth et al. (2008), *J. Geophys. Res.* 113, C08033 | West Florida Shelf, nested model | Ensemble-based assimilation |
-| Sperrevik et al. (2015), *Ocean Sci.* 11, 237–249 | Norwegian slope, ROMS | Four-dimensional variational (4D-Var), constraining energetic slope currents |
-| Hernandez-Lasheras et al. (2021), *Ocean Sci.* 17, 1157–1175 | Ibiza Channel, operational system of the Balearic Islands | Ensemble-based assimilation in the operational cycle |
+| Study | Region and model | Method | Point bearing on the present configuration |
+|---|---|---|---|
+| Breivik and Sætra (2001), *J. Mar. Syst.* 28, 161–182 | Norwegian coast, operational coastal model | Optimal interpolation with spatial covariances taken from the ocean model rather than from analytical functions, in real time | Analyses and six-hour forecasts available some 45 minutes after the radar measurement |
+| Oke et al. (2002), *J. Geophys. Res.* 107, doi:10.1029/2000JC000511 | Oregon shelf, primitive equation model | Sequential optimal interpolation of low-pass filtered radar currents | Filtering in time before assimilation, as for a subinertial target |
+| Paduan and Shulman (2004), *J. Geophys. Res.* 109, doi:10.1029/2003JC001949 | Monterey Bay, regional circulation model | Several assimilation schemes compared against moorings | Correction of the wind forcing by the radar proposed, given the link between upwelling-favourable wind and surface current |
+| Barth et al. (2008), *J. Geophys. Res.* 113, C08033 | West Florida Shelf, ROMS nested in HYCOM, without tides | Radial currents with an ensemble-based error covariance, a filter for surface gravity waves and wind stress in the state vector | Currents at depth as well as at the surface reported improved |
+| Sperrevik et al. (2015), *Ocean Sci.* 11, 237–249 | Slope off Vesterålen, northern Norway, ROMS | Four-dimensional variational (4D-Var) of radar currents and CTD profiles | Best results with background correlation scales of 10 km or less and a window of about one day, and radar with a few profiles better than either alone |
+| Hernandez-Lasheras et al. (2021), *Ocean Sci.* 17, 1157–1175 | Ibiza Channel, operational model of the western Mediterranean (WMOP) | Ensemble optimal interpolation with covariances from a stationary ensemble of model states, totals or radials added to sea level, temperature and Argo profiles | Restart directly from the analysis compared with an intermediate step of strong nudging, the mean separation from 13 drifters after 48 h reduced by 53 per cent with the totals and direct restart |
 
 The methods divide into those that insert an analysis into the state at intervals (optimal interpolation and its ensemble variants), those that propagate an ensemble of runs (ensemble Kalman filter, Evensen 2003, *Ocean Dyn.* 53, 343–367), and those that require the adjoint of the model (4D-Var). The effect below the surface depends in every case on the covariance between the surface current and the current at depth, which none of the radar systems observes.
 
@@ -45,7 +45,7 @@ The methods divide into those that insert an analysis into the state at interval
 |---|---|---|---|
 | Nudging of velocity towards a radar field | Relaxation term on the momentum equation | The nudging file of the runs acts on temperature and salinity (`nudge_salinity_temperature`), and velocity nudging is to be confirmed in the manual of FM 2026.01 | About 1 |
 | Optimal interpolation, static or ensemble covariance, through restarts | Stop, analyse and restart at each cycle, with a library of states for the covariance | Restart writing and its convention tested (`seed_restart_cmems.py`), and the summer and winter renewal runs offer a library of states | About 1, plus the overhead of restarting every few hours |
-| Ensemble Kalman filter | An ensemble of 20 to 50 runs perturbed in wind and boundary forcing | OpenDA, the open-source toolbox for data assimilation to which Deltares contributes, couples to D-Flow FM through its input and restart files, and its compatibility with FM 2026.01 is to be verified | 20 to 50 |
+| Ensemble Kalman filter | An ensemble of 20 to 50 runs perturbed in wind and boundary forcing | OpenDA, the open-source toolbox for data assimilation, couples to D-Flow FM as a black box through its input files and `_rst.nc` restart files, with partitioned models supported from version 3.1, and its compatibility with FM 2026.01 is to be verified | 20 to 50, or about 1 with a stored gain in the steady-state Kalman filter of OpenDA |
 | 4D-Var | Adjoint of the model | No adjoint of D-Flow FM exists | Not applicable |
 
 A week of the three-dimensional run costs some 5.3 h on 12 cores, so an ensemble of 30 members costs some 160 core-days per week of analysis, against about one for optimal interpolation. Optimal interpolation through restarts uses tools already in place and is the first step that the configuration admits. The ensemble filter adds the covariance that follows the flow, at a cost that depends on the computing resources available.
