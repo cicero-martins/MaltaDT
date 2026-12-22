@@ -220,7 +220,8 @@ def background(case: Path, lib: xr.Dataset):
 
 
 def analyse(case: Path, lib_path: Path, start: str, stop: str, window: str, out: Path,
-            loc_km: float, taper_km: float, sig_tot: float, sig_rad: float, save_3d: list[str]) -> None:
+            loc_km: float, taper_km: float, sig_tot: float, sig_rad: float, save_3d: list[str],
+            check_k: float = 3.0) -> None:
     out.mkdir(parents=True, exist_ok=True)
     lib = xr.open_dataset(lib_path)
     U, V = lib.u.values, lib.v.values                       # state, face, layer
@@ -244,11 +245,18 @@ def analyse(case: Path, lib_path: Path, start: str, stop: str, window: str, out:
         ub, vb = state(t)
         hx = Hu @ ub[:, -1] + Hv @ vb[:, -1]
         HA = (Hu @ U[:, :, -1].T + Hv @ V[:, :, -1].T)        # obs, state
+        R = np.where(obs.kind.values == "total", sig_tot, sig_rad) ** 2
+        d = obs.y.values - hx
+        n_read = len(obs)
+        if check_k > 0:
+            # background check, an observation departing from the background by more than
+            # check_k times the spread expected from the background and observation errors is set aside
+            ok = np.abs(d) <= check_k * np.sqrt((HA**2).sum(1) / (N - 1) + R)
+            obs, Hu, Hv, HA, hx, R, d = (obs[ok].reset_index(drop=True), Hu[ok], Hv[ok], HA[ok],
+                                         hx[ok], R[ok], d[ok])
         ox, oy = km(obs.lon.values, obs.lat.values)
         rho_oo = gc(np.hypot(ox[:, None] - ox[None], oy[:, None] - oy[None]), loc_km)
-        R = np.where(obs.kind.values == "total", sig_tot, sig_rad) ** 2
         S = (HA @ HA.T) / (N - 1) * rho_oo + np.diag(R)
-        d = obs.y.values - hx
         w = np.linalg.solve(S, d)
         rho_fo = gc(np.hypot(fx[:, None] - ox[None], fy[:, None] - oy[None]), loc_km)   # face, obs
         M = (rho_fo * w[None]) @ HA / (N - 1)                   # face, state
@@ -256,10 +264,13 @@ def analyse(case: Path, lib_path: Path, start: str, stop: str, window: str, out:
         dv = np.einsum("nfl,fn->fl", V, M) * taper[:, None]
         ua, va = ub + du, vb + dv
         res = obs.y.values - (Hu @ ua[:, -1] + Hv @ va[:, -1])
-        row = dict(time=t, n_obs=len(obs), n_total=int((obs.kind == "total").sum()),
+        row = dict(time=t, n_obs=len(obs), n_rejected=n_read - len(obs), n_total=int((obs.kind == "total").sum()),
                    n_radial=int((obs.kind == "radial").sum()),
                    rms_innovation=float(np.sqrt(np.mean(d**2))), rms_residual=float(np.sqrt(np.mean(res**2))),
-                   rms_inc_top=float(np.sqrt(np.nanmean(du[:, -1]**2 + dv[:, -1]**2))))
+                   rms_inc_top=float(np.sqrt(np.nanmean(du[:, -1]**2 + dv[:, -1]**2))),
+                   p99_inc_top=float(np.nanpercentile(np.hypot(du[:, -1], dv[:, -1]), 99)),
+                   max_inc_top=float(np.nanmax(np.hypot(du[:, -1], dv[:, -1]))),
+                   max_speed_a=float(np.nanmax(np.hypot(ua[:, -1], va[:, -1]))))
         for k, g in dr[dr.time == t].iterrows():
             j = int(np.argmin(np.hypot(fx - km(g.lon, g.lat)[0], fy - km(g.lon, g.lat)[1])))
             rows.append(row | dict(deployment=g.deployment, lon=g.lon, lat=g.lat, u_obs=g.u, v_obs=g.v,
@@ -285,6 +296,61 @@ def analyse(case: Path, lib_path: Path, start: str, stop: str, window: str, out:
                     dv=(("time", "face"), np.stack([a[4] for a in tops])),
                     x=("face", lib.x.values), y=("face", lib.y.values)),
                coords=dict(time=ts)).to_netcdf(out / "increment_top.nc")
+
+
+def write_restart(case: Path, time: str, increment: Path, out_case: str) -> None:
+    """Add an analysis increment to the horizontal velocity of the partitioned restart files.
+
+    The increment of each element is that of the nearest face of the analysis, and that of each
+    flow link the mean of the increments of the elements on its two sides, projected on the link
+    as in seed_restart_cmems.py. unorm, u0, ucx, ucy, ucxq, ucyq and unorm_averaged change, and the
+    level, the vertical velocity and the turbulence are left as the run wrote them. The files are
+    written under a new case directory, so that the run of the background keeps its own.
+    """
+    import json
+    from scipy.spatial import cKDTree
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from seed_restart_cmems import link_normals
+    name = case.resolve().name
+    stamp = pd.Timestamp(time).strftime("%Y%m%d_%H%M%S")
+    rsts = sorted((case / "output").glob(f"{name}_[0-9][0-9][0-9][0-9]_{stamp}_rst.nc"))
+    if not rsts:
+        sys.exit(f"no restart files of {stamp} in {case / 'output'}")
+    inc = xr.open_dataset(increment)
+    ix, iy = km(inc.x.values, inc.y.values)
+    tree = cKDTree(np.c_[ix, iy])
+    du, dv = inc.du.values, inc.dv.values
+    mp = xr.open_dataset(case / "output" / f"{name}_0000_map.nc")
+    dsig = np.diff(mp.mesh2d_interface_sigma.values)
+    dest = case.parent / out_case / "output"
+    dest.mkdir(parents=True, exist_ok=True)
+    meta = json.loads((case / "case.json").read_text())
+    (case.parent / out_case / "case.json").write_text(json.dumps(meta | dict(case=out_case, analysis=str(increment)), indent=2))
+    for rst in rsts:
+        ds = xr.load_dataset(rst)
+        ne = ds.sizes["nFlowElem"]
+        xe, ye = ds.FlowElem_xzw.values, ds.FlowElem_yzw.values
+        je = tree.query(np.c_[km(xe, ye)])[1]
+        due, dve = du[je], dv[je]                              # element, layer
+        nx, ny, e1, e2, v1, v2 = link_normals(xe, ye, ds.FlowLink_xu.values, ds.FlowLink_yu.values,
+                                              ds.FlowLink.values.astype(int), ne)
+        c1, c2 = np.clip(e1, 0, ne - 1), np.clip(e2, 0, ne - 1)
+        w1, w2 = v1.astype(float)[:, None], v2.astype(float)[:, None]
+        n = np.maximum(w1 + w2, 1)
+        dul = (due[c1] * w1 + due[c2] * w2) / n
+        dvl = (dve[c1] * w1 + dve[c2] * w2) / n
+        dun = dul * nx[:, None] + dvl * ny[:, None]
+        for var in ("unorm", "u0"):
+            ds[var].values[0] = ds[var].values[0] + dun
+        for var, val in (("ucx", due), ("ucxq", due), ("ucy", dve), ("ucyq", dve)):
+            ds[var].values[0] = ds[var].values[0] + val
+        ds["unorm_averaged"].values[0] = ds["unorm"].values[0] @ dsig
+        ds.attrs["oi_radar_analysis"] = f"increment of {increment.name} added at {time}"
+        target = dest / rst.name.replace(name, out_case)
+        ds.to_netcdf(target)
+        print(f"{target.name}: {ne} elements, top-layer increment rms "
+              f"{np.sqrt(np.mean(due[:, -1]**2 + dve[:, -1]**2)):.3f} m/s, link |du| max {np.abs(dun).max():.2f} m/s",
+              flush=True)
 
 
 def drifters(window: str) -> pd.DataFrame:
@@ -329,12 +395,21 @@ def main(argv=None) -> int:
     b.add_argument("--sigma-total", type=float, default=0.08, help="error of a total component (m/s)")
     b.add_argument("--sigma-radial", type=float, default=0.06, help="error of a radial (m/s)")
     b.add_argument("--save-3d", nargs="*", default=[], help="hours whose full increment is written")
+    b.add_argument("--check-k", type=float, default=3.0,
+                   help="background check, in units of the expected spread of the departure (0 for none)")
+    c = sub.add_parser("restart")
+    c.add_argument("case", type=Path, help="case whose restart files hold the background")
+    c.add_argument("--time", required=True)
+    c.add_argument("--increment", type=Path, required=True, help="increment_3d file of the analysis")
+    c.add_argument("--out-case", required=True, help="name of the case directory that receives the files")
     args = p.parse_args(argv)
-    if args.cmd == "library":
+    if args.cmd == "restart":
+        write_restart(args.case, args.time, args.increment, args.out_case)
+    elif args.cmd == "library":
         library(args.case, args.start, args.stop, args.every, args.out)
     else:
         analyse(args.case, args.library, args.start, args.stop, args.window, args.out, args.loc_km,
-                args.taper_km, args.sigma_total, args.sigma_radial, args.save_3d)
+                args.taper_km, args.sigma_total, args.sigma_radial, args.save_3d, args.check_k)
     return 0
 
 
