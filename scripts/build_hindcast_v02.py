@@ -121,6 +121,25 @@ def sec(t: pd.Timestamp) -> float:
     return (t - REFDATE).total_seconds()
 
 
+def boundary_geometry(d: Path, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Depth of the nearest network node (at least 5 m) and inward unit normal at each boundary node.
+
+    The inward normal is the perpendicular to the local tangent of the polyline
+    turned towards its centroid, in a frame scaled by the cosine of the latitude.
+    """
+    net = xr.open_dataset(d / f"{NAME}_net.nc")
+    nx, ny, nz = net.mesh2d_node_x.values, net.mesh2d_node_y.values, net.mesh2d_node_z.values
+    scale = np.cos(np.radians(pts[:, 1].mean()))
+    near = (((pts[:, :1] - nx[None]) * scale) ** 2 + (pts[:, 1:2] - ny[None]) ** 2).argmin(1)
+    depth = np.maximum(-nz[near], 5.0)
+    x, y = pts[:, 0] * scale, pts[:, 1]
+    tx, ty = np.gradient(x), np.gradient(y)
+    norm = np.hypot(tx, ty)
+    nxn, nyn = -ty / norm, tx / norm
+    flip = nxn * (x.mean() - x) + nyn * (y.mean() - y) < 0
+    return depth, np.where(flip, -nxn, nxn), np.where(flip, -nyn, nyn)
+
+
 def normal_current(d: Path, pts: np.ndarray, times, hourly: bool = False) -> np.ndarray:
     """Depth-mean CMEMS current normal to the boundary, inward, times sqrt(H/g); (time, node), m.
 
@@ -138,18 +157,7 @@ def normal_current(d: Path, pts: np.ndarray, times, hourly: bool = False) -> np.
     else:
         uo = xr.open_dataset(next(CMEMS.glob("cmems_uo_*.nc"))).uo
         vo = xr.open_dataset(next(CMEMS.glob("cmems_vo_*.nc"))).vo
-    net = xr.open_dataset(d / f"{NAME}_net.nc")
-    nx, ny, nz = net.mesh2d_node_x.values, net.mesh2d_node_y.values, net.mesh2d_node_z.values
-    scale = np.cos(np.radians(pts[:, 1].mean()))
-    near = (((pts[:, :1] - nx[None]) * scale) ** 2 + (pts[:, 1:2] - ny[None]) ** 2).argmin(1)
-    depth = np.maximum(-nz[near], 5.0)
-    # inward normal, the perpendicular to the local tangent turned to the centroid
-    x, y = pts[:, 0] * scale, pts[:, 1]
-    tx, ty = np.gradient(x), np.gradient(y)
-    norm = np.hypot(tx, ty)
-    nxn, nyn = -ty / norm, tx / norm
-    flip = nxn * (x.mean() - x) + nyn * (y.mean() - y) < 0
-    nxn, nyn = np.where(flip, -nxn, nxn), np.where(flip, -nyn, nyn)
+    depth, nxn, nyn = boundary_geometry(d, pts)
     nodes = dict(longitude=xr.DataArray(pts[:, 0], dims="p"), latitude=xr.DataArray(pts[:, 1], dims="p"))
     z = uo.depth.values
     edges = np.r_[0.0, 0.5 * (z[1:] + z[:-1]), z[-1]]
@@ -171,12 +179,21 @@ def normal_current(d: Path, pts: np.ndarray, times, hourly: bool = False) -> np.
 
 
 def write_riemann(d: Path, start: pd.Timestamp, stop: pd.Timestamp, factor: float = 0.5,
-                  current: bool = False, hourly: bool = False, offset: float | None = None) -> float:
+                  current: bool = False, hourly: bool = False, offset: float | None = None,
+                  tilt: tuple[float, float] = (0.0, 0.0),
+                  uniform: tuple[float, float] = (0.0, 0.0)) -> float:
     """Riemann boundary from the CMEMS sea surface height; returns the offset removed.
 
     With current set, the depth-mean CMEMS current normal to the boundary enters
     the value through normal_current, so that the transport through the boundary
     is prescribed beside the level.
+
+    The two perturbations serve the estimation of boundary parameters from the
+    radar currents (Green's functions). tilt adds a plane to the level, in metres
+    per 100 km towards the north and towards the east, zero at the centroid of
+    the boundary nodes. uniform adds to the value the term of a steady eastward
+    and northward depth-mean current, in m/s, through the boundary, as
+    normal_current does for the CMEMS current.
     """
     pts = np.loadtxt(d / f"{NAME}_bnd.pli", skiprows=2)
     ds = xr.open_dataset(next(CMEMS.glob("cmems_zos_*.nc")))
@@ -190,7 +207,22 @@ def write_riemann(d: Path, start: pd.Timestamp, stop: pd.Timestamp, factor: floa
         raise RuntimeError("sea surface height missing at boundary nodes")
     if offset is None:
         offset = float(zb.sel(time=slice(start, stop)).mean())
-    zb = factor * (zb - offset)
+    zb = zb - offset
+    if any(tilt):
+        lat0, lon0 = pts[:, 1].mean(), pts[:, 0].mean()
+        ykm = (pts[:, 1] - lat0) * 111.32
+        xkm = (pts[:, 0] - lon0) * 111.32 * np.cos(np.radians(lat0))
+        plane = (tilt[0] * ykm + tilt[1] * xkm) / 100.0
+        zb = zb + xr.DataArray(plane, dims="p")
+        print(f"level tilted by {tilt[0]:+.3f} m/100 km northward and {tilt[1]:+.3f} m/100 km eastward, "
+              f"{plane.min():+.3f} to {plane.max():+.3f} m along the boundary")
+    zb = factor * zb
+    if any(uniform):
+        depth, nxn, nyn = boundary_geometry(d, pts)
+        add = factor * (uniform[0] * nxn + uniform[1] * nyn) * np.sqrt(depth / 9.81)
+        print(f"Riemann value, term of a uniform current {uniform[0]:+.3f}, {uniform[1]:+.3f} m/s: "
+              f"{add.min():+.3f} to {add.max():+.3f} m")
+        zb = zb + xr.DataArray(add, dims="p")
     if current:
         add = factor * normal_current(d, pts, zb.time.values, hourly)
         print(f"Riemann value, term of the normal current: mean {add.mean():+.3f} m, "
@@ -369,8 +401,16 @@ def write_tracers(d: Path, start: pd.Timestamp, stop: pd.Timestamp) -> tuple[str
     return "\n".join(initial), boundary
 
 
-def write_meteo(d: Path, start: pd.Timestamp, stop: pd.Timestamp, three_d: bool) -> list[str]:
+def write_meteo(d: Path, start: pd.Timestamp, stop: pd.Timestamp, three_d: bool,
+                wind_scale: float = 1.0, wind_rotate: float = 0.0) -> list[str]:
+    """ERA5 surface forcing; returns the ext blocks.
+
+    wind_scale multiplies the wind at 10 m and wind_rotate turns it
+    anticlockwise by that many degrees, the perturbations used to estimate a
+    correction of the wind from the radar currents (Green's functions).
+    """
     blocks = []
+    wind = {}
     window = slice(start - pd.Timedelta(hours=2), stop + pd.Timedelta(hours=2))
     for key, quantity, in_2d in METEO:
         if not (in_2d or three_d):
@@ -396,6 +436,19 @@ def write_meteo(d: Path, start: pd.Timestamp, stop: pd.Timestamp, three_d: bool)
                 da = da / 0.94
         else:
             units = da.attrs.get("units", "")
+        if key in ("u10", "v10") and (wind_scale != 1.0 or wind_rotate != 0.0):
+            wind[key] = da
+            if len(wind) < 2:
+                other = "v10" if key == "u10" else "u10"
+                f2 = sorted(ERA5.glob(f"era5_{other}_*.nc"))
+                o = xr.open_mfdataset(f2, combine="by_coords") if len(f2) > 1 else xr.open_dataset(f2[0])
+                if "valid_time" in o.dims:
+                    o = o.rename(valid_time="time")
+                wind[other] = o.sel(time=window).sortby("latitude")[other].load()
+            th = np.radians(wind_rotate)
+            u, v = wind["u10"], wind["v10"]
+            da = wind_scale * (u * np.cos(th) - v * np.sin(th) if key == "u10" else u * np.sin(th) + v * np.cos(th))
+            print(f"{key} scaled by {wind_scale} and turned {wind_rotate:+.1f} degrees anticlockwise")
         da.attrs = dict(long_name=ds[key].attrs.get("long_name", key), units=units)
         out = xr.Dataset({key: da.astype("float32")})
         out["time"].attrs.update(standard_name="time")
@@ -645,6 +698,13 @@ def main(argv=None) -> int:
                     help="reference date of the model time, by default the first day of the month of the start")
     ap.add_argument("--zos-offset", type=float, default=None,
                     help="offset removed from the CMEMS height, m, by default its mean over the run")
+    ap.add_argument("--level-tilt", type=float, nargs=2, default=(0.0, 0.0), metavar=("NORTH", "EAST"),
+                    help="plane added to the boundary level, m per 100 km towards the north and the east")
+    ap.add_argument("--boundary-uniform-current", type=float, nargs=2, default=(0.0, 0.0), metavar=("U", "V"),
+                    help="steady eastward and northward depth-mean current added to the Riemann value, m/s")
+    ap.add_argument("--wind-scale", type=float, default=1.0, help="factor on the ERA5 wind at 10 m")
+    ap.add_argument("--wind-rotate", type=float, default=0.0,
+                    help="anticlockwise rotation of the ERA5 wind at 10 m, degrees")
     ap.add_argument("--out-root", default="", help="directory of the case, by default model/hindcast")
     ap.add_argument("--no-run", action="store_true")
     args = ap.parse_args(argv)
@@ -688,7 +748,8 @@ def main(argv=None) -> int:
     bnd_quantity = "waterlevelbnd" if args.water_level_boundary else "riemannbnd"
     factor = 1.0 if args.water_level_boundary else args.riemann_factor
     offset = write_riemann(d, start, stop, factor, args.riemann_current,
-                           args.boundary_velocity_hourly, args.zos_offset)
+                           args.boundary_velocity_hourly, args.zos_offset,
+                           tuple(args.level_tilt), tuple(args.boundary_uniform_current))
     if args.water_level_boundary:
         # the whole CMEMS height prescribed as the level, which FM 2026.01
         # accepts together with SWAN, where a Riemann boundary fails in
@@ -713,7 +774,7 @@ def main(argv=None) -> int:
             initial += "\n" + tracer_initial
             blocks += tracer_boundary
         (d / "initial.ext").write_text(initial)
-    blocks += write_meteo(d, start, stop, three_d)
+    blocks += write_meteo(d, start, stop, three_d, args.wind_scale, args.wind_rotate)
     (d / "forcing.ext").write_text("[General]\nfileVersion = 2.01\nfileType    = extForce\n\n"
                                    + "\n".join(blocks))
     st = write_stations(d)
@@ -724,7 +785,9 @@ def main(argv=None) -> int:
         zos_offset=offset, boundary_velocity=args.boundary_velocity,
         boundary_velocity_hourly=args.boundary_velocity_hourly, thin_dams=thin_dams,
         tidal_forcing=args.tidal_forcing, pavbnd=args.pavbnd, riemann_factor=args.riemann_factor,
-        riemann_current=args.riemann_current, viscosity_velocity=args.viscosity_velocity,
+        riemann_current=args.riemann_current, level_tilt=list(args.level_tilt),
+        boundary_uniform_current=list(args.boundary_uniform_current),
+        wind_scale=args.wind_scale, wind_rotate=args.wind_rotate, viscosity_velocity=args.viscosity_velocity,
         momentum_filter=args.momentum_filter, anti_creep=args.anti_creep,
         checkerboard_monitor=args.checkerboard_monitor,
         waq_interval=args.waq_interval, refdate=str(REFDATE),
