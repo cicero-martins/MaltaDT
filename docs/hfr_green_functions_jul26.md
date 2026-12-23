@@ -57,7 +57,7 @@ The five parameters together lower the rms departure from the radar from 0.183 t
 
 ![Northward velocity at the drifters and statistics of the fit for each perturbed run, 6 to 8 July 2026](../figures/gf_radar_drifters_jul26.png)
 
-*(a, b) Northward velocity at the hourly positions of units 11 and 9, recorded, in the control, in two perturbed runs and as predicted for the fitted parameters by the sum of the control and the responses. (c, d) Complex correlation and rms vector difference over the 110 hours of both units.*
+*(a, b) Northward velocity at the hourly positions of units 11 and 9, recorded, in the control, in two perturbed runs, as predicted for the fitted parameters by the sum of the control and the responses, and in the run with the fitted parameters (Section 5). (c, d) Complex correlation and rms vector difference over the 110 hours of both units.*
 
 | Run | Complex correlation | Rms vector difference (m/s) | Correlation of v | Mean v (m/s) |
 |---|---|---|---|---|
@@ -75,8 +75,29 @@ The perturbed run closest to the drifters is that of the uniform boundary curren
 
 ## 5. Run with the fitted parameters
 
-The case `v03_3d20s_0703_0709_uv_thd_gff_2026` carries the five fitted values (`--level-tilt 0.1067 -0.0363 --boundary-uniform-current 0 -0.0156 --wind-scale 1.0556 --wind-rotate -10.21`). Its comparison with the prediction tests the linearity of the response.
+The case `v03_3d20s_0703_0709_uv_thd_gff_2026` carries the five fitted values (`--level-tilt 0.1067 -0.0363 --boundary-uniform-current 0 -0.0156 --wind-scale 1.0556 --wind-rotate -10.21`). The fit assumes that the responses add linearly, and the run tests that assumption, since its departure from the control can be set beside the sum of the five responses weighted by the fitted values. Both are compared over the same 59 753 radar observations retained by the background check.
+
+| Rms departure from the radar (m/s) | Control | Predicted | Run with the fitted parameters |
+|---|---|---|---|
+| All observations | 0.183 | 0.171 | 0.180 |
+| Totals, 32 688 | 0.198 | 0.180 | 0.186 |
+| Radials, 27 065 | 0.164 | 0.159 | 0.172 |
+| 6 July | 0.178 | 0.169 | 0.171 |
+| 7 July | 0.185 | 0.170 | 0.179 |
+| 8 July | 0.188 | 0.174 | 0.188 |
+
+| At the drifters, 110 hours | Complex correlation | Rms vector difference (m/s) | Correlation of v | Mean v (m/s) |
+|---|---|---|---|---|
+| Control | 0.29 | 0.281 | 0.05 | −0.06 |
+| Predicted | 0.41 | 0.228 | 0.23 | −0.12 |
+| Run with the fitted parameters | 0.46 | 0.229 | 0.25 | −0.11 |
+
+*Recorded mean northward velocity at the drifters −0.24 m/s. The run is shown as a dashed line and a black bar in the figure of Section 4.*
+
+The departure of the run from the control has an rms of 0.093 m/s at the radar against 0.060 predicted, and the two correlate at 0.56, with a regression slope of the actual on the predicted change of 0.93. The run therefore carries the predicted change in its larger part and adds a component of similar size that the sum of the responses does not contain. At the radar that component lowers the gain from 7 to 2 per cent, and the radials end above the control. The gain is close to the prediction on 6 July and is lost by 8 July, so the departure from linearity grows over the run. At the drifters the run matches or exceeds the prediction, with a complex correlation of 0.46 and half the mean southward drift recorded. The departure from the prediction is visible at unit 9 between 18:00 on 7 July and 00:00 on 8 July, where the run carries −0.25 m/s against −0.40 predicted and then turns northward (Section 4, Figure b).
+
+The northward tilt at twice the tested perturbation and the combination of the boundary current with the wind, whose responses interact through the circulation around the islands, are the likely sources of the nonlinear part, although the run does not separate them. A second iteration of the fit, with the responses recomputed about the run with the fitted parameters, would account for that part.
 
 ## 6. Reading
 
-The parameters of the boundary level act weakly on the current near Malta under the Riemann boundary, and the southward deficit of July 2026 does not appear to arise from a constant error in the large-scale slope of the boundary level. The boundary current and the wind act strongly, and the radar constrains them tightly, but the uniform boundary current excites a circulation around the islands rather than the through-flow its name implies, so its fitted value is a calibration of the run and not an estimate of a physical transport. A next set of parameters would separate the boundary current by side of the domain, or replace it by a balanced perturbation, a level slope across the boundary consistent in geostrophy with the current imposed, and would allow the wind correction to vary in time over windows of a day.
+The parameters of the boundary level act weakly on the current near Malta under the Riemann boundary, and the southward deficit of July 2026 does not appear to arise from a constant error in the large-scale slope of the boundary level. The boundary current and the wind act strongly, and the radar constrains them tightly, but the uniform boundary current excites a circulation around the islands rather than the through-flow its name implies, so its fitted value is a calibration of the run and not an estimate of a physical transport. The run with the fitted parameters reproduces the predicted gain at the drifters and a third of it at the radar, with a nonlinear part of the response comparable to the linear one, so the five parameters improve the shelf current recorded by the drifters without reducing the misfit to the radar by more than a few per cent. A next set of parameters would separate the boundary current by side of the domain, or replace it by a balanced perturbation, a level slope across the boundary consistent in geostrophy with the current imposed, and would allow the wind correction to vary in time over windows of a day.
